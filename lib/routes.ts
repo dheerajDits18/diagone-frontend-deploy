@@ -1,0 +1,86 @@
+import type { Permission, RoleDefinition } from "@/types/rbac";
+import { can, canAny, viewOf, type ViewKey } from "@/lib/rbac";
+
+/**
+ * Central route registry. Every view declares which portal experiences show it
+ * and which permission it needs. Roles are dynamic, so access is decided from the
+ * signed-in role's permissions (Super Admin passes every check); the
+ * RouteOutlet guard and the sidebar both read from here, so navigation and
+ * access control can never drift apart.
+ *
+ * Routes are addressed by plain hash names (#orders, #order-DG-24117) so the
+ * static build works on any host, including a single-file deployment.
+ */
+export type NavGroup = "main" | "admin" | "support";
+
+export interface RouteDef {
+  id: string;
+  /** Prefix routes take a parameter: "order-" + order id. */
+  prefix?: boolean;
+  title: string;
+  /** Portal experiences that have this screen. */
+  roles: ViewKey[];
+  permission?: Permission;
+  /** Any one of these is enough. */
+  anyPermission?: Permission[];
+  /** Full-screen flows hide the navigation rail. */
+  fullscreen?: boolean;
+  /** Which nav item stays highlighted for detail pages. */
+  navParent?: string;
+  nav?: { label: string; icon: string; group: NavGroup; badge?: "fax" | "orders" | "messages" };
+}
+
+const ALL: ViewKey[] = ["clinic", "doctor", "technician", "operations"];
+const ORDER_VIEW: Permission[] = ["order:view_own_practice", "order:view_all", "order:view_assigned"];
+
+export const ROUTES: RouteDef[] = [
+  { id: "dashboard", title: "Dashboard", roles: ALL, nav: { label: "Dashboard", icon: "LayoutDashboard", group: "main" } },
+  { id: "dashboard-revenue", title: "Revenue", roles: ["operations"], permission: "billing:manage", navParent: "dashboard" },
+  { id: "revenue-", prefix: true, title: "Revenue", roles: ["operations"], permission: "billing:manage", navParent: "dashboard" },
+  { id: "schedule", title: "Schedule", roles: ["clinic", "technician", "operations"], permission: "schedule:view", nav: { label: "Schedule", icon: "CalendarDays", group: "main" } },
+  { id: "orders", title: "Orders", roles: ALL, anyPermission: ORDER_VIEW, nav: { label: "Orders", icon: "ClipboardList", group: "main", badge: "orders" } },
+  { id: "order-", prefix: true, title: "Order", roles: ALL, anyPermission: ORDER_VIEW, navParent: "orders" },
+  { id: "new-order", title: "Create patient order", roles: ["clinic", "doctor", "operations"], permission: "order:create", fullscreen: true, navParent: "orders" },
+  { id: "new-order-", prefix: true, title: "Create patient order", roles: ["clinic", "doctor", "operations"], permission: "order:create", fullscreen: true, navParent: "orders" },
+  { id: "test-", prefix: true, title: "Test result", roles: ["technician"], permission: "testing:perform", navParent: "orders" },
+  { id: "diagnosis-", prefix: true, title: "Test result", roles: ["doctor"], permission: "report:diagnose", navParent: "orders" },
+  { id: "fax", title: "Faxes", roles: ["operations"], permission: "intake:manage", nav: { label: "Fax", icon: "Printer", group: "main", badge: "fax" } },
+  { id: "fax-order-", prefix: true, title: "Create patient order", roles: ["operations"], permission: "intake:manage", fullscreen: true, navParent: "fax" },
+  { id: "invoice", title: "Invoice", roles: ["operations"], permission: "billing:manage", nav: { label: "Invoice", icon: "CircleDollarSign", group: "main" } },
+
+  { id: "practices", title: "Practices", roles: ["operations"], permission: "practice:admin", nav: { label: "Practices", icon: "Building2", group: "admin" } },
+  { id: "practice-", prefix: true, title: "Practice", roles: ["operations"], permission: "practice:admin", navParent: "practices" },
+  { id: "office", title: "Office", roles: ["clinic"], permission: "practice:manage", nav: { label: "Office", icon: "Hospital", group: "admin" } },
+  { id: "onboarding", title: "Onboarding process", roles: ["clinic"], permission: "practice:manage", fullscreen: true, navParent: "office" },
+  { id: "users", title: "Users", roles: ["operations"], permission: "user:manage", nav: { label: "Users", icon: "Users", group: "admin" } },
+  { id: "roles", title: "Roles & permissions", roles: ["operations"], permission: "role:manage", nav: { label: "Roles & permissions", icon: "ShieldCheck", group: "admin" } },
+  { id: "role-", prefix: true, title: "Role", roles: ["operations"], permission: "role:manage", navParent: "roles" },
+  { id: "user-", prefix: true, title: "User", roles: ["operations"], permission: "user:manage", navParent: "users" },
+  { id: "group-", prefix: true, title: "Group", roles: ["operations"], permission: "user:manage", navParent: "users" },
+
+  { id: "training", title: "Training", roles: ALL, nav: { label: "Training", icon: "GraduationCap", group: "support" } },
+  { id: "message", title: "Message", roles: ALL, nav: { label: "Message", icon: "Mail", group: "support", badge: "messages" } },
+];
+
+export interface RouteMatch {
+  def: RouteDef | null;
+  hash: string;
+  param?: string;
+}
+
+export function matchRoute(hash: string): RouteMatch {
+  const clean = hash.replace(/^#/, "");
+  const exact = ROUTES.find((r) => !r.prefix && r.id === clean);
+  if (exact) return { def: exact, hash: clean };
+  const pref = ROUTES.filter((r) => r.prefix && clean.startsWith(r.id)).sort((a, b) => b.id.length - a.id.length)[0];
+  if (pref) return { def: pref, hash: clean, param: clean.slice(pref.id.length) };
+  return { def: null, hash: clean };
+}
+
+/** A route opens when the role's portal experience has the screen and the role holds its permission. */
+export function routeAllowed(def: RouteDef, role: RoleDefinition): boolean {
+  if (!def.roles.includes(viewOf(role))) return false;
+  if (def.permission && !can(role, def.permission)) return false;
+  if (def.anyPermission && !canAny(role, def.anyPermission)) return false;
+  return true;
+}

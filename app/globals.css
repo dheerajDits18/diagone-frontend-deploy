@@ -1,0 +1,79 @@
+@import "tailwindcss";
+
+/*
+ * Diagone design tokens, following the product design files:
+ * navy navigation rail, white work surfaces on a cool grey canvas,
+ * ocean-blue primary actions and a red active-tab marker.
+ */
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-canvas: #f3f6f8;
+  --color-surface: #ffffff;
+  --color-hairline: #e3e8ec;
+  --color-ink: #101828;
+  --color-muted: #475467;
+  --color-subtle: #667085;
+
+  --color-navy: #082636;
+  --color-navy-2: #0c3347;
+  --color-navy-active: #0f5d86;
+
+  --color-primary: #0b6a9a;
+  --color-primary-hover: #08577f;
+  --color-primary-soft: #eaf4fa;
+  --color-primary-ring: #9fd0ea;
+
+  --color-secondary: #0d9488;
+  --color-secondary-soft: #effcfa;
+
+  --color-accent: #d92d20;
+
+  --color-chart-cyan: #1ab2d8;
+  --color-chart-green: #2fbf71;
+  --color-chart-blue: #4b8ef5;
+  --color-chart-violet: #9b8afb;
+  --color-chart-orange: #f38744;
+  --color-chart-coral: #f26b5b;
+
+  --radius-card: 0.375rem;
+}
+
+@layer base {
+  html,
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  * {
+    border-color: var(--color-hairline);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+@layer utilities {
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
