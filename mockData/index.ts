@@ -14,7 +14,7 @@ import { seedInvoices } from "./billing";
 import { seedAudit, seedNotifications, seedTasks } from "./activity";
 import { seedUsers, seedGroups, seedRoleMatrix } from "./users";
 import { BUILT_IN_PERMISSION_DEFS, seedRoles } from "@/lib/rbac";
-import { seedCourses, seedThreads, seedSlotConfigs } from "./content";
+import { seedSlotConfigs } from "./content";
 import { generateBackgroundBookings } from "@/lib/scheduling";
 import { businessDaysBetween } from "@/lib/dates";
 
@@ -36,8 +36,6 @@ export function createSeedState() {
     users: structuredClone(seedUsers),
     groups: structuredClone(seedGroups),
     roleMatrix: structuredClone(seedRoleMatrix),
-    courses: structuredClone(seedCourses),
-    threads: structuredClone(seedThreads),
     slotConfigs: structuredClone(seedSlotConfigs),
     customIcd: [] as { code: string; description: string }[],
     patients: structuredClone(patients),

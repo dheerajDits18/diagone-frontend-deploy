@@ -10,7 +10,7 @@ import { can, canAny, viewOf, type ViewKey } from "@/lib/rbac";
  *
  * Routes use readable pathname segments, such as /orders and /order-DG-24117.
  */
-export type NavGroup = "main" | "admin" | "support";
+export type NavGroup = "main" | "admin";
 
 export interface RouteDef {
   id: string;
@@ -26,7 +26,7 @@ export interface RouteDef {
   fullscreen?: boolean;
   /** Which nav item stays highlighted for detail pages. */
   navParent?: string;
-  nav?: { label: string; icon: string; group: NavGroup; badge?: "fax" | "orders" | "messages" };
+  nav?: { label: string; icon: string; group: NavGroup; badge?: "fax" | "orders" };
 }
 
 const ALL: ViewKey[] = ["clinic", "doctor", "technician", "operations"];
@@ -57,8 +57,6 @@ export const ROUTES: RouteDef[] = [
   { id: "user-", prefix: true, title: "User", roles: ["operations"], permission: "user:manage", navParent: "users" },
   { id: "group-", prefix: true, title: "Group", roles: ["operations"], permission: "user:manage", navParent: "users" },
 
-  { id: "training", title: "Training", roles: ALL, nav: { label: "Training", icon: "GraduationCap", group: "support" } },
-  { id: "message", title: "Message", roles: ALL, nav: { label: "Message", icon: "Mail", group: "support", badge: "messages" } },
 ];
 
 export interface RouteMatch {

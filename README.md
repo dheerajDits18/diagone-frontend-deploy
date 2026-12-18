@@ -63,11 +63,9 @@ The layout, forms and fields follow the Topple mockup PDF (navy sidebar, blue pr
 | Practices | Ops, clinic | Practice list, practice detail (overview, contacts, roles, locations, documents, pricing), onboarding wizard, providers, patients, daily summary |
 | Users | Ops | Users, groups, role permission matrix, activity log |
 | Invoice | Ops | Generate, issue, void, mark settled offline, export CSV |
-| Training, Message | All | Courses by role; message threads |
+| Tasks, Notifications | All | Order follow-ups and workflow notifications |
 
-## Lifecycle walkthrough
-
-The **Lifecycle guide** button in the top bar runs the same steps:
+## Order workflow
 
 1. **Clinic**: New order. Five steps cover the patient, tests, location (nearest in the same state), time (5 pooled 90-minute windows) and review.
 2. **Operations**: Order detail, Insurance tab. Verify per test. The booking is held until the deadline 2 business days before and released 1 business day before if not covered.
@@ -88,9 +86,9 @@ The **Lifecycle guide** button in the top bar runs the same steps:
 ```
 app/                    Next.js entry and server-side auth route handlers
 components/ui/          shadcn-style primitives (Radix + cva + tailwind-merge)
-components/layout/      AppShell, Sidebar, TopBar, role switcher, SessionTimer, RouteOutlet
+components/layout/      AppShell, Sidebar, TopBar, authenticated role, SessionTimer, RouteOutlet
 components/shared/      StatusPill, MaskedField, Form fields, FileDrop, SignaturePad, Charts, EmptyState
-features/<module>/      dashboard, schedule, orders, fax, testing, diagnosis, practices, users, invoice, training, message
+features/<module>/      dashboard, schedule, orders, fax, testing, diagnosis, practices, users, invoice
 context/                DataStore (actions + persistence), AuthContext, pathname Router
 lib/                    rbac, routes registry, scheduling engine, selectors, dates
 types/                  domain.ts, rbac.ts (strict interfaces)
@@ -106,6 +104,6 @@ lib/server/            Hosted API auth BFF and HttpOnly session cookies
 
 ## What is simulated
 
-Authentication uses the hosted API through Next.js server routes. Operational records, fax/email delivery, payments and ModMed integration remain mocked. Uploads accept PDFs and keep only their metadata. Deliveries resolve on timers, and one seeded fax delivery fails on purpose.
+Authentication uses the hosted API through Next.js server routes. Training and messaging are deferred from the MVP. Operational records, fax/email delivery, payments and ModMed integration remain mocked. Uploads accept PDFs and keep only their metadata. Deliveries resolve on timers, and one seeded fax delivery fails on purpose.
 
 The shadcn components are written by hand in `components/ui` following shadcn conventions (see `components.json`), so `npx shadcn add` works if you want more.

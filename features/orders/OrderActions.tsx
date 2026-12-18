@@ -6,15 +6,12 @@ import * as React from "react";
 import { toast } from "sonner";
 import type { ISODate, Order } from "@/types/domain";
 import { useData } from "@/context/DataStore";
-import { Field, NoteEditor } from "@/components/shared/Form";
-import { Banner } from "@/components/shared/Section";
+import { Field } from "@/components/shared/Form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { backgroundBookings, technicianLeave, technicians } from "@/mockData";
-import { useLookups } from "@/lib/lookups";
-import { patientName } from "@/lib/selectors";
 import { buildOccupancy, eligibleTechnicians, freeTechnicians, TIME_WINDOWS, windowCapacity } from "@/lib/scheduling";
 import { addBusinessDays, DEMO_TODAY, fmtDate, fmtTime, nextBusinessDays } from "@/lib/dates";
 import { cn, uid } from "@/lib/utils";
@@ -188,91 +185,6 @@ export function CancelDialog({ order, open, onOpenChange }: { order: Order; open
           <Field label="Note" optional>
             <Input value={note} onChange={(e) => setNote(e.target.value)} />
           </Field>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-const TEMPLATES: Record<string, (o: Order, when: string, where: string) => string> = {
-  "Appointment confirmation": (_o, when, where) => `Hi, this is Diagone confirming your balance testing appointment on ${when} at ${where}. Reply YES to confirm or call (512) 555-0140 to change it.`,
-  "Preparation instructions": () => "Please avoid caffeine, alcohol and nicotine for 24 hours before your test, and wear comfortable clothes. Bring your ID and insurance card.",
-  "Missing insurance": () => "We need a copy of your insurance card before your appointment. Please reply with a photo of the front and back.",
-  Custom: () => "",
-};
-
-export function MessagePatientDialog({ order, open, onOpenChange }: { order: Order; open: boolean; onOpenChange: (v: boolean) => void }) {
-  const data = useData();
-  const L = useLookups();
-  const p = L.patientOf(order);
-  const when = order.appointment ? `${fmtDate(order.appointment.date)} at ${fmtTime(TIME_WINDOWS.find((w) => w.id === order.appointment!.windowId)!.start)}` : "your appointment";
-  const where = L.location(order.diagoneLocationId)?.name ?? "Diagone";
-  const [channel, setChannel] = React.useState("sms");
-  const [template, setTemplate] = React.useState("Appointment confirmation");
-  const [body, setBody] = React.useState(TEMPLATES["Appointment confirmation"](order, when, where));
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        title="Message patient"
-        description={`To ${patientName(p)}. Messages are logged on the order.`}
-        footer={
-          <>
-            <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button
-              disabled={!body.trim()}
-              onClick={() => {
-                data.startThread(`${order.id} · ${template}`, patientName(p), "patient", body.trim(), order.id);
-                toast.success("Message sent", { description: `${channel === "sms" ? "Text" : "Email"} to ${patientName(p)}.` });
-                onOpenChange(false);
-              }}
-            >
-              Send
-            </Button>
-          </>
-        }
-      >
-        <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Channel">
-              <Select value={channel} onValueChange={setChannel}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="sms">Text message</SelectItem>
-                  <SelectItem value="email" disabled={!p?.email}>
-                    Email
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field label="Template">
-              <Select
-                value={template}
-                onValueChange={(v) => {
-                  setTemplate(v);
-                  setBody(TEMPLATES[v](order, when, where));
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.keys(TEMPLATES).map((t) => (
-                    <SelectItem key={t} value={t}>
-                      {t}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-          </div>
-          <Field label="Message">
-            <NoteEditor value={body} onChange={setBody} placeholder="Write a message" />
-          </Field>
-          {channel === "sms" && body.length > 300 && <Banner tone="warning" title="Long text">Messages over 300 characters are split into several texts.</Banner>}
         </div>
       </DialogContent>
     </Dialog>

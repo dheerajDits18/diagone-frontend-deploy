@@ -1,10 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { Bell, ListTodo, LogOut, Mail, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Bell, ListTodo, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useData } from "@/context/DataStore";
-import { useRouter, navigateTo, RouteLink } from "@/context/Router";
+import { useRouter, RouteLink } from "@/context/Router";
 import { ROUTES, routeAllowed, type NavGroup } from "@/lib/routes";
 import { scopeOrders } from "@/lib/selectors";
 import { cn } from "@/lib/utils";
@@ -12,7 +12,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { NAV_ICONS } from "./icons";
 import { Logo } from "./Logo";
 
-const GROUPS: NavGroup[] = ["main", "admin", "support"];
+const GROUPS: NavGroup[] = ["main", "admin"];
 
 function IconBtn({ label, count, onClick, children }: { label: string; count?: number; onClick: () => void; children: React.ReactNode }) {
   return (
@@ -45,11 +45,10 @@ export function Sidebar({
 
   const unreadNotes = data.notifications.filter((n) => n.audience.includes(role) && !n.read).length;
   const openTasks = data.tasks.filter((t) => t.audience.includes(role) && !t.done).length;
-  const unreadMsgs = data.threads.filter((t) => t.audience.includes(role) && t.unread).length;
   const faxCount = data.intake.filter((i) => i.status === "new" || i.status === "in_review").length;
   const orderBadge = role === "doctor" ? scopeOrders(data.orders, role, def).filter((o) => o.status === "pending_result" || o.status === "report_in_progress").length : 0;
 
-  const badge = (b?: string) => (b === "fax" ? faxCount : b === "messages" ? unreadMsgs : b === "orders" ? orderBadge : 0);
+  const badge = (b?: string) => (b === "fax" ? faxCount : b === "orders" ? orderBadge : 0);
 
 
   return (
@@ -59,9 +58,6 @@ export function Sidebar({
           <Logo collapsed={collapsed} />
         </RouteLink>
         <div className={cn("flex items-center gap-1", collapsed && "flex-col")}>
-          <IconBtn label="Messages" count={unreadMsgs} onClick={() => (navigateTo("message"))}>
-            <Mail className="size-[15px]" />
-          </IconBtn>
           <IconBtn label="Tasks" count={openTasks} onClick={() => onOpenPanel("tasks")}>
             <ListTodo className="size-[15px]" />
           </IconBtn>

@@ -3,7 +3,7 @@ import { navigateTo } from "@/context/Router";
 
 
 import * as React from "react";
-import { AlertTriangle, CalendarClock, ChevronDown, ChevronUp, CircleDollarSign, ExternalLink, FileText, FlaskConical, Info, Landmark, Lock, MapPin, PlayCircle, Plus, RefreshCw, Send, Upload, UserCheck, X } from "lucide-react";
+import { AlertTriangle, CalendarClock, ChevronDown, ChevronUp, CircleDollarSign, ExternalLink, FileText, FlaskConical, Info, Landmark, Lock, MapPin, PlayCircle, Plus, RefreshCw, Upload, UserCheck, X } from "lucide-react";
 import { toast } from "sonner";
 import type { DocumentKind, Order, OrderDocument } from "@/types/domain";
 import { useAuth } from "@/context/AuthContext";
@@ -24,7 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tooltip } from "@/components/ui/tooltip";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { DocPreviewDialog, DOC_LABEL } from "./Documents";
-import { CancelDialog, MessagePatientDialog, RescheduleDialog, useAssignableTechs } from "./OrderActions";
+import { CancelDialog, RescheduleDialog, useAssignableTechs } from "./OrderActions";
 import { PatientForm, PAYERS, patientErrors, type PatientDraft } from "./PatientForm";
 import { useLookups } from "@/lib/lookups";
 import { INSURANCE_META, patientName, TEST_STATUS_META } from "@/lib/selectors";
@@ -44,7 +44,6 @@ export function OrderDetail({ order }: { order: Order }) {
   const [tab, setTab] = React.useState<Tab>("appointment");
   const [preview, setPreview] = React.useState<OrderDocument | null>(null);
   const [resultsOpen, setResultsOpen] = React.useState(false);
-  const [msgOpen, setMsgOpen] = React.useState(false);
   const [resched, setResched] = React.useState<null | "move" | "follow_up" | "book">(null);
   const [cancelOpen, setCancelOpen] = React.useState(false);
 
@@ -70,11 +69,6 @@ export function OrderDetail({ order }: { order: Order }) {
 
   const actions = (
     <>
-      {isOps && patient && (
-        <Button variant="outline" onClick={() => setMsgOpen(true)}>
-          <Send className="!size-3.5" /> Message patient
-        </Button>
-      )}
       {role === "technician" && ["scheduled", "test_in_progress"].includes(order.status) && (
         <>
           {order.status === "scheduled" && (
@@ -151,7 +145,6 @@ export function OrderDetail({ order }: { order: Order }) {
       </PageBody>
       <DocPreviewDialog order={order} doc={preview} onClose={() => setPreview(null)} />
       <TestResultsDialog order={order} open={resultsOpen} onOpenChange={setResultsOpen} />
-      <MessagePatientDialog order={order} open={msgOpen} onOpenChange={setMsgOpen} />
       {resched && <RescheduleDialog order={order} mode={resched} open={!!resched} onOpenChange={(v) => !v && setResched(null)} />}
       <CancelDialog order={order} open={cancelOpen} onOpenChange={setCancelOpen} />
     </div>

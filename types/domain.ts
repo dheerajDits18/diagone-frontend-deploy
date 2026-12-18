@@ -519,7 +519,7 @@ export interface AppNotification {
 }
 
 /* ----------------------------------------------------------------------------
- * Users, groups, roles, training, messages, open slots
+ * Users, groups, roles and open slots
  * ------------------------------------------------------------------------- */
 
 export type UserRole = "Admin" | "Operator" | "Technician" | "Doctor" | "Leader";
@@ -567,35 +567,6 @@ export interface ModulePermission {
   children?: ModulePermission[];
 }
 export type RoleMatrix = Record<string, ModulePermission[]>;
-
-export interface Course {
-  id: string;
-  name: string;
-  description: string;
-  contentFile: string;
-  cover: "lab" | "tablet" | "ear" | "balance" | "none";
-  audience: string[];
-  createdAt: ISODateTime;
-}
-
-export interface MessageItem {
-  id: string;
-  from: string;
-  body: string;
-  at: ISODateTime;
-  mine: boolean;
-}
-
-export interface MessageThread {
-  id: string;
-  subject: string;
-  counterpart: string;
-  counterpartKind: "practice" | "patient" | "team";
-  orderId?: string;
-  audience: import("./rbac").RoleKey[];
-  unread: boolean;
-  messages: MessageItem[];
-}
 
 export interface SlotConfig {
   id: string;

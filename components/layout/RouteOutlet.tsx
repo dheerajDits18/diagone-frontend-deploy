@@ -26,8 +26,6 @@ import { Onboarding } from "@/features/practices/Onboarding";
 import { UsersPage } from "@/features/users/UsersPage";
 import { UserDetail } from "@/features/users/UserDetail";
 import { GroupDetail } from "@/features/users/GroupDetail";
-import { Training } from "@/features/training/Training";
-import { Messages } from "@/features/message/Messages";
 import { RolesPage } from "@/features/roles/RolesPage";
 import { RoleEditor } from "@/features/roles/RoleEditor";
 
@@ -118,10 +116,6 @@ export function RouteOutlet() {
       const r = data.roles.find((x) => x.key === param);
       return r ? <RoleEditor key={r.key} roleKey={r.key} /> : <NotFound />;
     }
-    case "training":
-      return <Training />;
-    case "message":
-      return <Messages />;
     default:
       return <NotFound />;
   }

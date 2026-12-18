@@ -4,7 +4,6 @@ import * as React from "react";
 import type {
   AppUser,
   AppointmentRecord,
-  Course,
   GroupPermission,
   ModulePermission,
   OrderNote,
@@ -124,10 +123,6 @@ export interface DataStore extends State {
   createPermission: (perm: Omit<PermissionDefinition, "builtIn">, grantToRoles?: RoleKey[]) => void;
   updatePermission: (key: Permission, patch: Partial<Pick<PermissionDefinition, "module" | "label" | "description">>) => void;
   deletePermission: (key: Permission) => void;
-  addCourse: (course: Course) => void;
-  sendMessage: (threadId: string, body: string) => void;
-  startThread: (subject: string, counterpart: string, kind: "practice" | "patient" | "team", body: string, orderId?: string) => string;
-  markThreadRead: (threadId: string) => void;
   addSlotConfig: (config: SlotConfig) => void;
   addIcdCode: (code: string, description: string) => void;
 
@@ -142,7 +137,9 @@ function loadInitial(): State {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        const saved = JSON.parse(raw) as Partial<State>;
+        const saved = JSON.parse(raw) as Partial<State> & { courses?: unknown; threads?: unknown };
+        delete saved.courses;
+        delete saved.threads;
         // State saved before dynamic roles existed: add the built-in roles and permissions.
         return { ...saved, roles: saved.roles ?? seedRoles(), permissions: saved.permissions ?? structuredClone(BUILT_IN_PERMISSION_DEFS) } as State;
       }
@@ -804,38 +801,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           d.permissions = d.permissions.filter((x) => x.key !== key);
           d.roles.forEach((r) => (r.permissions = r.permissions.filter((x) => x !== key)));
           pushAudit(d, "admin", "Permission deleted", `${key} removed from every role.`);
-        }),
-      addCourse: (course) =>
-        mutate((d) => {
-          d.courses.push(course);
-          pushAudit(d, "admin", "Course added", course.name);
-        }),
-      sendMessage: (threadId, body) =>
-        mutate((d) => {
-          const t = d.threads.find((x) => x.id === threadId)!;
-          t.messages.push({ id: uid("m"), from: actorRef.current.name, body, at: demoNowStamp(), mine: true });
-        }),
-      startThread: (subject, counterpart, kind, body, orderId) => {
-        const id = uid("th");
-        mutate((d) => {
-          d.threads.unshift({
-            id,
-            subject,
-            counterpart,
-            counterpartKind: kind,
-            orderId,
-            audience: ["operations", "clinic", "doctor", "technician"],
-            unread: false,
-            messages: [{ id: uid("m"), from: actorRef.current.name, body, at: demoNowStamp(), mine: true }],
-          });
-          pushAudit(d, "order", "Message sent", `${subject} to ${counterpart}.`, { entityId: orderId, sensitive: kind === "patient" });
-        });
-        return id;
-      },
-      markThreadRead: (threadId) =>
-        mutate((d) => {
-          const t = d.threads.find((x) => x.id === threadId);
-          if (t) t.unread = false;
         }),
       addSlotConfig: (config) =>
         mutate((d) => {
