@@ -1,4 +1,6 @@
 "use client";
+import { navigateTo } from "@/context/Router";
+
 
 import * as React from "react";
 import { Building2, ChevronRight, Plus } from "lucide-react";
@@ -87,7 +89,7 @@ export function PracticesList() {
                 </THead>
                 <TBody>
                   {paged.slice.map((p) => (
-                    <TR key={p.id} className="cursor-pointer hover:bg-slate-50" onClick={() => (window.location.hash = `practice-${p.id}`)}>
+                    <TR key={p.id} className="cursor-pointer hover:bg-slate-50" onClick={() => (navigateTo(`practice-${p.id}`))}>
                       <TD className="font-medium">{p.name}</TD>
                       <TD>{p.specialty}</TD>
                       <TD className="num">{p.phone}</TD>
@@ -172,7 +174,7 @@ function AddPracticeDialog({ open, onOpenChange }: { open: boolean; onOpenChange
     setF(blank);
     setTried(false);
     onOpenChange(false);
-    window.location.hash = `practice-${id}`;
+    navigateTo(`practice-${id}`);
   };
   const E = (k: keyof typeof errors) => (tried ? errors[k] : null);
   return (

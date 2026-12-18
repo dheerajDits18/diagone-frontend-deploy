@@ -1,4 +1,6 @@
 "use client";
+import { replaceTo } from "@/context/Router";
+
 
 import * as React from "react";
 import type { Permission, RoleDefinition, RoleKey, RoleScope } from "@/types/rbac";
@@ -6,11 +8,10 @@ import { BUILT_IN_ROLES, can as canFn, viewOf, type ViewKey } from "@/lib/rbac";
 import { useData } from "@/context/DataStore";
 import {
   changePassword as changePasswordWithApi,
-  clearAuthTokens,
   impersonateUser,
   isAuthApiConfigured,
-  isImpersonatingSession,
   requestPasswordReset,
+  refreshApiSession,
   resetPassword as resetPasswordWithApi,
   restoreApiSession,
   signInWithApi,
@@ -30,10 +31,11 @@ interface AuthState {
   roleKey: RoleKey;
   def: RoleDefinition;
   isSuperAdmin: boolean;
+  authReady: boolean;
   apiAuthenticated: boolean;
   isImpersonating: boolean;
   setRole: (role: RoleKey) => void;
-  signIn: (email: string, password: string) => Promise<void>;
+  signIn: (email: string, password: string) => Promise<string>;
   forgotPassword: (email: string) => Promise<void>;
   resetPassword: (token: string, newPassword: string) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
@@ -115,37 +117,47 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [apiRole, setApiRole] = React.useState<RoleDefinition | null>(null);
   const [apiAuthenticated, setApiAuthenticated] = React.useState(false);
   const [isImpersonating, setIsImpersonating] = React.useState(false);
+  const [authReady, setAuthReady] = React.useState(!isAuthApiConfigured);
   const [expiresAt, setExpiresAt] = React.useState(() => Date.now() + SESSION_TIMEOUT_MS);
   const [locked, setLocked] = React.useState(isAuthApiConfigured);
   const [lockReason, setLockReason] = React.useState<"timeout" | "signout">("signout");
+  const rolesRef = React.useRef(data.roles);
+  React.useEffect(() => {
+    rolesRef.current = data.roles;
+  }, [data.roles]);
+
   // Roles are dynamic: if the saved role was deleted, fall back to clinic staff.
   const def = apiRole ?? data.roles.find((r) => r.key === roleKey) ?? data.roles.find((r) => r.key === "clinic") ?? BUILT_IN_ROLES.clinic;
   const role = viewOf(def);
 
-  const applyApiProfile = React.useCallback((profile: AuthProfile, impersonating = false) => {
-    const nextRole = roleFromProfile(profile, data.roles);
+  const applyApiProfile = React.useCallback((profile: AuthProfile, impersonating = false): string => {
+    const nextRole = roleFromProfile(profile, rolesRef.current);
     setApiRole(nextRole);
     setRoleState(nextRole.key);
     setApiAuthenticated(true);
     setIsImpersonating(impersonating);
     setLocked(false);
     setExpiresAt(Date.now() + SESSION_TIMEOUT_MS);
-  }, [data.roles]);
+    return nextRole.home;
+  }, []);
 
   React.useEffect(() => {
     if (!isAuthApiConfigured) return;
     let active = true;
     restoreApiSession()
       .then((profile) => {
-        if (active) applyApiProfile(profile, isImpersonatingSession());
+        if (active) applyApiProfile(profile, profile.isImpersonating === true);
       })
       .catch(() => {
         if (!active) return;
-        clearAuthTokens();
         setApiRole(null);
         setApiAuthenticated(false);
         setIsImpersonating(false);
         setLocked(true);
+        replaceTo("login");
+      })
+      .finally(() => {
+        if (active) setAuthReady(true);
       });
     return () => { active = false; };
   }, [applyApiProfile]);
@@ -155,12 +167,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     data.setActor({ name: def.persona.name, roleLabel: def.shortLabel });
   }, [data, def]);
 
-  const extendSession = React.useCallback(() => setExpiresAt(Date.now() + SESSION_TIMEOUT_MS), []);
+  const extendSession = React.useCallback(() => {
+    setExpiresAt(Date.now() + SESSION_TIMEOUT_MS);
+    if (apiAuthenticated) {
+      const sessionCheck = isImpersonating ? restoreApiSession() : refreshApiSession();
+      void sessionCheck.catch(() => {
+        setApiAuthenticated(false);
+        setApiRole(null);
+        setIsImpersonating(false);
+        setLockReason("timeout");
+        setLocked(true);
+        replaceTo("login");
+      });
+    }
+  }, [apiAuthenticated, isImpersonating]);
 
   const signIn = React.useCallback(async (email: string, password: string) => {
     const profile = await signInWithApi(email, password);
-    applyApiProfile(profile);
+    const home = applyApiProfile(profile);
     data.log("session", "Signed in", "Authenticated with the Diagone API.");
+    return home;
   }, [applyApiProfile, data]);
 
   const forgotPassword = React.useCallback((email: string) => requestPasswordReset(email), []);
@@ -200,11 +226,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (Date.now() >= expiresAt) {
         setLockReason("timeout");
         setLocked(true);
+        replaceTo("login");
+        if (apiAuthenticated) {
+          void signOutFromApi().catch(() => undefined);
+          setApiAuthenticated(false);
+          setApiRole(null);
+          setIsImpersonating(false);
+        }
         data.log("session", "Session timed out", "Automatic logoff after 15 minutes idle.");
       }
     }, 1000);
     return () => window.clearInterval(id);
-  }, [expiresAt, locked, data]);
+  }, [apiAuthenticated, expiresAt, locked, data]);
 
   const setRole = React.useCallback(
     (next: RoleKey) => {
@@ -229,6 +262,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     roleKey: def.key,
     def,
     isSuperAdmin: def.isSuperAdmin,
+    authReady,
     apiAuthenticated,
     isImpersonating,
     setRole,
@@ -246,6 +280,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     signOutNow: () => {
       setLockReason("signout");
       setLocked(true);
+      replaceTo("login");
       if (apiAuthenticated) {
         void signOutFromApi().catch(() => undefined);
         setApiAuthenticated(false);

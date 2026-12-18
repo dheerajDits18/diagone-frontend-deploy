@@ -1,4 +1,6 @@
 "use client";
+import { navigateTo, RouteLink } from "@/context/Router";
+
 
 import * as React from "react";
 import { Inbox, Mail, Phone, Plus, Printer, Trash2 } from "lucide-react";
@@ -136,9 +138,9 @@ export function Faxes() {
                         <TD>
                           <Pill tone={STATUS[i.status].tone}>{STATUS[i.status].label}</Pill>
                           {i.orderId && (
-                            <a href={`#order-${i.orderId}`} className="ml-2 text-[12px] text-primary hover:underline">
+                            <RouteLink to={`order-${i.orderId}`} className="ml-2 text-[12px] text-primary hover:underline">
                               {i.orderId}
-                            </a>
+                            </RouteLink>
                           )}
                         </TD>
                         <TD className="text-center">
@@ -158,7 +160,7 @@ export function Faxes() {
                                 disabled={view !== "inbox" || !practice}
                                 onClick={() => {
                                   data.updateIntake(i.id, { status: "in_review" });
-                                  window.location.hash = `fax-order-${i.id}`;
+                                  navigateTo(`fax-order-${i.id}`);
                                 }}
                               >
                                 <Plus className="!size-4 text-primary" />

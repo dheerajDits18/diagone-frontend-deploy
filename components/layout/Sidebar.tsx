@@ -4,7 +4,7 @@ import * as React from "react";
 import { Bell, ListTodo, LogOut, Mail, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useData } from "@/context/DataStore";
-import { useRouter } from "@/context/Router";
+import { useRouter, navigateTo, RouteLink } from "@/context/Router";
 import { ROUTES, routeAllowed, type NavGroup } from "@/lib/routes";
 import { scopeOrders } from "@/lib/selectors";
 import { cn } from "@/lib/utils";
@@ -55,11 +55,11 @@ export function Sidebar({
   return (
     <aside className={cn("shrink-0 flex-col bg-navy text-white transition-[width]", mobile ? "flex h-full w-full" : "sticky top-0 hidden h-screen md:flex", !mobile && (collapsed ? "w-[56px]" : "w-[200px]"))}>
       <div className={cn("flex items-center gap-2 px-3 pb-3 pt-3", collapsed ? "flex-col" : "justify-between")}>
-        <a href={`#${def.home}`} aria-label="Diagone home" className="shrink-0">
+        <RouteLink to={`${def.home}`} aria-label="Diagone home" className="shrink-0">
           <Logo collapsed={collapsed} />
-        </a>
+        </RouteLink>
         <div className={cn("flex items-center gap-1", collapsed && "flex-col")}>
-          <IconBtn label="Messages" count={unreadMsgs} onClick={() => (window.location.hash = "message")}>
+          <IconBtn label="Messages" count={unreadMsgs} onClick={() => (navigateTo("message"))}>
             <Mail className="size-[15px]" />
           </IconBtn>
           <IconBtn label="Tasks" count={openTasks} onClick={() => onOpenPanel("tasks")}>
@@ -85,9 +85,9 @@ export function Sidebar({
                 const isActive = active === r.id;
                 const count = badge(r.nav!.badge);
                 const link = (
-                  <a
+                  <RouteLink
                     key={r.id}
-                    href={`#${r.id}`}
+                    to={`${r.id}`}
                     aria-current={isActive ? "page" : undefined}
                     className={cn(
                       "flex h-8 items-center gap-2.5 rounded px-2.5 text-[12.5px] transition",
@@ -98,7 +98,7 @@ export function Sidebar({
                     {Icon && <Icon className="size-[15px] shrink-0" aria-hidden />}
                     {!collapsed && <span className="flex-1 truncate">{r.nav!.label}</span>}
                     {!collapsed && count > 0 && <span className="num rounded-sm bg-white/15 px-1.5 text-[10px] font-semibold">{count}</span>}
-                  </a>
+                  </RouteLink>
                 );
                 return collapsed ? (
                   <Tooltip key={r.id} content={r.nav!.label} side="right">

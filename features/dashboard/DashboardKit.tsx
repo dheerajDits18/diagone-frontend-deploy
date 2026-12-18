@@ -1,4 +1,6 @@
 "use client";
+import { RouteLink } from "@/context/Router";
+
 
 import * as React from "react";
 import { ChevronRight } from "lucide-react";
@@ -113,9 +115,9 @@ export function ChartCard({ title, to, kpi, kpiLabel, children, className }: { t
       <div className="flex items-center justify-between">
         <h3 className="text-[12.5px] font-semibold text-ink">{title}</h3>
         {to ? (
-          <a href={`#${to}`} className="text-ink hover:text-primary" aria-label={`Open ${title}`}>
+          <RouteLink to={`${to}`} className="text-ink hover:text-primary" aria-label={`Open ${title}`}>
             <ChevronRight className="size-4" />
-          </a>
+          </RouteLink>
         ) : (
           <ChevronRight className="size-4 text-slate-300" aria-hidden />
         )}

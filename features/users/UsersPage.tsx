@@ -1,4 +1,6 @@
 "use client";
+import { navigateTo, RouteLink } from "@/context/Router";
+
 
 import * as React from "react";
 import { ChevronRight, Plus, Users } from "lucide-react";
@@ -122,7 +124,7 @@ function AllUsers() {
               </THead>
               <TBody>
                 {paged.slice.map((u) => (
-                  <TR key={u.id} className="cursor-pointer hover:bg-slate-50" onClick={() => (window.location.hash = `user-${u.id}`)}>
+                  <TR key={u.id} className="cursor-pointer hover:bg-slate-50" onClick={() => (navigateTo(`user-${u.id}`))}>
                     <TD className="font-medium">
                       {u.firstName} {u.lastName}
                     </TD>
@@ -184,7 +186,7 @@ function Groups() {
           </THead>
           <TBody>
             {rows.map((g) => (
-              <TR key={g.id} className="cursor-pointer hover:bg-slate-50" onClick={() => (window.location.hash = `group-${g.id}`)}>
+              <TR key={g.id} className="cursor-pointer hover:bg-slate-50" onClick={() => (navigateTo(`group-${g.id}`))}>
                 <TD className="font-medium">{g.name}</TD>
                 <TD className="num">{data.users.filter((u) => u.groupIds.includes(g.id)).length}</TD>
                 <TD className="text-[12px]">
@@ -229,7 +231,7 @@ function Groups() {
                   setOpen(false);
                   setName("");
                   setTried(false);
-                  window.location.hash = `group-${id}`;
+                  navigateTo(`group-${id}`);
                 }}
               >
                 Add group
@@ -304,9 +306,11 @@ export function ActivityLog({ entityId }: { entityId?: string }) {
                     <p>
                       <span className="font-medium text-primary">{e.actorName}</span> <span>{e.action.toLowerCase()}</span>
                       {e.entityId && (
-                        <a href={e.entityId.startsWith("DG-") ? `#order-${e.entityId}` : undefined} className={cn("ml-1", e.entityId.startsWith("DG-") && "text-primary hover:underline")}>
-                          #{e.entityId}
-                        </a>
+                        e.entityId.startsWith("DG-") ? (
+                          <RouteLink to={`order-${e.entityId}`} className="ml-1 text-primary hover:underline">
+                            #{e.entityId}
+                          </RouteLink>
+                        ) : <span className="ml-1">#{e.entityId}</span>
                       )}
                     </p>
                     <p className="mt-0.5 text-subtle">{e.detail}</p>

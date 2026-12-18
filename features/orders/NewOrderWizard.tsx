@@ -1,4 +1,6 @@
 "use client";
+import { navigateTo } from "@/context/Router";
+
 
 import * as React from "react";
 import { ArrowLeft, Calendar, Check, ChevronLeft, ChevronRight, Download, MapPin, Minus, Pencil, Phone, Plus, Printer, Search, X } from "lucide-react";
@@ -168,16 +170,16 @@ export function NewOrderWizard({ draftId, intake }: { draftId?: string; intake?:
       data.submitPortalOrder(order);
       toast.success("Order submitted", { description: `${order.id}: the slot is held while Diagone verifies insurance.` });
     }
-    window.location.hash = `order-${order.id}`;
+    navigateTo(`order-${order.id}`);
   };
   const saveDraft = () => {
     if (!patientId) return toast.error("Select a patient before saving a draft");
     data.saveDraft(buildOrder());
     toast.success("Saved as draft", { description: `${orderId} is in your orders list.` });
-    window.location.hash = "orders";
+    navigateTo("orders");
   };
 
-  const exit = () => (window.location.hash = faxMode ? "fax" : "orders");
+  const exit = () => (navigateTo(faxMode ? "fax" : "orders"));
 
   /* ------- layout ------- */
   const header = (
@@ -316,7 +318,7 @@ export function NewOrderWizard({ draftId, intake }: { draftId?: string; intake?:
         const order = buildOrder();
         data.convertIntake(intake.id, order, null, text);
         toast.success("Held for missing information", { description: `${order.id}: the practice was asked for the missing details.` });
-        window.location.hash = `order-${order.id}`;
+        navigateTo(`order-${order.id}`);
       }} />}
     </div>
   );

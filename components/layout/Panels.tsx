@@ -1,4 +1,6 @@
 "use client";
+import { navigateTo } from "@/context/Router";
+
 
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
@@ -77,7 +79,7 @@ export function TasksPanel({ open, onOpenChange }: { open: boolean; onOpenChange
                     variant="outline-primary"
                     onClick={() => {
                       onOpenChange(false);
-                      window.location.hash = routeFor(t.orderId);
+                      navigateTo(routeFor(t.orderId));
                     }}
                   >
                     {actionLabel}
@@ -133,7 +135,7 @@ export function NotificationsPanel({ open, onOpenChange }: { open: boolean; onOp
               onClick={() => {
                 data.markNotificationRead(n.id);
                 onOpenChange(false);
-                if (n.route) window.location.hash = n.route;
+                if (n.route) navigateTo(n.route);
               }}
               className={cn("block w-full px-4 py-3 text-left hover:bg-slate-50", !n.read && "bg-primary-soft/40")}
             >

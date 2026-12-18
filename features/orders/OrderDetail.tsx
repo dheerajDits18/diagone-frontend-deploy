@@ -1,4 +1,6 @@
 "use client";
+import { navigateTo } from "@/context/Router";
+
 
 import * as React from "react";
 import { AlertTriangle, CalendarClock, ChevronDown, ChevronUp, CircleDollarSign, ExternalLink, FileText, FlaskConical, Info, Landmark, Lock, MapPin, PlayCircle, Plus, RefreshCw, Send, Upload, UserCheck, X } from "lucide-react";
@@ -63,7 +65,7 @@ export function OrderDetail({ order }: { order: Order }) {
   const openTest = (sub?: string) => {
     if (sub) window.sessionStorage.setItem(TEST_TAB_KEY, sub);
     if (order.status === "scheduled") data.startSession(order.id);
-    window.location.hash = `test-${order.id}`;
+    navigateTo(`test-${order.id}`);
   };
 
   const actions = (
@@ -104,7 +106,7 @@ export function OrderDetail({ order }: { order: Order }) {
         </>
       )}
       {role === "doctor" && order.results?.submittedAt && (
-        <Button onClick={() => (window.location.hash = `diagnosis-${order.id}`)}>{order.report?.finalizedAt ? "View test result" : "Open test result"}</Button>
+        <Button onClick={() => (navigateTo(`diagnosis-${order.id}`))}>{order.report?.finalizedAt ? "View test result" : "Open test result"}</Button>
       )}
     </>
   );

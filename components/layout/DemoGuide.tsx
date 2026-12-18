@@ -1,4 +1,6 @@
 "use client";
+import { navigateTo } from "@/context/Router";
+
 
 import * as React from "react";
 import { ArrowRight } from "lucide-react";
@@ -33,7 +35,7 @@ export function DemoGuide({ open, onOpenChange }: { open: boolean; onOpenChange:
                 onClick={() => {
                   setRole(s.role);
                   onOpenChange(false);
-                  window.setTimeout(() => (window.location.hash = s.to), 30);
+                  window.setTimeout(() => (navigateTo(s.to)), 30);
                 }}
                 className="group flex w-full items-start gap-3 rounded-md border border-hairline px-3 py-2.5 text-left hover:border-primary hover:bg-primary-soft/40"
               >

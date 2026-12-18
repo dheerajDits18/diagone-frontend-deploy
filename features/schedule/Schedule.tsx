@@ -1,4 +1,6 @@
 "use client";
+import { navigateTo, RouteLink } from "@/context/Router";
+
 
 import * as React from "react";
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, MapPin, Plus, Upload, User } from "lucide-react";
@@ -273,9 +275,9 @@ function ScheduledList({ orders }: { orders: Order[] }) {
         .map((o) => (
           <li key={o.id} className="flex items-center gap-2 text-[12.5px]">
             <span className="num text-subtle">{fmtTime(windowById(o.appointment!.windowId)!.start)}</span>
-            <a href={`#order-${o.id}`} className="font-medium hover:text-primary hover:underline">
+            <RouteLink to={`order-${o.id}`} className="font-medium hover:text-primary hover:underline">
               {patientName(L.patientOf(o))}
-            </a>
+            </RouteLink>
             <OrderStatusPill order={o} />
           </li>
         ))}
@@ -464,7 +466,7 @@ function ClinicSchedule() {
   const weeks = monthWeeks(nav.y, nav.m);
   return (
     <div>
-      <PageHeader title="Schedule" actions={<Button onClick={() => (window.location.hash = "new-order")}>Create patient order</Button>} />
+      <PageHeader title="Schedule" actions={<Button onClick={() => (navigateTo("new-order"))}>Create patient order</Button>} />
       <PageBody>
         <div className="flex items-center gap-2">
           <Button size="icon-sm" variant="ghost" aria-label="Previous month" onClick={() => nav.shiftMonth(-1)}>
@@ -504,11 +506,11 @@ function ClinicSchedule() {
                     {appts.map((o) => {
                       const booked = o.appointment!.status !== "requested";
                       return (
-                        <a key={o.id} href={`#order-${o.id}`} className="flex items-center gap-1.5 rounded px-1 py-0.5 text-[11.5px] hover:bg-slate-50">
+                        <RouteLink key={o.id} to={`order-${o.id}`} className="flex items-center gap-1.5 rounded px-1 py-0.5 text-[11.5px] hover:bg-slate-50">
                           <span className={cn("size-2 shrink-0 rounded-full", booked ? "bg-primary" : "border border-primary")} />
                           <span className="num text-subtle">{fmtTime(windowById(o.appointment!.windowId)!.start).toLowerCase().replace(" ", "")}</span>
                           <span className="truncate font-medium">{patientName(L.patientOf(o))}</span>
-                        </a>
+                        </RouteLink>
                       );
                     })}
                   </div>
@@ -588,9 +590,9 @@ function TechSchedule() {
                     const height = ((toMin(w.end) - toMin(w.start)) / 60) * ROW - 3;
                     const p = L.practice(o.practiceId);
                     return (
-                      <a
+                      <RouteLink
                         key={o.id}
-                        href={`#order-${o.id}`}
+                        to={`order-${o.id}`}
                         className="absolute inset-x-1 overflow-hidden rounded border-l-4 px-2 py-1 text-[11px] shadow-xs hover:brightness-95"
                         style={{ top, height, borderColor: p?.color, background: `${p?.color}1a` }}
                       >
@@ -599,7 +601,7 @@ function TechSchedule() {
                         <p className="num truncate text-subtle">
                           {fmtTime(w.start)} · {o.tests.length} tests
                         </p>
-                      </a>
+                      </RouteLink>
                     );
                   })}
               </div>

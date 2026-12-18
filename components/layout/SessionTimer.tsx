@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { isAuthApiConfigured } from "@/lib/auth-api";
+import { useRouter } from "@/context/Router";
 import { LogoMark } from "./Logo";
 
 function fmt(ms: number) {
@@ -55,6 +56,7 @@ export function SessionTimer() {
 /** Sign-in screen shown after sign-out or an idle timeout. Password, then a two-factor code. */
 export function SignInScreen() {
   const { locked, unlock, signIn, forgotPassword, resetPassword, def, lockReason } = useAuth();
+  const { navigate } = useRouter();
   const [resetToken, setResetToken] = React.useState(() => {
     if (typeof window === "undefined") return "";
     const params = new URLSearchParams(window.location.search);
@@ -90,8 +92,9 @@ export function SignInScreen() {
                 try {
                   if (step === "password") {
                     if (!emailInput.trim() || !password) throw new Error("Enter your email and password.");
-                    await signIn(emailInput.trim(), password);
+                    const home = await signIn(emailInput.trim(), password);
                     setPassword("");
+                    navigate(home);
                   } else if (step === "forgot") {
                     if (!emailInput.trim()) throw new Error("Enter your account email.");
                     await forgotPassword(emailInput.trim());

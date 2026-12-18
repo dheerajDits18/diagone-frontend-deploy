@@ -1,4 +1,6 @@
 "use client";
+import { navigateTo } from "@/context/Router";
+
 
 import * as React from "react";
 import { Ban, Eye, FileText } from "lucide-react";
@@ -98,7 +100,7 @@ export function TestResult({ order }: { order: Order }) {
         }
         actions={
           submitted ? (
-            <Button variant="outline" onClick={() => (window.location.hash = `order-${order.id}`)}>
+            <Button variant="outline" onClick={() => (navigateTo(`order-${order.id}`))}>
               Back to order
             </Button>
           ) : (
@@ -138,7 +140,7 @@ export function TestResult({ order }: { order: Order }) {
                   data.submitResults(order.id, order.testingSignatures ?? []);
                   setPreviewOpen(false);
                   toast.success("Results submitted", { description: "The doctor has been notified to finalize the report." });
-                  window.location.hash = `order-${order.id}`;
+                  navigateTo(`order-${order.id}`);
                 }}
               >
                 Confirm Submit

@@ -1,23 +1,22 @@
 # Diagone frontend mockup
 
-An interactive, front-end-only mockup of the Diagone diagnostic testing platform. Every flow runs on a mock relational dataset held in the browser, so you can click through the full order lifecycle without a backend.
+An interactive mockup of the Diagone diagnostic testing platform. Authentication runs through the hosted API via Next.js server routes; operational flows still use a mock relational dataset in the browser so you can explore the full order lifecycle.
 
 ## Run it
 
 ```bash
 npm install
 npm run dev            # http://localhost:3000
-npm run build          # static export to out/
-npm run start          # serve the built export from out/
-npm run build:single   # one self-contained HTML file at dist/diagone.html
+npm run build          # build the Next.js server app
+npm run start          # run the production Next.js server
 npm run typecheck && npm run lint
 ```
 
 ## Hosted API authentication
 
-Local development uses `.env.local` with `NEXT_PUBLIC_API_BASE_URL` pointing to the hosted API. Authentication calls `/auth/login`, `/auth/me`, `/auth/refresh`, `/auth/logout`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/change-password`, and `/auth/impersonate/{userId}`. Password reset accepts a `token` or `resetToken` query parameter; change-password and impersonation controls are available after sign-in. Super Admins can stop impersonating to restore their original session.
+Local development uses `.env.local` with server-only `API_BASE_URL` pointing to the hosted API and `NEXT_PUBLIC_AUTH_ENABLED=true`. The browser calls same-origin `/api/auth/*` routes; Next.js forwards the documented login, me, refresh, logout, forgot/reset-password, change-password, and impersonation operations to the hosted API. Access and refresh tokens are stored in HttpOnly cookies and are never returned to client JavaScript.
 
-Access and refresh tokens are kept in `sessionStorage` for the current browser tab. The API must allow browser requests from the frontend origin through CORS. `DATABASE_URL` belongs in the backend service's environment (for example, Render's environment settings); this project is a static frontend and must not connect directly to the database. Only authentication is connected to the hosted API so far; the portal's operational data still comes from its local mock store.
+`DATABASE_URL` remains on the backend service; this Next.js app calls the hosted API and does not connect directly to the database. Only authentication is connected to the hosted API so far; the portal's operational data still comes from its local mock store. Same-origin BFF calls do not require browser-to-backend CORS.
 
 Node 20+ is needed. State is saved in `localStorage`. Use **Reset demo data** in the sidebar to start over.
 
@@ -87,19 +86,19 @@ The **Lifecycle guide** button in the top bar runs the same steps:
 ## Architecture
 
 ```
-app/                    Next.js entry (static export, one client-rendered page)
+app/                    Next.js entry and server-side auth route handlers
 components/ui/          shadcn-style primitives (Radix + cva + tailwind-merge)
 components/layout/      AppShell, Sidebar, TopBar, role switcher, SessionTimer, RouteOutlet
 components/shared/      StatusPill, MaskedField, Form fields, FileDrop, SignaturePad, Charts, EmptyState
 features/<module>/      dashboard, schedule, orders, fax, testing, diagnosis, practices, users, invoice, training, message
-context/                DataStore (actions + persistence), AuthContext, hash Router
+context/                DataStore (actions + persistence), AuthContext, pathname Router
 lib/                    rbac, routes registry, scheduling engine, selectors, dates
 types/                  domain.ts, rbac.ts (strict interfaces)
 mockData/               locations, tests, practices, staff, patients, orders, intake, billing, activity
-scripts/                build-single-file.mjs (inlines the webpack export into one HTML)
+lib/server/            Hosted API auth BFF and HttpOnly session cookies
 ```
 
-- **Routing.** Hash routes such as `#orders` and `#order-DG-24117` come from one route registry. Each route declares the permissions it needs, so the sidebar, the guards and deep links all agree.
+- **Routing.** Path routes such as `/orders` and `/order-DG-24117` come from one route registry. Each route declares the permissions it needs, so the sidebar, the guards and deep links all agree.
 - **RBAC.** Checks happen at three levels: route, record (practice, referring doctor, assigned technician) and field. PHI such as DOB, phone, member ID and address is masked. Click to reveal; every reveal is written to the audit log.
 - **Secure UX.** There is a 15-minute idle timeout with a 2-minute warning and a lock screen, plus audit badges on sensitive views and a log of denied access attempts.
 - **State.** One store holds every action. Each action clones the state, applies the change, notifies, writes an audit event and saves to localStorage. Loading skeletons, empty states, validation and toasts are included.
@@ -107,6 +106,6 @@ scripts/                build-single-file.mjs (inlines the webpack export into o
 
 ## What is simulated
 
-There is no backend, auth provider, fax/email gateway, payment processing or ModMed integration. Uploads accept PDFs and keep only their metadata. Deliveries resolve on timers, and one seeded fax delivery fails on purpose.
+Authentication uses the hosted API through Next.js server routes. Operational records, fax/email delivery, payments and ModMed integration remain mocked. Uploads accept PDFs and keep only their metadata. Deliveries resolve on timers, and one seeded fax delivery fails on purpose.
 
 The shadcn components are written by hand in `components/ui` following shadcn conventions (see `components.json`), so `npx shadcn add` works if you want more.

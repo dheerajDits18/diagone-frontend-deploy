@@ -1,4 +1,6 @@
 "use client";
+import { navigateTo } from "@/context/Router";
+
 
 import * as React from "react";
 import { toast } from "sonner";
@@ -120,7 +122,7 @@ export function RescheduleDialog({ order, open, onOpenChange, mode = "move" }: {
                   data.skipUndoneTests(order.id);
                   toast.success("Follow-up appointment requested", { description: `${id} created for the declined tests.` });
                   onOpenChange(false);
-                  window.location.hash = `order-${id}`;
+                  navigateTo(`order-${id}`);
                   return;
                 }
                 data.moveWindow(order.id, date, windowId);

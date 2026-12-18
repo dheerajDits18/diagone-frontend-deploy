@@ -1,4 +1,6 @@
 "use client";
+import { RouteLink } from "@/context/Router";
+
 
 import * as React from "react";
 import { Download, FilePlus2, Receipt } from "lucide-react";
@@ -223,9 +225,9 @@ function InvoiceDialog({ invoice, onClose }: { invoice: Invoice; onClose: () => 
               {invoice.lines.map((l, i) => (
                 <TR key={i}>
                   <TD className="num">
-                    <a href={`#order-${l.orderId}`} onClick={onClose} className="text-primary hover:underline">
+                    <RouteLink to={`order-${l.orderId}`} onClick={onClose} className="text-primary hover:underline">
                       {l.orderId}
-                    </a>
+                    </RouteLink>
                   </TD>
                   <TD>{l.patientLabel}</TD>
                   <TD className="num">{fmtUS(l.serviceDate)}</TD>

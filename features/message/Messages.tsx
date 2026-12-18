@@ -1,4 +1,6 @@
 "use client";
+import { RouteLink } from "@/context/Router";
+
 
 import * as React from "react";
 import { ArrowLeft, Mail, PenSquare, Send } from "lucide-react";
@@ -109,9 +111,9 @@ function Conversation({ thread, me, isOps, onBack }: { thread: MessageThread; me
             {thread.orderId && (
               <>
                 {" · "}
-                <a href={`#order-${thread.orderId}`} className="text-primary hover:underline">
+                <RouteLink to={`order-${thread.orderId}`} className="text-primary hover:underline">
                   {thread.orderId}
-                </a>
+                </RouteLink>
               </>
             )}
           </p>

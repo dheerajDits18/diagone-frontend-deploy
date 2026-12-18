@@ -1,3 +1,4 @@
+import { RouteLink } from "@/context/Router";
 import * as React from "react";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -36,9 +37,9 @@ export function PageHeader({
             <React.Fragment key={i}>
               {i > 0 && <ChevronRight className="size-3 text-subtle" aria-hidden />}
               {c.to ? (
-                <a href={`#${c.to}`} className="text-primary hover:underline">
+                <RouteLink to={`${c.to}`} className="text-primary hover:underline">
                   {c.label}
-                </a>
+                </RouteLink>
               ) : (
                 <span className="text-subtle">{c.label}</span>
               )}

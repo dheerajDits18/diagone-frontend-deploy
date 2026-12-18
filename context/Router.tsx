@@ -1,42 +1,56 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
+import { usePathname, useRouter as useNextRouter } from "next/navigation";
 import { matchRoute, type RouteMatch } from "@/lib/routes";
 
 interface RouterState {
   match: RouteMatch;
-  navigate: (hash: string) => void;
+  navigate: (path: string) => void;
   back: () => void;
 }
 
 const RouterCtx = React.createContext<RouterState | null>(null);
 
-function readHash() {
-  return typeof window === "undefined" ? "" : window.location.hash.replace(/^#/, "");
+function routePath(path: string) {
+  const clean = path.replace(/^#?\/+/, "").replace(/^#/, "").replace(/\/+$/, "");
+  if (!clean) return "/";
+  return `/${clean.split("/").map(encodeURIComponent).join("/")}`;
+}
+
+export function navigateTo(path: string) {
+  const href = routePath(path);
+  if (typeof window !== "undefined" && window.location.pathname !== href) {
+    window.history.pushState(null, "", href);
+  }
+}
+
+export function replaceTo(path: string) {
+  const href = routePath(path);
+  if (typeof window !== "undefined" && window.location.pathname !== href) {
+    window.history.replaceState(null, "", href);
+  }
 }
 
 export function RouterProvider({ children }: { children: React.ReactNode }) {
-  const [hash, setHash] = React.useState(readHash);
+  const pathname = usePathname();
+  const nextRouter = useNextRouter();
 
   React.useEffect(() => {
-    const onChange = () => {
-      setHash(readHash());
-      window.scrollTo({ top: 0 });
-    };
-    window.addEventListener("hashchange", onChange);
-    return () => window.removeEventListener("hashchange", onChange);
-  }, []);
+    const legacyHash = window.location.hash.slice(1);
+    if (legacyHash) nextRouter.replace(routePath(legacyHash));
+  }, [nextRouter]);
 
-  const navigate = React.useCallback((next: string) => {
-    const clean = next.replace(/^#/, "");
-    if (clean === readHash()) return;
-    window.location.hash = clean;
-  }, []);
+  const navigate = React.useCallback((path: string) => {
+    nextRouter.push(routePath(path));
+  }, [nextRouter]);
 
   const value = React.useMemo<RouterState>(
-    () => ({ match: matchRoute(hash), navigate, back: () => window.history.back() }),
-    [hash, navigate],
+    () => ({ match: matchRoute(pathname), navigate, back: () => nextRouter.back() }),
+    [pathname, navigate, nextRouter],
   );
+
   return <RouterCtx.Provider value={value}>{children}</RouterCtx.Provider>;
 }
 
@@ -46,11 +60,7 @@ export function useRouter(): RouterState {
   return ctx;
 }
 
-/** Anchor that routes through the hash router. */
-export function RouteLink({ to, className, children, ...rest }: { to: string; className?: string; children: React.ReactNode } & Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "href">) {
-  return (
-    <a href={`#${to}`} className={className} {...rest}>
-      {children}
-    </a>
-  );
+/** Link that keeps route identifiers readable in the pathname. */
+export function RouteLink({ to, ...props }: Omit<React.ComponentProps<typeof Link>, "href"> & { to: string }) {
+  return <Link href={routePath(to)} {...props} />;
 }

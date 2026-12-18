@@ -1,4 +1,6 @@
 "use client";
+import { navigateTo } from "@/context/Router";
+
 
 import * as React from "react";
 import { Check, Lock, Plus, Upload, X } from "lucide-react";
@@ -58,7 +60,7 @@ export function Onboarding() {
   return (
     <div className="min-h-screen bg-canvas">
       <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-hairline bg-surface px-4">
-        <Button size="icon-sm" variant="ghost" aria-label="Close onboarding" onClick={() => (window.location.hash = "office")}>
+        <Button size="icon-sm" variant="ghost" aria-label="Close onboarding" onClick={() => (navigateTo("office"))}>
           <X />
         </Button>
         <span className="hidden sm:block"><Logo tone="brand" /></span>
@@ -214,7 +216,7 @@ export function Onboarding() {
               onClick={() => {
                 if (practice.status === "onboarding") data.updatePractice(practice.id, { status: "active" });
                 toast.success("Setup complete", { description: "Your team can now place orders." });
-                window.location.hash = "office";
+                navigateTo("office");
               }}
             >
               OK

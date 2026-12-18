@@ -1,4 +1,6 @@
 "use client";
+import { navigateTo, RouteLink } from "@/context/Router";
+
 
 import * as React from "react";
 import { CalendarClock, FileText } from "lucide-react";
@@ -140,7 +142,7 @@ function ClinicDashboard() {
   const reportsReady = mine.filter((o) => ["result_finalized", "delivered", "closed"].includes(o.status)).length;
   return (
     <div>
-      <PageHeader title="Dashboard" actions={<Button onClick={() => (window.location.hash = "new-order")}>Create patient order</Button>} />
+      <PageHeader title="Dashboard" actions={<Button onClick={() => (navigateTo("new-order"))}>Create patient order</Button>} />
       <DashFilterBar value={filters} onApply={setFilters} showPractice={false} />
       <PageBody>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -154,7 +156,7 @@ function ClinicDashboard() {
         <section className="rounded-md border border-hairline bg-surface">
           <div className="flex items-center justify-between px-4 py-3">
             <h3 className="flex items-center gap-2 text-[13px] font-semibold"><CalendarClock className="size-4 text-primary" /> Upcoming appointments</h3>
-            <a href="#schedule" className="text-[12px] font-medium text-primary hover:underline">Open schedule</a>
+            <RouteLink to="schedule" className="text-[12px] font-medium text-primary hover:underline">Open schedule</RouteLink>
           </div>
           <Table>
             <THead>
@@ -168,7 +170,7 @@ function ClinicDashboard() {
             </THead>
             <TBody>
               {upcoming.slice(0, 6).map((o) => (
-                <TR key={o.id} className="cursor-pointer hover:bg-slate-50" onClick={() => (window.location.hash = `order-${o.id}`)}>
+                <TR key={o.id} className="cursor-pointer hover:bg-slate-50" onClick={() => (navigateTo(`order-${o.id}`))}>
                   <TD className="font-semibold">{o.id}</TD>
                   <TD>{patientName(L.patientOf(o))}</TD>
                   <TD className="num">{fmtDate(o.appointment!.date)} · {fmtTime(windowById(o.appointment!.windowId)!.start)}</TD>
@@ -239,7 +241,7 @@ function TechDashboard() {
             </THead>
             <TBody>
               {today.map((o) => (
-                <TR key={o.id} className="cursor-pointer hover:bg-slate-50" onClick={() => (window.location.hash = `order-${o.id}`)}>
+                <TR key={o.id} className="cursor-pointer hover:bg-slate-50" onClick={() => (navigateTo(`order-${o.id}`))}>
                   <TD className="num font-semibold">{fmtTime(windowById(o.appointment!.windowId)!.start)}</TD>
                   <TD>{o.id}</TD>
                   <TD>{patientName(L.patientOf(o))}</TD>
@@ -270,7 +272,7 @@ function DoctorDashboard() {
   const finalized = mine.filter((o) => ["result_finalized", "delivered", "closed"].includes(o.status)).length;
   return (
     <div>
-      <PageHeader title="Dashboard" actions={<Button onClick={() => (window.location.hash = "new-order")}>Create patient order</Button>} />
+      <PageHeader title="Dashboard" actions={<Button onClick={() => (navigateTo("new-order"))}>Create patient order</Button>} />
       <PageBody>
         <div className="grid gap-4 md:grid-cols-3">
           <RatioCard title="Reports to finalize" eyebrow="Over due" value={toDo.filter(isReportOverdue).length} total={toDo.length} caption="Reports waiting for your diagnosis" to="orders" />
@@ -284,7 +286,7 @@ function DoctorDashboard() {
         <section className="rounded-md border border-hairline bg-surface">
           <div className="flex items-center justify-between px-4 py-3">
             <h3 className="flex items-center gap-2 text-[13px] font-semibold"><FileText className="size-4 text-primary" /> Reports waiting for diagnosis</h3>
-            <a href="#orders" className="text-[12px] font-medium text-primary hover:underline">All orders</a>
+            <RouteLink to="orders" className="text-[12px] font-medium text-primary hover:underline">All orders</RouteLink>
           </div>
           <Table>
             <THead>
@@ -306,7 +308,7 @@ function DoctorDashboard() {
                   <TD className="num">{fmtUS(o.results?.dueDate)}</TD>
                   <TD><OrderStatusPill order={o} /></TD>
                   <TD className="text-right">
-                    <Button size="sm" variant="outline-primary" onClick={() => (window.location.hash = `diagnosis-${o.id}`)}>Finalize</Button>
+                    <Button size="sm" variant="outline-primary" onClick={() => (navigateTo(`diagnosis-${o.id}`))}>Finalize</Button>
                   </TD>
                 </TR>
               ))}

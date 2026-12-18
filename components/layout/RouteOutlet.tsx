@@ -35,18 +35,18 @@ export function RouteOutlet() {
   const { role, roleKey, def: roleDef } = useAuth();
   const data = useData();
   const { match } = useRouter();
-  const loading = useSimulatedLoad(match.def?.prefix ? match.def.id + (match.param ?? "") + roleKey : match.hash + roleKey);
+  const loading = useSimulatedLoad(match.def?.prefix ? match.def.id + (match.param ?? "") + roleKey : match.path + roleKey);
   const deniedLogged = React.useRef<string | null>(null);
 
   const def = match.def;
   const allowed = def ? routeAllowed(def, roleDef) : false;
 
   React.useEffect(() => {
-    if (def && !allowed && deniedLogged.current !== match.hash + roleKey) {
-      deniedLogged.current = match.hash + roleKey;
+    if (def && !allowed && deniedLogged.current !== match.path + roleKey) {
+      deniedLogged.current = match.path + roleKey;
       data.log("phi_access", "Access denied", `${roleDef.shortLabel} attempted to open ${def.title}.`, { sensitive: true });
     }
-  }, [def, allowed, match.hash, roleKey, roleDef, data]);
+  }, [def, allowed, match.path, roleKey, roleDef, data]);
 
   if (!def) return <NotFound />;
   if (!allowed) return <AccessDenied what={def.title.toLowerCase()} />;

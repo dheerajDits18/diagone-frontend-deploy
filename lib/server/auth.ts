@@ -1,0 +1,363 @@
+import "server-only";
+import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
+
+const COOKIE = {
+  access: "diagone_access",
+  refresh: "diagone_refresh",
+  originalAccess: "diagone_original_access",
+  originalRefresh: "diagone_original_refresh",
+} as const;
+
+type TokenPair = { accessToken: string; refreshToken: string };
+type RecordValue = Record<string, unknown>;
+type UpstreamResult = { response: Response; body: unknown };
+
+function asRecord(value: unknown): RecordValue {
+  return typeof value === "object" && value !== null ? value as RecordValue : {};
+}
+
+function jsonResponse(body: unknown, status = 200) {
+  if (status === 204) {
+    return new NextResponse(null, {
+      status,
+      headers: { "Cache-Control": "no-store, private" },
+    });
+  }
+  return NextResponse.json(body ?? null, {
+    status,
+    headers: { "Cache-Control": "no-store, private" },
+  });
+}
+
+function errorResponse(message: string, status: number) {
+  return jsonResponse({ success: false, data: null, message }, status);
+}
+
+function isSameOrigin(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  if (!origin) return true;
+  try {
+    const requestUrl = new URL(request.url);
+    const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0].trim();
+    const host = forwardedHost || request.headers.get("host") || requestUrl.host;
+    const forwardedProtocol = request.headers.get("x-forwarded-proto")?.split(",")[0].trim();
+    const protocol = forwardedProtocol || requestUrl.protocol.slice(0, -1);
+    return new URL(origin).origin === `${protocol}://${host}`;
+  } catch {
+    return false;
+  }
+}
+
+function apiBaseUrl(): string | null {
+  return process.env.API_BASE_URL?.replace(/\/+$/, "") || null;
+}
+
+async function readJson(response: Response): Promise<unknown> {
+  const text = await response.text();
+  if (!text) return null;
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    return { message: text };
+  }
+}
+
+async function callApi(path: string, method: string, body?: unknown, accessToken?: string): Promise<UpstreamResult> {
+  const baseUrl = apiBaseUrl();
+  if (!baseUrl) throw new Error("API_BASE_URL is not configured on the Next.js server.");
+
+  const response = await fetch(`${baseUrl}${path}`, {
+    method,
+    cache: "no-store",
+    headers: {
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  return { response, body: await readJson(response) };
+}
+
+function tokenPairFrom(body: unknown): TokenPair | null {
+  const outer = asRecord(body);
+  const data = asRecord(outer.data);
+  const candidates = [data, asRecord(data.session), asRecord(outer.session), outer];
+  for (const candidate of candidates) {
+    const accessToken = candidate.accessToken ?? candidate.access_token;
+    const refreshToken = candidate.refreshToken ?? candidate.refresh_token;
+    if (typeof accessToken === "string" && typeof refreshToken === "string") {
+      return { accessToken, refreshToken };
+    }
+  }
+  return null;
+}
+
+function accessTokenFrom(body: unknown): string | null {
+  const outer = asRecord(body);
+  const data = asRecord(outer.data);
+  const session = asRecord(data.session);
+  const values = [data.accessToken, data.access_token, data.token, session.accessToken, outer.accessToken, outer.token];
+  return values.find((value): value is string => typeof value === "string") ?? null;
+}
+
+function cookieOptions(path = "/") {
+  return {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    path,
+  };
+}
+
+function setCookie(response: NextResponse, name: string, value: string, path = "/") {
+  response.cookies.set(name, value, cookieOptions(path));
+}
+
+function clearCookie(response: NextResponse, name: string, path = "/") {
+  response.cookies.set(name, "", { ...cookieOptions(path), maxAge: 0 });
+}
+
+function setTokens(response: NextResponse, tokens: TokenPair) {
+  setCookie(response, COOKIE.access, tokens.accessToken);
+  setCookie(response, COOKIE.refresh, tokens.refreshToken);
+}
+
+function clearAuthCookies(response: NextResponse) {
+  clearCookie(response, COOKIE.access);
+  clearCookie(response, COOKIE.refresh);
+  clearCookie(response, COOKIE.originalAccess, "/api/auth");
+  clearCookie(response, COOKIE.originalRefresh, "/api/auth");
+}
+
+async function refreshTokens(refreshToken: string): Promise<TokenPair | null> {
+  const result = await callApi("/auth/refresh", "POST", { refreshToken });
+  if (!result.response.ok) return null;
+  return tokenPairFrom(result.body);
+}
+
+async function protectedCall(
+  path: string,
+  method: string,
+  body: unknown,
+  accessToken: string,
+  refreshToken?: string,
+): Promise<{ result: UpstreamResult; tokens?: TokenPair }> {
+  let result = await callApi(path, method, body, accessToken);
+  if (result.response.status !== 401 || !refreshToken) return { result };
+
+  const tokens = await refreshTokens(refreshToken);
+  if (!tokens) return { result };
+  result = await callApi(path, method, body, tokens.accessToken);
+  return { result, tokens };
+}
+
+function addSessionState(body: unknown, impersonating: boolean): unknown {
+  const outer = asRecord(body);
+  const data = asRecord(outer.data);
+  if (!Object.keys(data).length) return body;
+  return { ...outer, data: { ...data, isImpersonating: impersonating } };
+}
+
+async function login(request: Request) {
+  const body = await request.json().catch(() => null);
+  const credentials = asRecord(body);
+  if (typeof credentials.email !== "string" || typeof credentials.password !== "string") {
+    return errorResponse("Email and password are required.", 400);
+  }
+
+  const result = await callApi("/auth/login", "POST", {
+    email: credentials.email,
+    password: credentials.password,
+  });
+  if (!result.response.ok) return jsonResponse(result.body, result.response.status);
+
+  const tokens = tokenPairFrom(result.body);
+  if (!tokens) return errorResponse("The hosted API did not return an access and refresh token.", 502);
+
+  const profile = await callApi("/auth/me", "GET", undefined, tokens.accessToken);
+  if (!profile.response.ok) return jsonResponse(profile.body, profile.response.status);
+
+  const response = jsonResponse(addSessionState(profile.body, false));
+  setTokens(response, tokens);
+  return response;
+}
+
+async function currentUser() {
+  const store = await cookies();
+  let accessToken = store.get(COOKIE.access)?.value;
+  let refreshToken = store.get(COOKIE.refresh)?.value;
+  const originalAccess = store.get(COOKIE.originalAccess)?.value;
+  const originalRefresh = store.get(COOKIE.originalRefresh)?.value;
+  let tokens: TokenPair | undefined;
+
+  if (!accessToken && refreshToken) {
+    const refreshed = await refreshTokens(refreshToken);
+    if (refreshed) {
+      tokens = refreshed;
+      accessToken = refreshed.accessToken;
+      refreshToken = refreshed.refreshToken;
+    }
+  }
+  if (!accessToken) {
+    const response = errorResponse("Unauthorized", 401);
+    if (!originalAccess) clearAuthCookies(response);
+    return response;
+  }
+
+  const activeCall = await protectedCall("/auth/me", "GET", undefined, accessToken, refreshToken);
+  let result = activeCall.result;
+  tokens = activeCall.tokens ?? tokens;
+
+  if (!result.response.ok && originalAccess) {
+    const restored = await protectedCall("/auth/me", "GET", undefined, originalAccess, originalRefresh);
+    result = restored.result;
+    tokens = restored.tokens ?? (originalRefresh ? { accessToken: originalAccess, refreshToken: originalRefresh } : undefined);
+    if (result.response.ok) {
+      const response = jsonResponse(addSessionState(result.body, false));
+      setCookie(response, COOKIE.access, tokens?.accessToken ?? originalAccess);
+      if (tokens?.refreshToken) setCookie(response, COOKIE.refresh, tokens.refreshToken);
+      else clearCookie(response, COOKIE.refresh);
+      clearCookie(response, COOKIE.originalAccess, "/api/auth");
+      clearCookie(response, COOKIE.originalRefresh, "/api/auth");
+      return response;
+    }
+  }
+
+  if (!result.response.ok) {
+    const response = jsonResponse(result.body, result.response.status);
+    if (result.response.status === 401 && !originalAccess) clearAuthCookies(response);
+    return response;
+  }
+
+  const impersonating = Boolean(originalAccess);
+  const response = jsonResponse(addSessionState(result.body, impersonating));
+  if (tokens) setTokens(response, tokens);
+  return response;
+}
+
+async function explicitRefresh() {
+  const store = await cookies();
+  const refreshToken = store.get(COOKIE.refresh)?.value;
+  if (!refreshToken) return errorResponse("Refresh token is not available.", 401);
+
+  const tokens = await refreshTokens(refreshToken);
+  if (!tokens) {
+    const response = errorResponse("Your session has expired. Please sign in again.", 401);
+    clearAuthCookies(response);
+    return response;
+  }
+
+  const response = jsonResponse({ success: true, data: null });
+  setTokens(response, tokens);
+  return response;
+}
+
+async function logout() {
+  const store = await cookies();
+  const accessToken = store.get(COOKIE.access)?.value;
+  const refreshToken = store.get(COOKIE.refresh)?.value;
+  if (accessToken) {
+    try {
+      await protectedCall("/auth/logout", "POST", undefined, accessToken, refreshToken);
+    } catch {
+      // Local logout must still complete if the hosted API is unavailable.
+    }
+  }
+
+  const response = jsonResponse({ success: true, data: null });
+  clearAuthCookies(response);
+  return response;
+}
+
+async function forwardPublicAction(path: string, request: Request) {
+  const body = await request.json().catch(() => null);
+  const result = await callApi(path, "POST", body);
+  return jsonResponse(result.body, result.response.status);
+}
+
+async function protectedAction(path: string, request: Request, body?: unknown) {
+  const store = await cookies();
+  const accessToken = store.get(COOKIE.access)?.value;
+  const refreshToken = store.get(COOKIE.refresh)?.value;
+  if (!accessToken) return errorResponse("Unauthorized", 401);
+
+  const { result, tokens } = await protectedCall(path, "POST", body, accessToken, refreshToken);
+  const response = jsonResponse(result.body, result.response.status);
+  if (tokens) setTokens(response, tokens);
+  if (result.response.status === 401 && !store.get(COOKIE.originalAccess)) clearAuthCookies(response);
+  return response;
+}
+
+async function impersonate(userId: string) {
+  const store = await cookies();
+  const accessToken = store.get(COOKIE.access)?.value;
+  const refreshToken = store.get(COOKIE.refresh)?.value;
+  if (!accessToken) return errorResponse("Unauthorized", 401);
+
+  const { result, tokens: refreshedTokens } = await protectedCall(
+    `/auth/impersonate/${encodeURIComponent(userId)}`,
+    "POST",
+    undefined,
+    accessToken,
+    refreshToken,
+  );
+  if (!result.response.ok) {
+    const response = jsonResponse(result.body, result.response.status);
+    if (refreshedTokens) setTokens(response, refreshedTokens);
+    return response;
+  }
+
+  const impersonationAccess = accessTokenFrom(result.body);
+  if (!impersonationAccess) return errorResponse("The API did not return an impersonation access token.", 502);
+  const impersonationRefresh = tokenPairFrom(result.body)?.refreshToken;
+  const response = jsonResponse({ success: true, data: null });
+  setCookie(response, COOKIE.originalAccess, refreshedTokens?.accessToken ?? accessToken, "/api/auth");
+  if (refreshedTokens?.refreshToken ?? refreshToken) {
+    setCookie(response, COOKIE.originalRefresh, refreshedTokens?.refreshToken ?? refreshToken!, "/api/auth");
+  }
+  setCookie(response, COOKIE.access, impersonationAccess);
+  if (impersonationRefresh) setCookie(response, COOKIE.refresh, impersonationRefresh);
+  else clearCookie(response, COOKIE.refresh);
+  return response;
+}
+
+async function stopImpersonating() {
+  const store = await cookies();
+  const originalAccess = store.get(COOKIE.originalAccess)?.value;
+  const originalRefresh = store.get(COOKIE.originalRefresh)?.value;
+  if (!originalAccess) return errorResponse("No administrator session is available to restore.", 401);
+
+  const response = jsonResponse({ success: true, data: null });
+  setCookie(response, COOKIE.access, originalAccess);
+  if (originalRefresh) setCookie(response, COOKIE.refresh, originalRefresh);
+  else clearCookie(response, COOKIE.refresh);
+  clearCookie(response, COOKIE.originalAccess, "/api/auth");
+  clearCookie(response, COOKIE.originalRefresh, "/api/auth");
+  return response;
+}
+
+export async function handleAuthRequest(request: Request, segments: string[]) {
+  if (request.method !== "GET" && !isSameOrigin(request)) return errorResponse("Cross-origin request rejected.", 403);
+
+  try {
+    if (request.method === "POST" && segments.length === 1 && segments[0] === "logout") return logout();
+    if (request.method === "POST" && segments.length === 1 && segments[0] === "stop-impersonating") return stopImpersonating();
+    if (!apiBaseUrl()) return errorResponse("API_BASE_URL is not configured on the Next.js server.", 503);
+    if (request.method === "GET" && segments.length === 1 && segments[0] === "me") return currentUser();
+    if (request.method !== "POST") return errorResponse("Method not allowed.", 405);
+
+    if (segments.length === 1 && segments[0] === "login") return login(request);
+    if (segments.length === 1 && segments[0] === "refresh") return explicitRefresh();
+    if (segments.length === 1 && segments[0] === "forgot-password") return forwardPublicAction("/auth/forgot-password", request);
+    if (segments.length === 1 && segments[0] === "reset-password") return forwardPublicAction("/auth/reset-password", request);
+    if (segments.length === 1 && segments[0] === "change-password") {
+      const body = await request.json().catch(() => null);
+      return protectedAction("/auth/change-password", request, body);
+    }
+    if (segments.length === 2 && segments[0] === "impersonate" && segments[1]) return impersonate(segments[1]);
+    return errorResponse("Not found.", 404);
+  } catch {
+    return errorResponse("Authentication service is temporarily unavailable.", 502);
+  }
+}

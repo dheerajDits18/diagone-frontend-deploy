@@ -8,8 +8,7 @@ import { can, canAny, viewOf, type ViewKey } from "@/lib/rbac";
  * RouteOutlet guard and the sidebar both read from here, so navigation and
  * access control can never drift apart.
  *
- * Routes are addressed by plain hash names (#orders, #order-DG-24117) so the
- * static build works on any host, including a single-file deployment.
+ * Routes use readable pathname segments, such as /orders and /order-DG-24117.
  */
 export type NavGroup = "main" | "admin" | "support";
 
@@ -64,17 +63,17 @@ export const ROUTES: RouteDef[] = [
 
 export interface RouteMatch {
   def: RouteDef | null;
-  hash: string;
+  path: string;
   param?: string;
 }
 
-export function matchRoute(hash: string): RouteMatch {
-  const clean = hash.replace(/^#/, "");
+export function matchRoute(path: string): RouteMatch {
+  const clean = path.replace(/^\/+|\/+$/g, "");
   const exact = ROUTES.find((r) => !r.prefix && r.id === clean);
-  if (exact) return { def: exact, hash: clean };
+  if (exact) return { def: exact, path: clean };
   const pref = ROUTES.filter((r) => r.prefix && clean.startsWith(r.id)).sort((a, b) => b.id.length - a.id.length)[0];
-  if (pref) return { def: pref, hash: clean, param: clean.slice(pref.id.length) };
-  return { def: null, hash: clean };
+  if (pref) return { def: pref, path: clean, param: clean.slice(pref.id.length) };
+  return { def: null, path: clean };
 }
 
 /** A route opens when the role's portal experience has the screen and the role holds its permission. */

@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import type { Order, OrderDocument } from "@/types/domain";
 import { useAuth } from "@/context/AuthContext";
 import { useData } from "@/context/DataStore";
-import { useRouter } from "@/context/Router";
+import { useRouter, navigateTo } from "@/context/Router";
 import { PageHeader, PageBody } from "@/components/shared/PageHeader";
 import { Field, FilterSelect, SearchInput } from "@/components/shared/Form";
 import { Pagination, usePaged } from "@/components/shared/Pagination";
@@ -89,7 +89,7 @@ export function OrdersList() {
         title="Orders"
         actions={
           can("order:create") && role !== "doctor" ? (
-            <Button onClick={() => (window.location.hash = "new-order")}>
+            <Button onClick={() => (navigateTo("new-order"))}>
               <Plus /> Create patient order
             </Button>
           ) : undefined
@@ -161,7 +161,7 @@ export function OrdersList() {
                                   <Download className="!size-3.5" /> Download
                                 </Button>
                               ) : (
-                                <Button size="sm" variant="outline-primary" onClick={() => (window.location.hash = `diagnosis-${o.id}`)}>
+                                <Button size="sm" variant="outline-primary" onClick={() => (navigateTo(`diagnosis-${o.id}`))}>
                                   Finalize
                                 </Button>
                               )}

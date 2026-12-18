@@ -5,9 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "npx --yes serve@latest out",
+    "start": "next start",
     "lint": "eslint",
-    "build:single": "DIAGONE_WEBPACK=1 next build --webpack && node scripts/build-single-file.mjs out dist/diagone.html",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

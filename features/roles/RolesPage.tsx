@@ -1,4 +1,6 @@
 "use client";
+import { navigateTo } from "@/context/Router";
+
 
 import * as React from "react";
 import { ChevronRight, KeyRound, Lock, Plus, ShieldCheck, Trash2 } from "lucide-react";
@@ -30,7 +32,7 @@ export function RolesPage() {
         title="Roles & permissions"
         actions={
           tab === "roles" ? (
-            <Button onClick={() => (window.location.hash = "role-new")}>
+            <Button onClick={() => (navigateTo("role-new"))}>
               <Plus /> New role
             </Button>
           ) : can("role:manage") ? (
@@ -86,7 +88,7 @@ function RolesTable() {
           </THead>
           <TBody>
             {rows.map((r) => (
-              <TR key={r.key} className="cursor-pointer hover:bg-slate-50" onClick={() => (window.location.hash = `role-${r.key}`)}>
+              <TR key={r.key} className="cursor-pointer hover:bg-slate-50" onClick={() => (navigateTo(`role-${r.key}`))}>
                 <TD>
                   <div className="flex items-center gap-2">
                     {r.isSuperAdmin ? <ShieldCheck className="size-4 text-primary" /> : <KeyRound className="size-4 text-subtle" />}

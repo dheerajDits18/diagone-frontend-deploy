@@ -1,4 +1,6 @@
 "use client";
+import { navigateTo } from "@/context/Router";
+
 
 import * as React from "react";
 import { useData } from "@/context/DataStore";
@@ -52,7 +54,7 @@ export function RevenueView({ practiceId }: { practiceId?: string }) {
           title={practice.name}
           crumbs={[{ label: "Dashboard", to: "dashboard" }, { label: "Revenue", to: "dashboard-revenue" }, { label: practice.name }]}
           actions={
-            <Button variant="outline-primary" onClick={() => (window.location.hash = "dashboard")}>
+            <Button variant="outline-primary" onClick={() => (navigateTo("dashboard"))}>
               Filter dashboard to this practice
             </Button>
           }
@@ -75,7 +77,7 @@ export function RevenueView({ practiceId }: { practiceId?: string }) {
                   const done = o.tests.filter((t) => t.status === "performed");
                   const rev = done.reduce((s, t) => s + (practice.customPanel.find((c) => c.testId === t.testId)?.price ?? 0), 0);
                   return (
-                    <TR key={o.id} className="cursor-pointer hover:bg-slate-50" onClick={() => (window.location.hash = `order-${o.id}`)}>
+                    <TR key={o.id} className="cursor-pointer hover:bg-slate-50" onClick={() => (navigateTo(`order-${o.id}`))}>
                       <TD className="font-medium text-primary">{o.id}</TD>
                       <TD>{patientName(L.patientOf(o))}</TD>
                       <TD>{L.location(o.diagoneLocationId)?.name}</TD>
@@ -118,7 +120,7 @@ export function RevenueView({ practiceId }: { practiceId?: string }) {
             </THead>
             <TBody>
               {paged.slice.map((r) => (
-                <TR key={r.practice.id} className="cursor-pointer hover:bg-slate-50" onClick={() => (window.location.hash = `revenue-${r.practice.id}`)}>
+                <TR key={r.practice.id} className="cursor-pointer hover:bg-slate-50" onClick={() => (navigateTo(`revenue-${r.practice.id}`))}>
                   <TD className="font-medium text-primary">{r.practice.name}</TD>
                   <TD>{r.location}</TD>
                   <TD className="num text-right">{r.referrals}</TD>

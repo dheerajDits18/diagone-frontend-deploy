@@ -1,4 +1,6 @@
 "use client";
+import { navigateTo } from "@/context/Router";
+
 
 import * as React from "react";
 import { ExternalLink, Layers, Pencil, Plus, Send, Trash2, Upload } from "lucide-react";
@@ -82,7 +84,7 @@ export function PracticeDetail({ practice, mode }: { practice: Practice; mode: "
         title="Office"
         meta={<span className="text-[13px] text-subtle">{practice.name}</span>}
         actions={
-          <Button variant="outline" onClick={() => (window.location.hash = "onboarding")}>
+          <Button variant="outline" onClick={() => (navigateTo("onboarding"))}>
             Onboarding process
           </Button>
         }

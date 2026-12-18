@@ -1,4 +1,6 @@
 "use client";
+import { navigateTo } from "@/context/Router";
+
 
 import * as React from "react";
 import { Lock, LogIn, Plus, ShieldCheck, Trash2 } from "lucide-react";
@@ -100,7 +102,7 @@ export function RoleEditor({ roleKey }: { roleKey?: string }) {
       };
       data.createRole(role);
       toast.success("Role created", { description: `${label} with ${f.permissions.length} permission(s).` });
-      window.location.hash = `role-${f.key}`;
+      navigateTo(`role-${f.key}`);
     } else {
       data.updateRole(existing.key, {
         label,
@@ -287,7 +289,7 @@ export function RoleEditor({ roleKey }: { roleKey?: string }) {
                   data.deleteRole(existing.key);
                   toast.success("Role deleted", { description: existing.label });
                   setConfirmDelete(false);
-                  window.location.hash = "roles";
+                  navigateTo("roles");
                 }}
               >
                 Delete role
