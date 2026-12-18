@@ -3,7 +3,7 @@ import { navigateTo } from "@/context/Router";
 
 
 import * as React from "react";
-import { Lock, LogIn, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { Lock, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { Permission, RoleDefinition, RoleScope } from "@/types/rbac";
 import { useAuth } from "@/context/AuthContext";
@@ -32,7 +32,7 @@ const slug = (s: string) =>
 /** Create or edit a role: details, data scope and a permission picker grouped by module. */
 export function RoleEditor({ roleKey }: { roleKey?: string }) {
   const data = useData();
-  const { def: me, setRole } = useAuth();
+  const { def: me } = useAuth();
   const existing = roleKey ? data.roles.find((r) => r.key === roleKey) : undefined;
   const isNew = !existing;
   const locked = Boolean(existing?.isSuperAdmin);
@@ -125,11 +125,6 @@ export function RoleEditor({ roleKey }: { roleKey?: string }) {
         crumbs={[{ label: "Roles & permissions", to: "roles" }, { label: isNew ? "New role" : existing.label }]}
         actions={
           <div className="flex items-center gap-2">
-            {existing && (
-              <Button variant="outline" onClick={() => setRole(existing.key)}>
-                <LogIn /> Switch to this role
-              </Button>
-            )}
             {existing && !existing.builtIn && (
               <Button variant="destructive-outline" onClick={() => setConfirmDelete(true)}>
                 <Trash2 /> Delete

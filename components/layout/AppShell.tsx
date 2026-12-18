@@ -13,7 +13,6 @@ import { TopBar } from "./TopBar";
 import { RouteOutlet } from "./RouteOutlet";
 import { SignInScreen } from "./SessionTimer";
 import { TasksPanel, NotificationsPanel } from "./Panels";
-import { DemoGuide } from "./DemoGuide";
 
 function RoleGuard() {
   const { roleKey, def, locked, apiAuthenticated } = useAuth();
@@ -48,10 +47,9 @@ function RoleGuard() {
 function Frame() {
   const [collapsed, setCollapsed] = React.useState(false);
   const [panel, setPanel] = React.useState<"tasks" | "notifications" | null>(null);
-  const [guide, setGuide] = React.useState(false);
   const [mobileOpenOn, setMobileOpenOn] = React.useState<string | null>(null);
   const { match } = useRouter();
-  const { def: roleDef, authReady } = useAuth();
+  const { def: roleDef, authReady, locked } = useAuth();
 
   if (!authReady) {
     return (
@@ -60,6 +58,8 @@ function Frame() {
       </div>
     );
   }
+
+  if (locked) return <SignInScreen />;
 
   const mobileOpen = mobileOpenOn === match.path;
   const fullscreen = Boolean(match.def?.fullscreen && routeAllowed(match.def, roleDef));
@@ -78,16 +78,14 @@ function Frame() {
         </DialogPrimitive.Portal>
       </DialogPrimitive.Root>
       <div className="flex min-w-0 flex-1 flex-col">
-        {!fullscreen && <TopBar onMenu={() => setMobileOpenOn(match.path)} onGuide={() => setGuide(true)} />}
+        {!fullscreen && <TopBar onMenu={() => setMobileOpenOn(match.path)} />}
         <main className="w-full flex-1">
           <RouteOutlet />
         </main>
       </div>
       <TasksPanel open={panel === "tasks"} onOpenChange={(open) => setPanel(open ? "tasks" : null)} />
       <NotificationsPanel open={panel === "notifications"} onOpenChange={(open) => setPanel(open ? "notifications" : null)} />
-      <DemoGuide open={guide} onOpenChange={setGuide} />
       <RoleGuard />
-      <SignInScreen />
       <Toaster position="bottom-right" richColors closeButton toastOptions={{ className: "font-sans" }} />
     </div>
   );

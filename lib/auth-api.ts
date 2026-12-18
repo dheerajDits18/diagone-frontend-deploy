@@ -8,8 +8,6 @@ export interface AuthProfile {
   [key: string]: unknown;
 }
 
-export const isAuthApiConfigured = process.env.NEXT_PUBLIC_AUTH_ENABLED === "true";
-
 async function authRequest<T>(path: string, method = "GET", body?: unknown): Promise<T> {
   const response = await fetch(`/api/auth/${path}`, {
     method,

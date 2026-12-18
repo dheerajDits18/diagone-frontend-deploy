@@ -9,7 +9,6 @@ import { useData } from "@/context/DataStore";
 import {
   changePassword as changePasswordWithApi,
   impersonateUser,
-  isAuthApiConfigured,
   requestPasswordReset,
   refreshApiSession,
   resetPassword as resetPasswordWithApi,
@@ -34,7 +33,6 @@ interface AuthState {
   authReady: boolean;
   apiAuthenticated: boolean;
   isImpersonating: boolean;
-  setRole: (role: RoleKey) => void;
   signIn: (email: string, password: string) => Promise<string>;
   forgotPassword: (email: string) => Promise<void>;
   resetPassword: (token: string, newPassword: string) => Promise<void>;
@@ -49,11 +47,9 @@ interface AuthState {
   lockReason: "timeout" | "signout";
   extendSession: () => void;
   signOutNow: () => void;
-  unlock: () => void;
 }
 
 const AuthCtx = React.createContext<AuthState | null>(null);
-const ROLE_KEY = "diagone-demo-role";
 
 function record(value: unknown): Record<string, unknown> {
   return typeof value === "object" && value !== null ? value as Record<string, unknown> : {};
@@ -104,36 +100,24 @@ function roleFromProfile(profile: AuthProfile, localRoles: RoleDefinition[]): Ro
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const data = useData();
-  const [roleKey, setRoleState] = React.useState<RoleKey>(() => {
-    if (isAuthApiConfigured) return "clinic";
-    try {
-      const saved = window.localStorage.getItem(ROLE_KEY);
-      if (saved) return saved;
-    } catch {
-      /* ignore */
-    }
-    return "clinic";
-  });
   const [apiRole, setApiRole] = React.useState<RoleDefinition | null>(null);
   const [apiAuthenticated, setApiAuthenticated] = React.useState(false);
   const [isImpersonating, setIsImpersonating] = React.useState(false);
-  const [authReady, setAuthReady] = React.useState(!isAuthApiConfigured);
+  const [authReady, setAuthReady] = React.useState(false);
   const [expiresAt, setExpiresAt] = React.useState(() => Date.now() + SESSION_TIMEOUT_MS);
-  const [locked, setLocked] = React.useState(isAuthApiConfigured);
+  const [locked, setLocked] = React.useState(true);
   const [lockReason, setLockReason] = React.useState<"timeout" | "signout">("signout");
   const rolesRef = React.useRef(data.roles);
   React.useEffect(() => {
     rolesRef.current = data.roles;
   }, [data.roles]);
 
-  // Roles are dynamic: if the saved role was deleted, fall back to clinic staff.
-  const def = apiRole ?? data.roles.find((r) => r.key === roleKey) ?? data.roles.find((r) => r.key === "clinic") ?? BUILT_IN_ROLES.clinic;
+  const def = apiRole ?? BUILT_IN_ROLES.clinic;
   const role = viewOf(def);
 
   const applyApiProfile = React.useCallback((profile: AuthProfile, impersonating = false): string => {
     const nextRole = roleFromProfile(profile, rolesRef.current);
     setApiRole(nextRole);
-    setRoleState(nextRole.key);
     setApiAuthenticated(true);
     setIsImpersonating(impersonating);
     setLocked(false);
@@ -142,7 +126,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   React.useEffect(() => {
-    if (!isAuthApiConfigured) return;
     let active = true;
     restoreApiSession()
       .then((profile) => {
@@ -239,24 +222,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => window.clearInterval(id);
   }, [apiAuthenticated, expiresAt, locked, data]);
 
-  const setRole = React.useCallback(
-    (next: RoleKey) => {
-      if (apiAuthenticated) return;
-      if (next === def.key) return;
-      const nextDef = data.roles.find((r) => r.key === next);
-      if (!nextDef) return;
-      try {
-        window.localStorage.setItem(ROLE_KEY, next);
-      } catch {
-        /* ignore */
-      }
-      data.log("session", "Role switched", `Signed in as ${nextDef.persona.name} (${nextDef.label}).`);
-      setRoleState(next);
-      setExpiresAt(Date.now() + SESSION_TIMEOUT_MS);
-    },
-    [apiAuthenticated, def.key, data],
-  );
-
   const value: AuthState = {
     role,
     roleKey: def.key,
@@ -265,7 +230,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     authReady,
     apiAuthenticated,
     isImpersonating,
-    setRole,
     signIn,
     forgotPassword,
     resetPassword,
@@ -288,11 +252,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setIsImpersonating(false);
       }
       data.log("session", "Signed out", "User ended the session.");
-    },
-    unlock: () => {
-      setLocked(false);
-      setExpiresAt(Date.now() + SESSION_TIMEOUT_MS);
-      data.log("session", "Signed in", "Signed in with password and two-factor code.");
     },
   };
 

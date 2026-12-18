@@ -14,7 +14,7 @@ npm run typecheck && npm run lint
 
 ## Hosted API authentication
 
-Local development uses `.env.local` with server-only `API_BASE_URL` pointing to the hosted API and `NEXT_PUBLIC_AUTH_ENABLED=true`. The browser calls same-origin `/api/auth/*` routes; Next.js forwards the documented login, me, refresh, logout, forgot/reset-password, change-password, and impersonation operations to the hosted API. Access and refresh tokens are stored in HttpOnly cookies and are never returned to client JavaScript.
+Local development uses `.env.local` with server-only `API_BASE_URL` pointing to the hosted API. API authentication is the only supported sign-in mode. The browser calls same-origin `/api/auth/*` routes; Next.js forwards the documented login, me, refresh, logout, forgot/reset-password, change-password, and impersonation operations to the hosted API. Access and refresh tokens are stored in HttpOnly cookies and are never returned to client JavaScript.
 
 `DATABASE_URL` remains on the backend service; this Next.js app calls the hosted API and does not connect directly to the database. Only authentication is connected to the hosted API so far; the portal's operational data still comes from its local mock store. Same-origin BFF calls do not require browser-to-backend CORS.
 
@@ -24,7 +24,7 @@ The demo clock is fixed at **Tue 15 Dec 2026, 09:30**, so holds, deadlines and o
 
 ## Roles
 
-In demo mode, the role switcher changes the persona. With API authentication enabled, the active role comes from `/auth/me` and the switcher is read-only. The roles from the brief map to Diagone's model like this:
+The active role always comes from `/auth/me`; there is no local role switcher. The roles from the brief map to Diagone's model like this:
 
 | Brief role | Diagone role | Persona | Scope |
 | --- | --- | --- | --- |
@@ -43,7 +43,7 @@ Roles and permissions are data, not code. They live in the data store (`roles`, 
 - **Super Admin** passes every permission check, including permissions created later. Its role cannot be edited or deleted.
 - **Roles & permissions** (admin menu, needs `role:manage`) lists every role. *New role* sets a name, key, data scope (own practice, assigned sessions, Diagone locations or everything) and ticks permissions grouped by module. Built-in roles can be edited but not deleted. A non-Super Admin can only grant permissions they hold.
 - The **Permissions** tab adds custom `module:action` keys and can grant them to roles straight away.
-- The **role switcher** lists every role, custom roles included, so you can try a role the moment you create it. A custom role uses the portal that fits its scope (back office, practice staff, doctor or technician) and only shows the screens its permissions allow.
+- The authenticated user's role and permissions control route access. Role editing screens still use the local mock store until their management APIs are connected.
 - Route guards (`lib/routes.ts` → `routeAllowed`) and `useAuth().can()` read the live role, so permission edits apply immediately.
 - *Users → Add new* has a **Portal access** field that assigns a role to the user.
 
