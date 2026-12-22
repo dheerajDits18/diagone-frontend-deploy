@@ -1,38 +1,30 @@
-/**
- * Sign-in contract shared with the API (`src/contracts/auth.ts`).
- *
- * PROVISIONAL: API-4 has not landed in the API repo yet. When it does, replace this file with
- * a copy of the API's `src/contracts/auth.ts`, unchanged (AGENTS.md: contracts are copied, not edited).
- * Until then the password rule mirrors `PASSWORD_RULE` in the API's `auth.dto.ts`.
- */
+/** Shared with the frontend"s types/auth.ts: change both together. */
 
-export const PASSWORD_MIN_LENGTH = 10;
-export const PASSWORD_MAX_LENGTH = 128;
+/** 10 to 128 characters with an upper-case letter, a lower-case letter and a number. */
 export const PASSWORD_RULE = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{10,128}$/;
 export const PASSWORD_MESSAGE = "Password must be 10-128 characters with upper-case, lower-case and a number.";
 
-/** The parts of the password rule, so a screen can show which ones are still missing. */
-export const PASSWORD_PARTS = [
-  { id: "length", label: `${PASSWORD_MIN_LENGTH} to ${PASSWORD_MAX_LENGTH} characters`, test: (v: string) => v.length >= PASSWORD_MIN_LENGTH && v.length <= PASSWORD_MAX_LENGTH },
-  { id: "lower", label: "A lower-case letter", test: (v: string) => /[a-z]/.test(v) },
-  { id: "upper", label: "An upper-case letter", test: (v: string) => /[A-Z]/.test(v) },
-  { id: "digit", label: "A number", test: (v: string) => /\d/.test(v) },
-] as const;
+/** The parts of PASSWORD_RULE, so a form can show each one as it is met. */
+export const PASSWORD_CHECKS: readonly { id: string; label: string; test: (password: string) => boolean }[] = [
+  { id: "length", label: "10 to 128 characters", test: (p) => p.length >= 10 && p.length <= 128 },
+  { id: "upper", label: "An upper-case letter", test: (p) => /[A-Z]/.test(p) },
+  { id: "lower", label: "A lower-case letter", test: (p) => /[a-z]/.test(p) },
+  { id: "number", label: "A number", test: (p) => /\d/.test(p) },
+];
 
-/** Error codes the sign-in routes can answer with. */
+/** Sign-in error codes the frontend shows its own message or screen for. */
 export type AuthErrorCode =
-  | "VALIDATION_FAILED"
-  | "UNAUTHENTICATED"
   | "INVALID_CREDENTIALS"
   | "ACCOUNT_LOCKED"
+  | "UNAUTHENTICATED"
   | "TOKEN_REUSED"
   | "REFRESH_RACE"
   | "LINK_INVALID"
-  | "RATE_LIMITED";
+  | "RATE_LIMITED"
+  | "VALIDATION_FAILED";
 
-/** Reply of `resend-invitation`. `delivered` is false while no email gateway exists. */
-export interface InvitationReply {
-  sent: true;
+/** Reply of POST /users and /users/:id/resend-invitation about the set-password link. No email gateway exists yet. */
+export interface InvitationResult {
+  delivered: false;
   expiresAt: string;
-  delivered: boolean;
 }
