@@ -51,6 +51,7 @@ export const ROUTES: RouteDef[] = [
 
   { id: "companies", title: "Companies", roles: PLATFORM, nav: { label: "Companies", icon: "Building2", group: "admin" } },
   { id: "companies-", prefix: true, title: "Companies", roles: PLATFORM, navParent: "companies" },
+  { id: "company-", prefix: true, title: "Company", roles: PLATFORM, navParent: "companies" },
 
   { id: "practices", title: "Practices", roles: ["operations"], permission: "practice:admin", nav: { label: "Practices", icon: "Building2", group: "admin" } },
   { id: "practice-", prefix: true, title: "Practice", roles: ["operations"], permission: "practice:admin", navParent: "practices" },
