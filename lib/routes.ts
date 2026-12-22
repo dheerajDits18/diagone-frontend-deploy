@@ -49,6 +49,9 @@ export const ROUTES: RouteDef[] = [
   { id: "fax-order-", prefix: true, title: "Create patient order", roles: ["operations"], permission: "intake:manage", fullscreen: true, navParent: "fax" },
   { id: "invoice", title: "Invoice", roles: ["operations"], permission: "billing:manage", nav: { label: "Invoice", icon: "CircleDollarSign", group: "main" } },
 
+  { id: "companies", title: "Companies", roles: PLATFORM, nav: { label: "Companies", icon: "Building2", group: "admin" } },
+  { id: "companies-", prefix: true, title: "Companies", roles: PLATFORM, navParent: "companies" },
+
   { id: "practices", title: "Practices", roles: ["operations"], permission: "practice:admin", nav: { label: "Practices", icon: "Building2", group: "admin" } },
   { id: "practice-", prefix: true, title: "Practice", roles: ["operations"], permission: "practice:admin", navParent: "practices" },
   { id: "office", title: "Office", roles: ["clinic"], permission: "practice:manage", nav: { label: "Office", icon: "Hospital", group: "admin" } },

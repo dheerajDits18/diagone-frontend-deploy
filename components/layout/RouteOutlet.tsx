@@ -11,6 +11,7 @@ import { AccessDenied, NotFound } from "./AccessDenied";
 
 import { Dashboard } from "@/features/dashboard/Dashboard";
 import { PlatformDashboard } from "@/features/platform/PlatformDashboard";
+import { CompaniesPage } from "@/features/companies/CompaniesPage";
 import { RevenueView } from "@/features/dashboard/RevenueView";
 import { Schedule } from "@/features/schedule/Schedule";
 import { OrdersList } from "@/features/orders/OrdersList";
@@ -58,6 +59,10 @@ export function RouteOutlet() {
   switch (def.id) {
     case "dashboard":
       return role === "platform" ? <PlatformDashboard /> : <Dashboard />;
+    case "companies":
+      return <CompaniesPage />;
+    case "companies-":
+      return <CompaniesPage key={param} filter={param} />;
     case "dashboard-revenue":
       return <RevenueView />;
     case "revenue-":

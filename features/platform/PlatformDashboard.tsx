@@ -1,15 +1,136 @@
 "use client";
 
-import { Building2 } from "lucide-react";
+import * as React from "react";
+import { Building2, Plus } from "lucide-react";
+import { RouteLink } from "@/context/Router";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { PageHeader } from "@/components/shared/PageHeader";
+import { ErrorState, LoadingState } from "@/components/shared/LoadState";
+import { PageBody, PageHeader } from "@/components/shared/PageHeader";
+import { Button } from "@/components/ui/button";
+import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { ChartCard, GroupTitle } from "@/features/dashboard/DashboardKit";
+import { CreateCompanyDialog } from "@/features/companies/CreateCompanyDialog";
+import { InviteLinkDialog } from "@/features/companies/InviteLinkDialog";
+import { CompanyStatusPill, InvitationPill, describeCompanyError, ownerName } from "@/features/companies/company-ui";
+import { adminApi } from "@/lib/admin-api";
+import { fmtStamp } from "@/lib/dates";
+import { useLoad } from "@/lib/use-load";
+import type { InvitationResult } from "@/types/auth";
 
-/** The Super Admin's home. The figures and the companies list arrive in FE-SA-2. */
-export function PlatformDashboard() {
+function Tile({ title, value, to }: { title: string; value: number; to: string }) {
   return (
-    <>
-      <PageHeader title="Platform dashboard" />
-      <EmptyState icon={Building2} title="Companies come next" body="This view will list the companies on Diagone and their owners. It never shows a company's patients or orders." />
-    </>
+    <ChartCard title={title} to={to}>
+      <p className="num py-2 text-center text-[34px] font-semibold leading-none text-ink">{value}</p>
+    </ChartCard>
+  );
+}
+
+/** The Super Admin's home: company counts and platform events. Never patients or orders (D2). */
+export function PlatformDashboard() {
+  const overview = useLoad("overview", () => adminApi.overview());
+  const [creating, setCreating] = React.useState(false);
+  const [invite, setInvite] = React.useState<InvitationResult | null>(null);
+  const o = overview.data;
+
+  return (
+    <div>
+      <PageHeader
+        title="Platform dashboard"
+        actions={
+          <Button onClick={() => setCreating(true)}>
+            <Plus /> New company
+          </Button>
+        }
+      />
+      <PageBody>
+        {overview.status === "error" ? (
+          <ErrorState message={describeCompanyError(overview.error)} onRetry={overview.reload} />
+        ) : !o ? (
+          <LoadingState />
+        ) : o.companies.total === 0 ? (
+          <EmptyState
+            icon={Building2}
+            title="No companies yet"
+            body="Create your first company. You will get a set-password link to send to its owner."
+            action={<Button onClick={() => setCreating(true)}><Plus /> Create your first company</Button>}
+            className="py-24"
+          />
+        ) : (
+          <>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <Tile title="Companies" value={o.companies.total} to="companies" />
+              <Tile title="Active" value={o.companies.active} to="companies-active" />
+              <Tile title="Suspended" value={o.companies.suspended} to="companies-suspended" />
+              <Tile title="Owner invites pending" value={o.ownerInvitationsPending} to="companies-pending" />
+            </div>
+
+            <div className="flex items-center justify-between">
+              <GroupTitle>Recent companies</GroupTitle>
+              <RouteLink to="companies" className="text-[12.5px] font-semibold text-primary hover:underline">
+                View all
+              </RouteLink>
+            </div>
+            <section className="rounded-md border border-hairline bg-surface">
+              <Table>
+                <THead>
+                  <TR>
+                    <TH>Name</TH>
+                    <TH>Owner</TH>
+                    <TH className="text-right">Users</TH>
+                    <TH>Status</TH>
+                    <TH>Created</TH>
+                  </TR>
+                </THead>
+                <TBody>
+                  {o.recentCompanies.map((c) => (
+                    <TR key={c.id}>
+                      <TD className="font-medium">{c.name}</TD>
+                      <TD>
+                        <span className="flex items-center gap-2">
+                          {ownerName(c)} {c.owner && <InvitationPill state={c.owner.invitation} />}
+                        </span>
+                      </TD>
+                      <TD className="num text-right">{c.userCount}</TD>
+                      <TD>
+                        <CompanyStatusPill status={c.status} />
+                      </TD>
+                      <TD className="whitespace-nowrap text-muted">{fmtStamp(c.createdAt)}</TD>
+                    </TR>
+                  ))}
+                </TBody>
+              </Table>
+            </section>
+
+            <GroupTitle>Platform activity</GroupTitle>
+            <section className="rounded-md border border-hairline bg-surface">
+              {o.activity.length === 0 ? (
+                <EmptyState icon={Building2} title="No platform activity yet" />
+              ) : (
+                <ul className="divide-y divide-hairline">
+                  {o.activity.map((e) => (
+                    <li key={e.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-2.5 text-[12.5px]">
+                      <span className="num w-44 shrink-0 text-muted">{fmtStamp(e.at)}</span>
+                      <span className="font-semibold text-ink">{e.action}</span>
+                      <span className="min-w-0 flex-1 truncate text-muted">{e.detail}</span>
+                      <span className="text-subtle">by {e.actorName}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </>
+        )}
+      </PageBody>
+      <CreateCompanyDialog
+        open={creating}
+        onOpenChange={setCreating}
+        onCreated={(result) => {
+          setCreating(false);
+          setInvite(result.invitation);
+          overview.reload();
+        }}
+      />
+      <InviteLinkDialog invitation={invite} onClose={() => setInvite(null)} />
+    </div>
   );
 }
