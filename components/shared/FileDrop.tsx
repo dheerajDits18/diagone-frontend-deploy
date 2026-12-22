@@ -5,20 +5,23 @@ import { ExternalLink, Paperclip, Upload, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * Dashed upload target from the design files. Files stay in the browser; only
- * the name and size are recorded. "Use sample file" helps demos without files.
+ * Dashed upload target from the design files. `onFile` gets the name, size and the real File.
+ * The "Use sample file" link shows only when a `sampleName` is given (screens that still use sample data).
+ * `maxMb` is the size limit, 25 MB unless the caller sets a lower one.
  */
 export function FileDrop({
   onFile,
   sampleName,
+  maxMb = 25,
   accept = "application/pdf",
   disabled,
   invalid,
   compact,
   formats = "PDF",
 }: {
-  onFile: (file: { name: string; sizeKb: number }) => void;
-  sampleName: string;
+  onFile: (file: { name: string; sizeKb: number }, raw?: File) => void;
+  sampleName?: string;
+  maxMb?: number;
   accept?: string;
   disabled?: boolean;
   invalid?: boolean;
@@ -31,9 +34,9 @@ export function FileDrop({
 
   const take = (f: File) => {
     if (accept === "application/pdf" && !f.name.toLowerCase().endsWith(".pdf")) return setError("Only PDF files are supported for now.");
-    if (f.size > 25 * 1024 * 1024) return setError("Files must be 25 MB or smaller.");
+    if (f.size > maxMb * 1024 * 1024) return setError(`Files must be ${maxMb} MB or smaller.`);
     setError(null);
-    onFile({ name: f.name, sizeKb: Math.max(1, Math.round(f.size / 1024)) });
+    onFile({ name: f.name, sizeKb: Math.max(1, Math.round(f.size / 1024)) }, f);
   };
 
   return (
@@ -66,17 +69,19 @@ export function FileDrop({
         <Upload className="size-4 text-primary" aria-hidden />
         <p className="mt-1 text-[12px] font-semibold text-primary">Click to upload</p>
         <p className="text-[11px] text-subtle">or drag and drop a {formats} file</p>
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={(e) => {
-            e.stopPropagation();
-            onFile({ name: sampleName, sizeKb: 180 + Math.round(Math.random() * 400) });
-          }}
-          className="mt-1.5 text-[11px] text-subtle underline-offset-2 hover:text-primary hover:underline"
-        >
-          Use sample file
-        </button>
+        {sampleName && (
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={(e) => {
+              e.stopPropagation();
+              onFile({ name: sampleName, sizeKb: 180 + Math.round(Math.random() * 400) });
+            }}
+            className="mt-1.5 text-[11px] text-subtle underline-offset-2 hover:text-primary hover:underline"
+          >
+            Use sample file
+          </button>
+        )}
         <input
           ref={inputRef}
           type="file"

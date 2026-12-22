@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { SessionTimer } from "./SessionTimer";
 import { AuthActions } from "./AuthActions";
 
-const VIEW_ICON: Record<ViewKey, typeof Building2> = { clinic: Building2, doctor: Stethoscope, technician: Activity, operations: Headset };
+const VIEW_ICON: Record<ViewKey, typeof Building2> = { clinic: Building2, doctor: Stethoscope, technician: Activity, operations: Headset, platform: ShieldCheck };
 
 function RoleIcon({ role, className }: { role: RoleDefinition; className?: string }) {
   if (role.isSuperAdmin) return <ShieldCheck className={className} aria-hidden />;
@@ -30,6 +30,14 @@ function AuthenticatedRole() {
   );
 }
 
+/** The signed-in company's name, from the session (U2). A Super Admin works on the platform itself. */
+function CompanyName() {
+  const { apiAuthenticated, company, isSuperAdmin } = useAuth();
+  if (!apiAuthenticated) return null;
+  const name = company?.name ?? (isSuperAdmin ? "Diagone platform" : null);
+  return name ? <span className="max-w-[40vw] truncate text-[12.5px] font-semibold text-ink" title={name}>{name}</span> : null;
+}
+
 export function TopBar({ onMenu, className }: { onMenu: () => void; className?: string }) {
   const { apiAuthenticated, signOutNow } = useAuth();
   return (
@@ -38,6 +46,7 @@ export function TopBar({ onMenu, className }: { onMenu: () => void; className?: 
         <Menu />
       </Button>
       <span className="hidden rounded bg-primary-soft px-1.5 py-0.5 text-[10px] font-semibold uppercase text-primary sm:inline">API Auth</span>
+      <CompanyName />
       <span className="hidden truncate text-[12px] text-subtle lg:inline">Synthetic operational data</span>
       <div className="ml-auto flex items-center gap-2">
         <SessionTimer />

@@ -1,109 +1,55 @@
 "use client";
-import { navigateTo } from "@/context/Router";
-
 
 import * as React from "react";
-import { AlertTriangle, CalendarClock, ChevronDown, ChevronUp, CircleDollarSign, ExternalLink, FileText, FlaskConical, Info, Landmark, Lock, MapPin, PlayCircle, Plus, RefreshCw, Upload, UserCheck, X } from "lucide-react";
+import { AlertTriangle, CalendarClock, ChevronDown, ChevronUp, FileText, Info, MapPin, UserCheck } from "lucide-react";
 import { toast } from "sonner";
-import type { DocumentKind, Order, OrderDocument } from "@/types/domain";
+import type { OrderDocument } from "@/types/domain";
+import type { ApiOrder } from "@/lib/api-types";
 import { useAuth } from "@/context/AuthContext";
-import { useData } from "@/context/DataStore";
+import { useCatalog } from "@/context/Catalog";
+import { navigateTo } from "@/context/Router";
 import { PageHeader, PageBody } from "@/components/shared/PageHeader";
 import { Banner, Section } from "@/components/shared/Section";
-import { CheckRow, Field, InfoRows, NoteEditor } from "@/components/shared/Form";
+import { InfoRows } from "@/components/shared/Form";
 import { OrderStatusPill, Pill } from "@/components/shared/StatusPill";
 import { MaskedField } from "@/components/shared/MaskedField";
-import { FileDrop } from "@/components/shared/FileDrop";
-import { ActivityFeed } from "@/components/shared/ActivityFeed";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { LineTabs } from "@/components/ui/tabs";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tooltip } from "@/components/ui/tooltip";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { DocPreviewDialog, DOC_LABEL } from "./Documents";
-import { CancelDialog, RescheduleDialog, useAssignableTechs } from "./OrderActions";
-import { PatientForm, PAYERS, patientErrors, type PatientDraft } from "./PatientForm";
-import { useLookups } from "@/lib/lookups";
-import { INSURANCE_META, patientName, TEST_STATUS_META } from "@/lib/selectors";
-import { windowById } from "@/lib/scheduling";
-import { DEMO_NOW, demoNowStamp, fmtDateTime, fmtStamp, fmtTime, fmtUS } from "@/lib/dates";
-import { cn, formatCurrency, uid } from "@/lib/utils";
+import { describeApiError } from "@/lib/api";
+import { documentUrl, isOpenableKind, orderApi, resultFileUrl } from "@/lib/orders-api";
+import { INSURANCE_META, TEST_STATUS_META, patientName } from "@/lib/order-status";
+import { fmtStamp, fmtTime, fmtUS } from "@/lib/dates";
+import { formatCurrency } from "@/lib/utils";
+import { DOC_LABEL } from "./Documents";
+import { CancelOrderDialog } from "./CancelOrderDialog";
+import { InsuranceEditor } from "./ops/InsuranceEditor";
+import { AssignTechnician } from "./ops/AssignTechnician";
+import { MoveDialog } from "./ops/MoveDialog";
 
 type Tab = "appointment" | "patient" | "order" | "insurance" | "documents" | "activity";
 
-export const TEST_TAB_KEY = "diagone-test-tab";
+/** Statuses an order can be cancelled from (the API enforces the same list). */
+const CANCELLABLE = ["draft", "received", "needs_information", "new", "insurance_verified", "scheduled", "no_show"];
 
-export function OrderDetail({ order }: { order: Order }) {
+/** The API allows these changes only before the booking is confirmed (or, for a move, up to the visit). */
+const INSURANCE_EDITABLE = ["received", "needs_information", "new", "insurance_verified"];
+const MOVABLE = ["new", "insurance_verified", "scheduled", "no_show"];
+
+/**
+ * One order, read from the API. Operations can record insurance, record the patient call, assign a
+ * technician and confirm, and move the time. Testing and reporting are separate flows, not on this screen yet.
+ */
+export function OrderDetail({ order, onChanged }: { order: ApiOrder; onChanged: (order: ApiOrder) => void; onReload: () => void }) {
   const { role, can } = useAuth();
-  const data = useData();
-  const L = useLookups();
+  const L = useCatalog();
   const patient = L.patientOf(order);
   const [tab, setTab] = React.useState<Tab>("appointment");
-  const [preview, setPreview] = React.useState<OrderDocument | null>(null);
-  const [resultsOpen, setResultsOpen] = React.useState(false);
-  const [resched, setResched] = React.useState<null | "move" | "follow_up" | "book">(null);
   const [cancelOpen, setCancelOpen] = React.useState(false);
-
-  const doc = (k: DocumentKind) => [...order.documents].reverse().find((d) => d.kind === k);
-  const hasResults = order.tests.some((t) => t.resultFiles.length);
+  const [moveOpen, setMoveOpen] = React.useState(false);
   const isOps = role === "operations";
-  const active = !["cancelled", "closed", "delivered", "result_finalized", "pending_result", "report_in_progress", "test_performed", "draft"].includes(order.status);
-  const canChangeBooking = (isOps || role === "clinic") && active && order.status !== "test_in_progress";
-
-  const tools: { icon: React.ElementType; label: string; onClick: () => void; enabled: boolean }[] = [
-    { icon: Landmark, label: "Insurance verification", onClick: () => setTab("insurance"), enabled: isOps || role === "clinic" },
-    { icon: Plus, label: "Medical history", onClick: () => (doc("testing_information") ? setPreview(doc("testing_information")!) : toast.info("Medical history not recorded yet")), enabled: !!doc("testing_information") },
-    { icon: CircleDollarSign, label: "Superbill", onClick: () => doc("superbill") && setPreview(doc("superbill")!), enabled: !!doc("superbill") },
-    { icon: FlaskConical, label: "Test result", onClick: () => setResultsOpen(true), enabled: hasResults },
-    { icon: FileText, label: "Report", onClick: () => doc("final_report") && setPreview(doc("final_report")!), enabled: !!doc("final_report") },
-  ];
-
-  const openTest = (sub?: string) => {
-    if (sub) window.sessionStorage.setItem(TEST_TAB_KEY, sub);
-    if (order.status === "scheduled") data.startSession(order.id);
-    navigateTo(`test-${order.id}`);
-  };
-
-  const actions = (
-    <>
-      {role === "technician" && ["scheduled", "test_in_progress"].includes(order.status) && (
-        <>
-          {order.status === "scheduled" && (
-            <Button
-              variant="outline"
-              onClick={() => {
-                data.markNoShow(order.id);
-                toast.warning("Marked as no show", { description: "Operations will reschedule or cancel." });
-              }}
-            >
-              No show
-            </Button>
-          )}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline">
-                Update medical history <ChevronDown className="!size-3.5" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => openTest("history")}>Medical history</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => openTest("order")}>Patient order</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => openTest("document")}>Documents</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <Button onClick={() => openTest()}>
-            <PlayCircle className="!size-4" /> Perform test
-          </Button>
-        </>
-      )}
-      {role === "doctor" && order.results?.submittedAt && (
-        <Button onClick={() => (navigateTo(`diagnosis-${order.id}`))}>{order.report?.finalizedAt ? "View test result" : "Open test result"}</Button>
-      )}
-    </>
-  );
+  const canConfirm = isOps && can("booking:confirm");
+  const canCancel = CANCELLABLE.includes(order.status) && (can("order:cancel") || can("order:create"));
 
   const tabs: { value: Tab; label: string }[] = [
     { value: "appointment", label: "Appointment" },
@@ -111,7 +57,7 @@ export function OrderDetail({ order }: { order: Order }) {
     { value: "order", label: "Order info" },
     ...(isOps || role === "clinic" ? [{ value: "insurance" as Tab, label: "Insurance" }] : []),
     { value: "documents", label: "Documents" },
-    { value: "activity", label: "Activity log" },
+    { value: "activity", label: "Activity" },
   ];
 
   return (
@@ -124,50 +70,68 @@ export function OrderDetail({ order }: { order: Order }) {
         }
         crumbs={[{ label: "Orders", to: "orders" }, { label: order.id }]}
         meta={<OrderStatusPill order={order} />}
-        tools={tools.map((t) => (
-          <Tooltip key={t.label} content={t.enabled ? t.label : `${t.label} (not available yet)`}>
-            <button type="button" onClick={t.onClick} disabled={!t.enabled} aria-label={t.label} className="grid size-7 place-items-center rounded text-primary transition hover:bg-primary-soft disabled:text-slate-300 disabled:hover:bg-transparent">
-              <t.icon className="size-4" />
-            </button>
-          </Tooltip>
-        ))}
-        actions={actions}
+        actions={
+          <>
+            {role === "technician" && can("testing:perform") && (order.status === "scheduled" || order.status === "test_in_progress") && (
+              <Button onClick={() => navigateTo(`test-${order.id}`)}>{order.status === "scheduled" ? "Perform test" : "Continue testing"}</Button>
+            )}
+            {role === "doctor" && can("report:diagnose") && ["pending_result", "report_in_progress", "result_finalized"].includes(order.status) && (
+              <Button onClick={() => navigateTo(`diagnosis-${order.id}`)}>{order.status === "result_finalized" ? "View report" : "Write report"}</Button>
+            )}
+            {order.status === "draft" && <Button onClick={() => navigateTo(`new-order-${order.id}`)}>Continue editing</Button>}
+            {canCancel && (
+              <Button variant="destructive-outline" onClick={() => setCancelOpen(true)}>
+                Cancel order
+              </Button>
+            )}
+          </>
+        }
         tabs={<LineTabs value={tab} onChange={setTab} tabs={tabs} />}
       />
       <PageBody>
-        <OrderBanners order={order} onBook={() => setResched("book")} onFollowUp={() => setResched("follow_up")} onReschedule={() => setResched("move")} onCancel={() => setCancelOpen(true)} onInsurance={() => setTab("insurance")} />
-        {tab === "appointment" && <AppointmentTab order={order} canChange={canChangeBooking} onReschedule={() => setResched("move")} onCancel={() => setCancelOpen(true)} />}
+        <Banners order={order} isOps={isOps} canConfirm={canConfirm} canVerify={isOps && can("insurance:verify")} onChanged={onChanged} onInsurance={() => setTab("insurance")} onMove={() => setMoveOpen(true)} onCancel={() => setCancelOpen(true)} />
+        {tab === "appointment" && <AppointmentTab order={order} canConfirm={canConfirm} onChanged={onChanged} onMove={() => setMoveOpen(true)} />}
         {tab === "patient" && <PatientTab order={order} />}
         {tab === "order" && <OrderInfoTab order={order} />}
-        {tab === "insurance" && <InsuranceTab order={order} editable={can("insurance:verify") && ["new", "insurance_verified", "needs_information"].includes(order.status)} />}
-        {tab === "documents" && <DocumentsTab order={order} onOpen={setPreview} />}
+        {tab === "insurance" && (isOps && can("insurance:verify") && INSURANCE_EDITABLE.includes(order.status) ? <InsuranceEditor key={order.version} order={order} onChanged={onChanged} /> : <InsuranceTab order={order} />)}
+        {tab === "documents" && <DocumentsTab order={order} />}
         {tab === "activity" && <ActivityTab order={order} />}
       </PageBody>
-      <DocPreviewDialog order={order} doc={preview} onClose={() => setPreview(null)} />
-      <TestResultsDialog order={order} open={resultsOpen} onOpenChange={setResultsOpen} />
-      {resched && <RescheduleDialog order={order} mode={resched} open={!!resched} onOpenChange={(v) => !v && setResched(null)} />}
-      <CancelDialog order={order} open={cancelOpen} onOpenChange={setCancelOpen} />
+      <CancelOrderDialog order={order} open={cancelOpen} onOpenChange={setCancelOpen} onCancelled={onChanged} />
+      {canConfirm && <MoveDialog order={order} open={moveOpen} onOpenChange={setMoveOpen} onMoved={onChanged} />}
     </div>
   );
 }
 
-/* ------------------------------------------------------------------------ */
-
-function OrderBanners({ order, onBook, onFollowUp, onReschedule, onCancel, onInsurance }: { order: Order; onBook: () => void; onFollowUp: () => void; onReschedule: () => void; onCancel: () => void; onInsurance: () => void }) {
-  const { role } = useAuth();
-  const data = useData();
-  const isOps = role === "operations";
+function Banners({ order, isOps, canConfirm, canVerify, onChanged, onInsurance, onMove, onCancel }: { order: ApiOrder; isOps: boolean; canConfirm: boolean; canVerify: boolean; onChanged: (o: ApiOrder) => void; onInsurance: () => void; onMove: () => void; onCancel: () => void }) {
+  const [busy, setBusy] = React.useState(false);
+  // The moment the page opened, so the deadline check does not change between renders.
+  const [now] = React.useState(() => Date.now());
+  // One action at a time: the buttons are disabled while a call is running.
+  const act = async (work: () => Promise<ApiOrder>, done: { title: string; description?: string }) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      onChanged(await work());
+      toast.success(done.title, { description: done.description });
+    } catch (reason) {
+      toast.error("Not saved", { description: describeApiError(reason) });
+    } finally {
+      setBusy(false);
+    }
+  };
   const out: React.ReactNode[] = [];
-  const pastDecision = order.hold && order.hold.status === "active" && DEMO_NOW >= order.hold.decisionDeadline;
-
+  const pastDecision = order.hold?.status === "active" && now >= new Date(order.hold.decisionDeadline).getTime();
+  if (order.status === "draft") out.push(<Banner key="d" tone="info" title="Draft">This order has not been submitted. No time is held yet.</Banner>);
   if (order.status === "cancelled") out.push(<Banner key="c" tone="danger" title="Order cancelled">{order.cancelReason}</Banner>);
-  if (order.status === "needs_information")
+  if (order.status === "needs_information") out.push(<Banner key="ni" tone="warning" title="Pending: missing information">{order.missingInfo}</Banner>);
+  if (order.status === "no_show")
     out.push(
-      <Banner key="ni" tone="warning" icon={<AlertTriangle className="mt-0.5 size-4 text-amber-600" />} title="Pending: missing information" actions={isOps ? <Button size="sm" variant="outline" onClick={onBook}>Information received, book appointment</Button> : role === "clinic" ? <span className="text-[12px]">Upload the missing items on the Documents tab.</span> : undefined}>
-        {order.missingInfo}
+      <Banner key="ns" tone="warning" title="Patient did not attend" actions={canConfirm ? <><Button size="sm" variant="outline" onClick={onMove}>Reschedule</Button><Button size="sm" variant="destructive-outline" onClick={onCancel}>Cancel</Button></> : undefined}>
+        Operations will reschedule or cancel this appointment.
       </Banner>,
     );
-  if (isOps && order.status === "new" && order.hold)
+  if (isOps && order.status === "new" && order.hold?.status === "active")
     out.push(
       pastDecision ? (
         <Banner
@@ -177,172 +141,78 @@ function OrderBanners({ order, onBook, onFollowUp, onReschedule, onCancel, onIns
           title="Decision deadline passed"
           actions={
             <>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  data.switchToSelfPay(order.id);
-                  toast.success("Switched to self-pay");
-                }}
-              >
-                Switch to self-pay
-              </Button>
-              <Button size="sm" variant="outline" onClick={onReschedule}>
-                Move to a later window
-              </Button>
-              <Button size="sm" variant="destructive-outline" onClick={onCancel}>
+              {canVerify && (
+                <Button size="sm" variant="outline" disabled={busy} onClick={() => act(() => orderApi.switchToSelfPay(order.id), { title: "Switched to self-pay" })}>
+                  Switch to self-pay
+                </Button>
+              )}
+              {canConfirm && (
+                <Button size="sm" variant="outline" disabled={busy} onClick={onMove}>
+                  Move to a later time
+                </Button>
+              )}
+              <Button size="sm" variant="destructive-outline" disabled={busy} onClick={onCancel}>
                 Cancel
               </Button>
             </>
           }
         >
-          Insurance is still unverified two business days before the visit. Choose self-pay, a later window or cancel. The hold is released {fmtDateTime(order.hold.releaseAt)}.
+          Insurance is still unverified two business days before the visit. Choose self-pay, a later time or cancel. The hold is released {fmtStamp(order.hold.releaseAt)}.
         </Banner>
       ) : (
-        <Banner key="h" tone="info" icon={<Info className="mt-0.5 size-4 text-sky-600" />} title="Slot held pending insurance verification" actions={<Button size="sm" variant="outline" onClick={onInsurance}>Verify insurance</Button>}>
-          Verify by {fmtDateTime(order.hold.verifyBy)}. Decision deadline {fmtDateTime(order.hold.decisionDeadline)}; unconfirmed holds are released {fmtDateTime(order.hold.releaseAt)}.
+        <Banner key="h" tone="info" icon={<Info className="mt-0.5 size-4 text-sky-600" />} title="Time held pending insurance verification" actions={canVerify ? <Button size="sm" variant="outline" onClick={onInsurance}>Verify insurance</Button> : undefined}>
+          Verify by {fmtStamp(order.hold.verifyBy)}. Decision deadline {fmtStamp(order.hold.decisionDeadline)}; an unconfirmed hold is released {fmtStamp(order.hold.releaseAt)}.
         </Banner>
       ),
     );
-  if (isOps && order.status === "insurance_verified" && !order.patientCallConfirmed)
+  if (canConfirm && order.status === "insurance_verified" && !order.patientCallConfirmed)
     out.push(
       <Banner
         key="call"
         tone="info"
         icon={<Info className="mt-0.5 size-4 text-sky-600" />}
-        title="Call patient to confirm the appointment"
+        title="Call the patient to confirm the appointment"
         actions={
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              data.setCallConfirmed(order.id, true);
-              toast.success("Patient confirmed", { description: "Assign a technician to finish booking." });
-            }}
-          >
-            Confirm
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => act(() => orderApi.setCallConfirmed(order.id, true), { title: "Call recorded", description: "Assign a technician to finish booking." })}>
+            I called the patient
           </Button>
         }
       >
-        This order has 1 scheduled appointment waiting to be confirmed. Please call the patient and confirm the booking before assigning a technician.
-      </Banner>,
-    );
-  const declined = order.tests.filter((t) => t.status === "declined");
-  if (isOps && declined.length && order.results?.submittedAt)
-    out.push(
-      <Banner
-        key="undone"
-        tone="warning"
-        icon={<AlertTriangle className="mt-0.5 size-4 text-amber-600" />}
-        title="Undone test"
-        actions={
-          <>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                data.skipUndoneTests(order.id);
-                toast.success("Undone tests skipped");
-              }}
-            >
-              Skip undone tests
-            </Button>
-            <Button size="sm" onClick={onFollowUp}>
-              Book another appointment
-            </Button>
-          </>
-        }
-      >
-        This order has {declined.length} diagnostic test{declined.length > 1 ? "s" : ""} waiting to be performed due to patient declination.
-      </Banner>,
-    );
-  if (order.status === "no_show")
-    out.push(
-      <Banner key="ns" tone="warning" title="Patient did not attend" actions={isOps ? <><Button size="sm" variant="outline" onClick={onReschedule}>Reschedule</Button><Button size="sm" variant="destructive-outline" onClick={onCancel}>Cancel</Button></> : undefined}>
-        Operations will reschedule or cancel this appointment.
-      </Banner>,
-    );
-  const failed = order.report?.deliveries.filter((d) => d.status === "failed") ?? [];
-  if (failed.length && (isOps || role === "clinic"))
-    out.push(
-      <Banner
-        key="df"
-        tone="danger"
-        icon={<AlertTriangle className="mt-0.5 size-4 text-rose-600" />}
-        title="Report delivery failed"
-        actions={
-          isOps
-            ? failed.map((d) => (
-                <Button
-                  key={d.id}
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    data.resendDelivery(order.id, d.id);
-                    toast.success("Report resent", { description: `${d.channel.toUpperCase()} to ${d.destination}` });
-                  }}
-                >
-                  <RefreshCw className="!size-3.5" /> Resend {d.channel}
-                </Button>
-              ))
-            : undefined
-        }
-      >
-        {failed.map((d) => `${d.channel === "fax" ? "Fax" : "Email"} to ${d.destination}: ${d.error ?? "failed"}`).join(". ")}
+        Call the patient and confirm the booking before assigning a technician. Only press the button once the call has happened.
       </Banner>,
     );
   if (!out.length) return null;
   return <div className="space-y-2">{out}</div>;
 }
 
-/* ------------------------------------------------------------------------ */
+const APPT_STATUS: Record<string, { label: string; tone: "blue" | "emerald" | "violet" | "neutral" | "rose" }> = {
+  requested: { label: "New", tone: "blue" },
+  scheduled: { label: "Confirmed", tone: "emerald" },
+  in_progress: { label: "In progress", tone: "violet" },
+  completed: { label: "Done", tone: "neutral" },
+  no_show: { label: "No show", tone: "rose" },
+  cancelled: { label: "Canceled", tone: "rose" },
+};
 
-function Elapsed({ since }: { since: string }) {
-  const [now, setNow] = React.useState(() => Date.now());
-  React.useEffect(() => {
-    const t = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(t);
-  }, []);
-  const start = new Date();
-  const [hh, mm, ss] = since.slice(11, 19).split(":").map(Number);
-  start.setHours(hh, mm, ss || 0, 0);
-  const secs = Math.max(0, Math.floor((now - start.getTime()) / 1000));
-  const fmt = [Math.floor(secs / 3600), Math.floor((secs % 3600) / 60), secs % 60].map((n) => String(n).padStart(2, "0")).join(":");
-  return <span className="num rounded bg-violet-50 px-1.5 py-0.5 text-[11px] font-medium text-violet-700">{fmt}</span>;
-}
-
-function AppointmentTab({ order, canChange, onReschedule, onCancel }: { order: Order; canChange: boolean; onReschedule: () => void; onCancel: () => void }) {
+function AppointmentTab({ order, canConfirm, onChanged, onMove }: { order: ApiOrder; canConfirm: boolean; onChanged: (o: ApiOrder) => void; onMove: () => void }) {
   const { role } = useAuth();
-  const L = useLookups();
-  const isOps = role === "operations";
+  const L = useCatalog();
   const [histOpen, setHistOpen] = React.useState(true);
   const a = order.appointment;
-  const w = windowById(a?.windowId);
+  const w = L.window(a?.windowId);
   const loc = L.location(order.diagoneLocationId);
+  // The practice sees the date, time and place, not who is assigned (FRD F4).
+  const showTech = role === "operations" || role === "technician";
   const history = order.appointmentHistory ?? [];
-  const count = Math.max(1, history.filter((h) => h.status !== "rescheduled").length);
-  const apptStatus: Record<string, { label: string; tone: "blue" | "emerald" | "violet" | "neutral" | "rose" }> = {
-    requested: { label: "New", tone: "blue" },
-    scheduled: { label: "Confirmed", tone: "emerald" },
-    in_progress: { label: "In progress", tone: "violet" },
-    completed: { label: "Done", tone: "neutral" },
-    no_show: { label: "No show", tone: "rose" },
-    cancelled: { label: "Canceled", tone: "rose" },
-  };
   return (
     <div className="space-y-4">
       <Section
         title="Appointment"
         actions={
-          canChange && a ? (
-            <>
-              <Button size="sm" variant="outline-primary" onClick={onReschedule}>
-                Reschedule
-              </Button>
-              <Button size="sm" variant="destructive-outline" onClick={onCancel}>
-                Cancel appointment
-              </Button>
-            </>
+          canConfirm && a && MOVABLE.includes(order.status) ? (
+            <Button size="sm" variant="outline-primary" onClick={onMove}>
+              Reschedule
+            </Button>
           ) : undefined
         }
       >
@@ -350,9 +220,8 @@ function AppointmentTab({ order, canChange, onReschedule, onCancel }: { order: O
           <div className="grid gap-5 rounded-md border border-hairline p-4 md:grid-cols-[1fr_1.2fr]">
             <div className="space-y-2 text-[12.5px]">
               <div className="flex items-center gap-2">
-                <span className="text-[13px] font-semibold">Appointment {count}</span>
-                <Pill tone={apptStatus[a.status].tone}>{apptStatus[a.status].label}</Pill>
-                {a.status === "in_progress" && a.startedAt && <Elapsed since={a.startedAt} />}
+                <span className="text-[13px] font-semibold">Appointment</span>
+                <Pill tone={APPT_STATUS[a.status]?.tone ?? "neutral"}>{APPT_STATUS[a.status]?.label ?? a.status}</Pill>
               </div>
               <p className="flex items-center gap-2">
                 <MapPin className="size-3.5 text-primary" /> {loc?.name}
@@ -363,22 +232,19 @@ function AppointmentTab({ order, canChange, onReschedule, onCancel }: { order: O
                   {new Date(`${a.date}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })} · {fmtTime(w.start)} – {fmtTime(w.end)}
                 </span>
               </p>
-              <p className="flex items-center gap-2">
-                <UserCheck className="size-3.5 text-primary" /> {L.technician(a.technicianId)?.name ?? <span className="text-subtle">Technician not assigned yet</span>}
-              </p>
-              {isOps && order.hold && order.hold.status === "active" && (
-                <p className="rounded bg-slate-50 px-2 py-1.5 text-[11.5px] text-muted">
-                  Hold: verify by {fmtDateTime(order.hold.verifyBy)} · release {fmtDateTime(order.hold.releaseAt)}
+              {showTech && (
+                <p className="flex items-center gap-2">
+                  <UserCheck className="size-3.5 text-primary" /> {L.technician(a.technicianId)?.name ?? <span className="text-subtle">Technician not assigned yet</span>}
                 </p>
               )}
             </div>
             <ul className="space-y-1.5 text-[12.5px]">
               {order.tests.map((t) => {
-                const tt = L.test(t.testId)!;
+                const tt = L.test(t.testId);
                 return (
                   <li key={t.id} className="flex items-center gap-3">
-                    <span className="num w-12 text-subtle">{tt.cpt}</span>
-                    <span className="flex-1">{tt.name}</span>
+                    <span className="num w-12 text-subtle">{tt?.cpt}</span>
+                    <span className="flex-1">{tt?.name ?? t.testId}</span>
                     {t.status !== "pending" && <Pill tone={TEST_STATUS_META[t.status].tone} dot={false}>{TEST_STATUS_META[t.status].label}</Pill>}
                   </li>
                 );
@@ -386,11 +252,17 @@ function AppointmentTab({ order, canChange, onReschedule, onCancel }: { order: O
             </ul>
           </div>
         ) : (
-          <p className="text-[12.5px] text-subtle">No appointment booked yet.</p>
+          <p className="text-[12.5px] text-subtle">No appointment chosen yet.</p>
         )}
       </Section>
 
-      {isOps && order.status === "insurance_verified" && <AssignTechnician order={order} />}
+      {canConfirm && order.status === "insurance_verified" && <AssignTechnician key={order.version} order={order} onChanged={onChanged} callNeeded={!order.patientCallConfirmed} />}
+
+      {role === "clinic" && order.technicianNote && (
+        <Section title="Note">
+          <p className="text-[12.5px]">{order.technicianNote}</p>
+        </Section>
+      )}
 
       <section className="rounded-md border border-hairline bg-surface">
         <button type="button" onClick={() => setHistOpen(!histOpen)} className="flex w-full items-center gap-2 px-5 py-4 text-left">
@@ -404,7 +276,6 @@ function AppointmentTab({ order, canChange, onReschedule, onCancel }: { order: O
                 <TH>Appt date &amp; time</TH>
                 <TH>Location</TH>
                 <TH>Assigned tests</TH>
-                <TH>Scheduled date</TH>
                 <TH>Status</TH>
                 <TH>Last edited</TH>
                 <TH>Editor</TH>
@@ -414,11 +285,10 @@ function AppointmentTab({ order, canChange, onReschedule, onCancel }: { order: O
               {history.map((h) => (
                 <TR key={h.id}>
                   <TD className="num">
-                    {fmtUS(h.date)} · {fmtTime(windowById(h.windowId)!.start)}
+                    {fmtUS(h.date)} · {L.window(h.windowId) ? fmtTime(L.window(h.windowId)!.start) : h.windowId}
                   </TD>
-                  <TD>{L.location(h.locationId)?.name.replace("Diagone ", "")}</TD>
+                  <TD>{L.location(h.locationId)?.name}</TD>
                   <TD className="num">{h.assignedTests}</TD>
-                  <TD className="num">{fmtUS(h.scheduledOn)}</TD>
                   <TD>
                     <Pill tone={h.status === "cancelled" || h.status === "no_show" ? "rose" : h.status === "confirmed" ? "emerald" : h.status === "done" ? "neutral" : h.status === "rescheduled" ? "amber" : "blue"}>{h.status === "no_show" ? "No show" : h.status[0].toUpperCase() + h.status.slice(1)}</Pill>
                   </TD>
@@ -428,7 +298,7 @@ function AppointmentTab({ order, canChange, onReschedule, onCancel }: { order: O
               ))}
               {history.length === 0 && (
                 <TR>
-                  <TD colSpan={7} className="py-6 text-center text-subtle">
+                  <TD colSpan={6} className="py-6 text-center text-subtle">
                     No changes yet.
                   </TD>
                 </TR>
@@ -437,186 +307,44 @@ function AppointmentTab({ order, canChange, onReschedule, onCancel }: { order: O
           </Table>
         )}
       </section>
-
-      {(isOps || role === "technician") && <NoteCard order={order} kind="technician" />}
-      {role === "clinic" && order.technicianNote && (
-        <Section title="Note">
-          <p className="text-[12.5px]">{order.technicianNote}</p>
-        </Section>
-      )}
     </div>
   );
 }
 
-function AssignTechnician({ order }: { order: Order }) {
-  const data = useData();
-  const techs = useAssignableTechs(order);
-  const [tech, setTech] = React.useState("");
-  const ready = order.patientCallConfirmed;
-  return (
-    <Section title="Assign technician">
-      {!ready ? (
-        <p className="text-[12.5px] text-subtle">Call the patient and confirm the appointment first. The technician list unlocks after confirmation.</p>
-      ) : techs.length === 0 ? (
-        <Banner tone="warning" title="No technician is free for this window">
-          Everyone skilled in these tests is booked. Move the appointment to another window.
-        </Banner>
-      ) : (
-        <div className="flex flex-wrap items-end gap-3">
-          <Field label="Technician" hint="Filtered to this location, skilled in every test on the order and free in this window." className="w-72">
-            <Select value={tech} onValueChange={setTech}>
-              <SelectTrigger>
-                <SelectValue placeholder="Select technician" />
-              </SelectTrigger>
-              <SelectContent>
-                {techs.map((t) => (
-                  <SelectItem key={t.id} value={t.id}>
-                    {t.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Button
-            disabled={!tech}
-            onClick={() => {
-              data.confirmBooking(order.id, tech);
-              toast.success("Booking confirmed", { description: `${techs.find((t) => t.id === tech)?.name} assigned. The practice and technician were notified.` });
-            }}
-          >
-            Confirm booking
-          </Button>
-        </div>
-      )}
-    </Section>
-  );
-}
-
-function NoteCard({ order, kind }: { order: Order; kind: "technician" | "operation" }) {
-  const { role } = useAuth();
-  const data = useData();
-  const [text, setText] = React.useState("");
-  const notes = (order.notes ?? []).filter((n) => n.kind === kind);
-  const canWrite = role === "operations" || (role === "technician" && kind === "technician");
-  return (
-    <Section title={kind === "technician" ? "Technician note" : "Operation note"}>
-      {canWrite && (
-        <div className="space-y-2">
-          <NoteEditor value={text} onChange={setText} placeholder={kind === "technician" ? "Enter note for technician" : "Enter operation note"} rows={3} />
-          <div className="flex justify-end">
-            <Button
-              size="sm"
-              disabled={!text.trim()}
-              onClick={() => {
-                data.addOrderNote(order.id, kind, text.trim());
-                if (kind === "technician") data.updateOrder(order.id, { technicianNote: text.trim() });
-                setText("");
-                toast.success("Note added");
-              }}
-            >
-              Add note
-            </Button>
-          </div>
-        </div>
-      )}
-      <ul className={cn("space-y-2", canWrite && "mt-3")}>
-        {notes.map((n) => (
-          <li key={n.id} className="rounded-md border border-hairline px-3 py-2 text-[12.5px]">
-            <p>
-              <span className="font-medium text-primary">{n.author}</span> <span className="text-subtle">· {fmtStamp(n.at)}</span>
-            </p>
-            <p className="mt-0.5">{n.text}</p>
-          </li>
-        ))}
-        {notes.length === 0 && !canWrite && <p className="text-[12.5px] text-subtle">No notes.</p>}
-      </ul>
-    </Section>
-  );
-}
-
-/* ------------------------------------------------------------------------ */
-
-function PatientTab({ order }: { order: Order }) {
-  const { can } = useAuth();
-  const data = useData();
-  const L = useLookups();
+function PatientTab({ order }: { order: ApiOrder }) {
+  const L = useCatalog();
   const p = L.patientOf(order);
-  const [open, setOpen] = React.useState(false);
-  const [draft, setDraft] = React.useState<PatientDraft | null>(null);
-  const [tried, setTried] = React.useState(false);
-  if (!p) return null;
-  const canEdit = can("phi:view_contact");
+  if (!p) return <Section title="Patient info"><p className="text-[12.5px] text-subtle">The patient record is not available to you.</p></Section>;
   return (
-    <>
-      <Section
-        title="Patient info"
-        onEdit={
-          canEdit
-            ? () => {
-                const { id: _i, mrn: _m, ...rest } = p;
-                void _i;
-                void _m;
-                setDraft(rest);
-                setTried(false);
-                setOpen(true);
-              }
-            : undefined
-        }
-      >
-        <div className="grid gap-6 md:grid-cols-2">
-          <InfoRows
-            rows={[
-              ["Full name", patientName(p)],
-              ["MRN", <MaskedField key="m" value={p.mrn} kind="mrn" label="MRN" entityId={order.id} />],
-              ["DOB", <MaskedField key="d" value={fmtUS(p.dob)} kind="dob" label="Date of birth" entityId={order.id} />],
-              ["Gender", p.sex === "F" ? "Female" : p.sex === "M" ? "Male" : "Not stated"],
-              ["Language", p.language],
-            ]}
-          />
-          <InfoRows
-            rows={[
-              ["Phone", <MaskedField key="p" value={p.phone} kind="phone" label="Patient phone" entityId={order.id} />],
-              ["Email", <MaskedField key="e" value={p.email} kind="email" label="Patient email" entityId={order.id} />],
-              ["Address", <MaskedField key="a" value={`${p.address.line1}, ${p.address.city}, ${p.address.state} ${p.address.zip}`} kind="address" label="Address" entityId={order.id} />],
-              ["Insurance", p.insurance?.payer ?? "Self-pay"],
-              ["Member ID", p.insurance ? <MaskedField key="id" value={p.insurance.memberId} kind="memberId" label="Member ID" entityId={order.id} /> : "—"],
-            ]}
-          />
-        </div>
-      </Section>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent
-          title="Edit patient"
-          className="max-w-2xl"
-          footer={
-            <>
-              <Button variant="outline" onClick={() => setOpen(false)}>
-                Cancel
-              </Button>
-              <Button
-                onClick={() => {
-                  setTried(true);
-                  if (!draft || Object.values(patientErrors(draft)).some(Boolean)) return;
-                  data.updatePatient(p.id, draft);
-                  toast.success("Patient updated");
-                  setOpen(false);
-                }}
-              >
-                Save
-              </Button>
-            </>
-          }
-        >
-          {draft && <PatientForm value={draft} onChange={setDraft} showErrors={tried} />}
-        </DialogContent>
-      </Dialog>
-    </>
+    <Section title="Patient info">
+      <div className="grid gap-6 md:grid-cols-2">
+        <InfoRows
+          rows={[
+            ["Full name", patientName(p)],
+            ["MRN", <MaskedField key="m" value={p.mrn} kind="mrn" label="MRN" entityId={order.id} />],
+            ["DOB", <MaskedField key="d" value={fmtUS(p.dob)} kind="dob" label="Date of birth" entityId={order.id} />],
+            ["Gender", p.sex === "F" ? "Female" : p.sex === "M" ? "Male" : "Not stated"],
+            ["Language", p.language],
+          ]}
+        />
+        <InfoRows
+          rows={[
+            ["Phone", <MaskedField key="p" value={p.phone} kind="phone" label="Patient phone" entityId={order.id} />],
+            ["Email", <MaskedField key="e" value={p.email} kind="email" label="Patient email" entityId={order.id} />],
+            ["Address", <MaskedField key="a" value={`${p.address.line1}, ${p.address.city}, ${p.address.state} ${p.address.zip}`} kind="address" label="Address" entityId={order.id} />],
+            ["Insurance", p.insurance?.payer ?? "Self-pay"],
+            ["Member ID", p.insurance ? <MaskedField key="id" value={p.insurance.memberId} kind="memberId" label="Member ID" entityId={order.id} /> : "—"],
+          ]}
+        />
+      </div>
+    </Section>
   );
 }
 
-function OrderInfoTab({ order }: { order: Order }) {
-  const L = useLookups();
+function OrderInfoTab({ order }: { order: ApiOrder }) {
+  const L = useCatalog();
   const provider = L.provider(order.referringProviderId);
+  const practice = L.practice(order.practiceId);
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Section title="Order info">
@@ -631,11 +359,11 @@ function OrderInfoTab({ order }: { order: Order }) {
             <p className="mb-1 font-medium">Custom panel</p>
             <ul className="space-y-1.5">
               {order.tests.map((t) => {
-                const tt = L.test(t.testId)!;
+                const tt = L.test(t.testId);
                 return (
                   <li key={t.id} className="flex items-center gap-3">
-                    <span className="num w-12 text-subtle">{tt.cpt}</span>
-                    <span className="flex-1">{tt.name}</span>
+                    <span className="num w-12 text-subtle">{tt?.cpt}</span>
+                    <span className="flex-1">{tt?.name ?? t.testId}</span>
                     <Pill tone={TEST_STATUS_META[t.status].tone} dot={false}>{TEST_STATUS_META[t.status].label}</Pill>
                   </li>
                 );
@@ -663,13 +391,12 @@ function OrderInfoTab({ order }: { order: Order }) {
         <InfoRows
           labelWidth="w-36"
           rows={[
-            ["Practice", L.practice(order.practiceId)?.name],
-            ["Practice location", L.practice(order.practiceId)?.locations.find((l) => l.id === order.practiceLocationId)?.name],
+            ["Practice", practice?.name],
+            ["Practice location", practice?.locations.find((l) => l.id === order.practiceLocationId)?.name],
             ["Source", order.source === "portal" ? "Portal" : order.source === "fax" ? "Fax referral" : "Email referral"],
             ["Created by", `${order.createdBy} · ${fmtStamp(order.createdAt)}`],
-            ["Submitted", order.submittedAt ? fmtStamp(order.submittedAt) : "—"],
+            ["Submitted", order.submittedAt ? fmtStamp(order.submittedAt) : "Not submitted"],
             ["Results due", order.results?.dueDate ? fmtUS(order.results.dueDate) : "—"],
-            ["Invoice", order.invoiceId ?? "Not invoiced"],
           ]}
         />
         {order.clinicalNote && (
@@ -683,291 +410,125 @@ function OrderInfoTab({ order }: { order: Order }) {
   );
 }
 
-/* ------------------------------------------------------------------------ */
-
-function InsuranceTab({ order, editable }: { order: Order; editable: boolean }) {
-  const data = useData();
-  const L = useLookups();
+function InsuranceTab({ order }: { order: ApiOrder }) {
+  const L = useCatalog();
   const p = L.patientOf(order);
   const total = order.tests.reduce((s, t) => s + t.insurance.amountOwed, 0);
-  const [amount, setAmount] = React.useState((total / 100).toFixed(2));
-  const [provider, setProvider] = React.useState(order.insuranceProvider ?? p?.insurance?.payer ?? "");
-  const [payment, setPayment] = React.useState<"insurance" | "self_pay">(order.insurancePaymentType);
-  const [testCode, setTestCode] = React.useState(order.testCode ?? "");
-  const [verified, setVerified] = React.useState<string[]>(order.tests.filter((t) => t.insurance.result === "covered" || t.insurance.result === "self_pay").map((t) => t.id));
-  const [tried, setTried] = React.useState(false);
-  const errors = {
-    amount: !/^\d+(\.\d{1,2})?$/.test(amount) ? "Enter an amount, e.g. 45.00" : null,
-    provider: payment === "insurance" && !provider ? "Select the insurance provider." : null,
-    testCode: payment === "self_pay" && !testCode.trim() ? "Enter the self-pay test code." : null,
-  };
-  const payers = Array.from(new Set([...(p?.insurance ? [p.insurance.payer] : []), ...PAYERS]));
-
-  if (!editable) {
-    return (
-      <Section title="Insurance verification">
-        <div className="mb-4 grid gap-4 text-[12.5px] sm:grid-cols-3">
-          <div>
-            <p className="text-subtle">Payment type</p>
-            <p className="font-medium">{order.insurancePaymentType === "self_pay" ? "Self Pay" : "Insurance"}</p>
-          </div>
-          <div>
-            <p className="text-subtle">Insurance provider</p>
-            <p className="font-medium">{order.insuranceProvider ?? p?.insurance?.payer ?? "—"}</p>
-          </div>
-          <div>
-            <p className="text-subtle">Patient owes</p>
-            <p className="num font-medium">{formatCurrency(total)}</p>
-          </div>
-        </div>
+  return (
+    <Section title="Insurance">
+      <InfoRows
+        labelWidth="w-36"
+        rows={[
+          ["Payment", order.insurancePaymentType === "self_pay" ? "Self-pay" : "Insurance"],
+          ["Insurer", order.insuranceProvider ?? p?.insurance?.payer ?? "—"],
+          ["Amount owed", formatCurrency(total)],
+        ]}
+      />
+      <div className="mt-4 overflow-hidden rounded-md border border-hairline">
         <Table>
           <THead>
             <TR>
               <TH>Test</TH>
-              <TH>Prior authorization</TH>
-              <TH>Status</TH>
-              <TH>Verified</TH>
+              <TH>Result</TH>
+              <TH>Amount owed</TH>
             </TR>
           </THead>
           <TBody>
             {order.tests.map((t) => (
               <TR key={t.id}>
                 <TD>
-                  <span className="num text-subtle">{L.test(t.testId)?.cpt}</span> {L.test(t.testId)?.name}
+                  <span className="num text-subtle">{L.test(t.testId)?.cpt}</span> {L.test(t.testId)?.name ?? t.testId}
                 </TD>
-                <TD>{t.insurance.priorAuthNote}</TD>
                 <TD>
                   <Pill tone={INSURANCE_META[t.insurance.result].tone}>{INSURANCE_META[t.insurance.result].label}</Pill>
                 </TD>
-                <TD className="text-[12px] text-subtle">{t.insurance.verifiedAt ? `${t.insurance.verifiedBy} · ${fmtStamp(t.insurance.verifiedAt)}` : "—"}</TD>
+                <TD className="num">{formatCurrency(t.insurance.amountOwed)}</TD>
               </TR>
             ))}
           </TBody>
         </Table>
-      </Section>
-    );
-  }
-
-  return (
-    <Section title="Insurance verification">
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-3">
-          <Field label="Owning amount" error={tried ? errors.amount : null} hint="What the patient owes after insurance, for every test on the order.">
-            <div className="relative">
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[13px] text-subtle">$</span>
-              <Input value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))} className="num pl-6" invalid={tried && !!errors.amount} />
-            </div>
-          </Field>
-          <Field label="Insurance provider" error={tried ? errors.provider : null}>
-            <Select value={provider} onValueChange={setProvider} disabled={payment === "self_pay"}>
-              <SelectTrigger invalid={tried && !!errors.provider}>
-                <SelectValue placeholder="Select provider" />
-              </SelectTrigger>
-              <SelectContent>
-                {payers.map((x) => (
-                  <SelectItem key={x} value={x}>
-                    {x}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="Payment type">
-            <Select value={payment} onValueChange={(v) => setPayment(v as typeof payment)}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="insurance">Insurance</SelectItem>
-                <SelectItem value="self_pay">Self Pay</SelectItem>
-              </SelectContent>
-            </Select>
-          </Field>
-          {payment === "self_pay" && (
-            <Field label="Test code" error={tried ? errors.testCode : null} hint="Self-pay price code agreed with the patient.">
-              <Input value={testCode} onChange={(e) => setTestCode(e.target.value.toUpperCase())} invalid={tried && !!errors.testCode} placeholder="e.g. SP-VEST-01" />
-            </Field>
-          )}
-          {p?.insurance && (
-            <p className="rounded-md bg-slate-50 px-3 py-2 text-[12px] text-muted">
-              On file: {p.insurance.payer} · Member <MaskedField value={p.insurance.memberId} kind="memberId" label="Member ID" entityId={order.id} /> · Group {p.insurance.groupNumber}
-            </p>
-          )}
-        </div>
-        <div>
-          <p className="mb-2 text-[13px] font-medium">Assigned tests</p>
-          <ul className="space-y-2">
-            {order.tests.map((t) => {
-              const tt = L.test(t.testId)!;
-              return (
-                <li key={t.id} className="rounded-md border border-hairline px-3 py-2.5">
-                  <p className="text-[12.5px]">
-                    <span className="num text-subtle">{tt.cpt}</span> {tt.name}
-                  </p>
-                  <p className="mb-1.5 text-[11.5px] text-subtle">Prior authorization: {t.insurance.priorAuthNote}</p>
-                  <CheckRow label="I verify this test" checked={verified.includes(t.id)} onChange={(v) => setVerified(v ? [...verified, t.id] : verified.filter((x) => x !== t.id))} />
-                </li>
-              );
-            })}
-          </ul>
-        </div>
       </div>
-      <div className="mt-4 flex justify-end">
-        <Button
-          onClick={() => {
-            setTried(true);
-            if (Object.values(errors).some(Boolean)) return;
-            data.setInsuranceDetails(order.id, { provider, paymentType: payment, testCode, amountOwed: Math.round(parseFloat(amount) * 100), verifiedTestIds: verified });
-            const all = verified.length === order.tests.length;
-            toast.success(all ? "Insurance verified" : "Insurance saved", { description: all ? "Next: call the patient to confirm." : `${verified.length} of ${order.tests.length} tests verified.` });
-          }}
-        >
-          Save
-        </Button>
-      </div>
+      <p className="mt-3 text-[12px] text-subtle">Insurance is recorded by Diagone operations after the order is submitted.</p>
     </Section>
   );
 }
 
-/* ------------------------------------------------------------------------ */
-
-const UPLOAD_KINDS: DocumentKind[] = ["demographics", "insurance_card", "hearing_test", "office_notes", "referral"];
-
-function DocumentsTab({ order, onOpen }: { order: Order; onOpen: (d: OrderDocument) => void }) {
-  const { role, def } = useAuth();
-  const data = useData();
-  const [open, setOpen] = React.useState(false);
-  const [kind, setKind] = React.useState<DocumentKind>("demographics");
-  const canUpload = role === "clinic" || role === "operations";
-  const kinds = Array.from(new Set(order.documents.map((d) => d.kind)));
+function DocumentsTab({ order }: { order: ApiOrder }) {
+  const L = useCatalog();
+  const docs: OrderDocument[] = order.documents;
+  const results = order.tests.flatMap((t) => t.resultFiles.map((f) => ({ test: t, file: f })));
   return (
-    <>
-      {canUpload && (
-        <div className="flex justify-end">
-          <Button onClick={() => setOpen(true)}>
-            <Upload className="!size-3.5" /> Upload documents
-          </Button>
+    <Section title="Documents">
+      {results.length > 0 && (
+        <div className="mb-4">
+          <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-subtle">Result files</p>
+          <ul className="space-y-1.5">
+            {results.map(({ test, file }) => (
+              <li key={file.id} className="flex items-center gap-2 text-[12.5px]">
+                <FileText className="size-3.5 text-subtle" />
+                <span className="min-w-0 flex-1 truncate">
+                  <span className="text-subtle">{L.test(test.testId)?.code}:</span>{" "}
+                  <a href={resultFileUrl(order.id, test.id, file.id)} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                    {file.fileName}
+                  </a>
+                </span>
+                <span className="text-[11px] text-subtle">{file.uploadedBy}</span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
-      {kinds.length === 0 && <Section title="Documents"><p className="text-[12.5px] text-subtle">No documents yet.</p></Section>}
-      <div className="grid gap-4 md:grid-cols-2">
-        {kinds.map((k) => (
-          <Section key={k} title={DOC_LABEL[k]}>
-            <ul className="space-y-1.5">
-              {order.documents
-                .filter((d) => d.kind === k)
-                .map((d) => (
-                  <li key={d.id} className="flex items-center gap-2 text-[12.5px]">
-                    {d.locked ? <Lock className="size-3.5 text-subtle" aria-label="Locked" /> : <FileText className="size-3.5 text-primary" />}
-                    <button type="button" onClick={() => onOpen(d)} className="min-w-0 flex-1 truncate text-left text-primary hover:underline">
-                      {d.fileName}
-                    </button>
-                    <span className="hidden text-[11px] text-subtle sm:inline">{d.uploadedBy}</span>
-                    <button type="button" onClick={() => onOpen(d)} aria-label={`Open ${d.fileName}`} className="text-subtle hover:text-primary">
-                      <ExternalLink className="size-3.5" />
-                    </button>
-                    {canUpload && !d.locked && UPLOAD_KINDS.includes(d.kind) && (
-                      <button
-                        type="button"
-                        aria-label={`Remove ${d.fileName}`}
-                        onClick={() => {
-                          data.removeOrderDocument(order.id, d.id);
-                          toast.success("Document removed");
-                        }}
-                        className="text-subtle hover:text-accent"
-                      >
-                        <X className="size-3.5" />
-                      </button>
-                    )}
-                  </li>
-                ))}
-            </ul>
-          </Section>
-        ))}
-      </div>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent title="Upload documents" footer={<Button variant="outline" onClick={() => setOpen(false)}>Done</Button>}>
-          <div className="space-y-3">
-            <Field label="Document type">
-              <Select value={kind} onValueChange={(v) => setKind(v as DocumentKind)}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {UPLOAD_KINDS.map((k) => (
-                    <SelectItem key={k} value={k}>
-                      {DOC_LABEL[k]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <FileDrop
-              sampleName={`${DOC_LABEL[kind].replace(/\s/g, "_")}_${order.id}.pdf`}
-              onFile={(f) => {
-                data.addOrderDocument(order.id, { id: uid("doc"), kind, fileName: f.name, sizeKb: f.sizeKb, uploadedAt: demoNowStamp(), uploadedBy: def.persona.name });
-                toast.success("Document uploaded", { description: f.name });
-              }}
-            />
-          </div>
-        </DialogContent>
-      </Dialog>
-    </>
-  );
-}
-
-function ActivityTab({ order }: { order: Order }) {
-  const data = useData();
-  const { role } = useAuth();
-  const events = data.audit.filter((e) => e.entityId === order.id);
-  return (
-    <div className="space-y-4">
-      {(role === "operations" || role === "technician") && (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <NoteCard order={order} kind="operation" />
-          <NoteCard order={order} kind="technician" />
-        </div>
+      {docs.some((d) => !isOpenableKind(d.kind)) && (
+        <Banner tone="info" title="Generated documents cannot be opened yet">
+          The testing information and declination reports are listed here. Opening them will work once the report PDF is built.
+        </Banner>
       )}
-      <Section title="Activity log">
-        <ActivityFeed events={events} />
-      </Section>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------------ */
-
-function TestResultsDialog({ order, open, onOpenChange }: { order: Order; open: boolean; onOpenChange: (v: boolean) => void }) {
-  const L = useLookups();
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title="Test result" footer={<Button onClick={() => onOpenChange(false)}>Close</Button>}>
-        <div className="space-y-4">
-          {order.tests.map((t, i) => (
-            <div key={t.id}>
-              <p className="text-[13px] font-semibold">
-                Test {i + 1}: {L.test(t.testId)?.name}
-              </p>
-              {t.resultFiles.length ? (
-                <ul className="mt-1 space-y-1">
-                  {t.resultFiles.map((f) => (
-                    <li key={f.id} className="flex items-center gap-2 text-[12.5px]">
-                      <FileText className="size-3.5 text-primary" />
-                      <span className="flex-1 text-primary">{f.fileName}</span>
-                      <button type="button" aria-label={`Open ${f.fileName}`} onClick={() => toast.info(f.fileName, { description: "Opened in a new tab (demo)." })} className="text-subtle hover:text-primary">
-                        <ExternalLink className="size-3.5" />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-1 text-[12px] text-subtle">{t.status === "declined" ? "Declined by patient" : "No files"}</p>
-              )}
-            </div>
+      {docs.length === 0 ? (
+        <p className="mt-3 text-[12.5px] text-subtle">No documents on this order.</p>
+      ) : (
+        <ul className="mt-3 space-y-1.5">
+          {docs.map((d) => (
+            <li key={d.id} className="flex items-center gap-2 text-[12.5px]">
+              <FileText className="size-3.5 text-subtle" />
+              <span className="min-w-0 flex-1 truncate">
+                <span className="text-subtle">{DOC_LABEL[d.kind]}:</span>{" "}
+                {isOpenableKind(d.kind) ? (
+                  <a href={documentUrl(order.id, d.id)} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                    {d.fileName}
+                  </a>
+                ) : (
+                  d.fileName
+                )}
+              </span>
+              <span className="text-[11px] text-subtle">{d.uploadedBy}</span>
+            </li>
           ))}
-        </div>
-      </DialogContent>
-    </Dialog>
+        </ul>
+      )}
+    </Section>
   );
 }
 
+/** Built from the order's own record, since the audit log is not open to every role. */
+function ActivityTab({ order }: { order: ApiOrder }) {
+  const events: { at: string; who: string; what: string }[] = [
+    { at: order.createdAt, who: order.createdBy, what: "created the order" },
+    ...(order.submittedAt ? [{ at: order.submittedAt, who: order.createdBy, what: "submitted the order" }] : []),
+    ...(order.appointmentHistory ?? []).map((h) => ({ at: h.editedAt, who: h.editor, what: `set the appointment to ${h.status}` })),
+    ...(order.notes ?? []).map((n) => ({ at: n.at, who: n.author, what: "added a note" })),
+  ].sort((a, b) => b.at.localeCompare(a.at));
+  return (
+    <Section title="Activity">
+      <ul className="space-y-2">
+        {events.map((e, i) => (
+          <li key={`${e.at}-${i}`} className="flex items-start justify-between gap-3 rounded-md border border-hairline bg-surface px-3 py-2.5 text-[12.5px]">
+            <p>
+              <span className="font-medium text-primary">{e.who}</span> {e.what}
+            </p>
+            <span className="num shrink-0 text-[11px] text-subtle">{fmtStamp(e.at)}</span>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}

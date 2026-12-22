@@ -5,6 +5,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Toaster, toast } from "sonner";
 import { DataProvider } from "@/context/DataStore";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { CatalogProvider } from "@/context/Catalog";
 import { replaceTo, RouterProvider, useRouter } from "@/context/Router";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { routeAllowed } from "@/lib/routes";
@@ -12,6 +13,7 @@ import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { RouteOutlet } from "./RouteOutlet";
 import { SignInScreen } from "./SessionTimer";
+import { LinkWhileSignedIn } from "./LinkWhileSignedIn";
 import { TasksPanel, NotificationsPanel } from "./Panels";
 
 function RoleGuard() {
@@ -49,7 +51,7 @@ function Frame() {
   const [panel, setPanel] = React.useState<"tasks" | "notifications" | null>(null);
   const [mobileOpenOn, setMobileOpenOn] = React.useState<string | null>(null);
   const { match } = useRouter();
-  const { def: roleDef, authReady, locked } = useAuth();
+  const { def: roleDef, authReady, locked, pendingLink } = useAuth();
 
   if (!authReady) {
     return (
@@ -60,6 +62,7 @@ function Frame() {
   }
 
   if (locked) return <SignInScreen />;
+  if (pendingLink) return <LinkWhileSignedIn />;
 
   const mobileOpen = mobileOpenOn === match.path;
   const fullscreen = Boolean(match.def?.fullscreen && routeAllowed(match.def, roleDef));
@@ -109,11 +112,13 @@ export function AppShell() {
   return (
     <DataProvider>
       <AuthProvider>
-        <RouterProvider>
-          <TooltipProvider>
-            <Frame />
-          </TooltipProvider>
-        </RouterProvider>
+        <CatalogProvider>
+          <RouterProvider>
+            <TooltipProvider>
+              <Frame />
+            </TooltipProvider>
+          </RouterProvider>
+        </CatalogProvider>
       </AuthProvider>
     </DataProvider>
   );

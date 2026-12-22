@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Field, RadioGroup } from "@/components/shared/Form";
 import { formatPhone } from "@/features/practices/forms";
-import { DEMO_TODAY } from "@/lib/dates";
+import { todayISO } from "@/lib/dates";
 
 export type PatientDraft = Omit<Patient, "id" | "mrn">;
 
@@ -32,7 +32,7 @@ export function patientErrors(p: PatientDraft) {
   return {
     firstName: !p.firstName.trim() ? "First name is required." : null,
     lastName: !p.lastName.trim() ? "Last name is required." : null,
-    dob: !p.dob ? "Date of birth is required." : p.dob > DEMO_TODAY ? "Date of birth can't be in the future." : null,
+    dob: !p.dob ? "Date of birth is required." : p.dob > todayISO() ? "Date of birth can't be in the future." : null,
     phone: p.phone.replace(/\D/g, "").length !== 10 ? "Enter a 10-digit phone number." : null,
     email: p.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email) ? "Enter a valid email address." : null,
   };
@@ -54,7 +54,7 @@ export function PatientForm({ value, onChange, showErrors }: { value: PatientDra
           <Input value={value.lastName} onChange={(ev) => onChange({ ...value, lastName: ev.target.value })} invalid={!!err("lastName")} placeholder="Enter last name" />
         </Field>
         <Field label="Date of birth" error={err("dob")}>
-          <Input type="date" max={DEMO_TODAY} value={value.dob} onChange={(ev) => onChange({ ...value, dob: ev.target.value })} invalid={!!err("dob")} />
+          <Input type="date" max={todayISO()} value={value.dob} onChange={(ev) => onChange({ ...value, dob: ev.target.value })} invalid={!!err("dob")} />
         </Field>
         <Field label="Language">
           <Select value={value.language} onValueChange={(v) => onChange({ ...value, language: v })}>

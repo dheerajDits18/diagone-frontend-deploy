@@ -4,7 +4,8 @@ import { replaceTo } from "@/context/Router";
 
 import * as React from "react";
 import type { Permission, RoleDefinition, RoleKey, RoleScope } from "@/types/rbac";
-import { BUILT_IN_ROLES, can as canFn, viewOf, type ViewKey } from "@/lib/rbac";
+import { can as canFn, viewOf, type ViewKey } from "@/lib/rbac";
+import { openSessionSync, type SessionMessage, type SessionSync } from "@/lib/session-sync";
 import { useData } from "@/context/DataStore";
 import {
   changePassword as changePasswordWithApi,
@@ -31,6 +32,8 @@ interface AuthState {
   roleKey: RoleKey;
   def: RoleDefinition;
   isSuperAdmin: boolean;
+  /** The signed-in user's company, from the session profile. Null for a Super Admin, who belongs to none. */
+  company: SessionCompany | null;
   authReady: boolean;
   apiAuthenticated: boolean;
   isImpersonating: boolean;
@@ -45,9 +48,61 @@ interface AuthState {
   /** Epoch ms when the session expires without activity. */
   expiresAt: number;
   locked: boolean;
-  lockReason: "timeout" | "signout";
+  lockReason: LockReason;
+  /** A one-time reset or invitation link opened in this tab, held in memory (never in the address bar). */
+  pendingLink: PendingLink | null;
+  clearPendingLink: () => void;
   extendSession: () => void;
   signOutNow: () => void;
+}
+
+export type LockReason = "timeout" | "signout" | "unavailable" | "norole";
+export interface SessionCompany {
+  id: string;
+  name: string;
+}
+
+function companyFromProfile(profile: AuthProfile): SessionCompany | null {
+  const company = record(profile.company);
+  const id = text(company.id);
+  const name = text(company.name);
+  return id && name ? { id, name } : null;
+}
+export interface PendingLink {
+  token: string;
+  invite: boolean;
+}
+
+/** Waits before each extra try of the first session check when it keeps losing refresh races. */
+const RESTORE_RACE_DELAYS_MS = [1000, 2000];
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** True when the error says nothing about the session: a lost refresh race, a rate limit or an unreachable API. */
+function sessionMayBeAlive(reason: unknown): boolean {
+  if (reason instanceof AuthApiError) return reason.code === "REFRESH_RACE" || reason.status === 429 || reason.status >= 500;
+  return reason instanceof TypeError; // fetch failed: network down
+}
+
+/** Reads a reset or invitation link from the address. Only /reset-password links count. */
+function readPendingLink(): PendingLink | null {
+  if (typeof window === "undefined" || window.location.pathname !== "/reset-password") return null;
+  const params = new URLSearchParams(window.location.search);
+  const token = params.get("token");
+  return token ? { token, invite: params.get("invite") === "1" } : null;
+}
+
+/** The first session check. Retries a lost refresh race twice more, waiting longer each time. */
+async function restoreWithRetry(): Promise<AuthProfile> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await restoreApiSession();
+    } catch (reason) {
+      const race = reason instanceof AuthApiError && reason.code === "REFRESH_RACE";
+      if (!race || attempt >= RESTORE_RACE_DELAYS_MS.length) throw reason;
+      await sleep(RESTORE_RACE_DELAYS_MS[attempt]);
+    }
+  }
 }
 
 const AuthCtx = React.createContext<AuthState | null>(null);
@@ -60,65 +115,90 @@ function text(value: unknown): string | undefined {
   return typeof value === "string" && value.length > 0 ? value : undefined;
 }
 
-function roleFromProfile(profile: AuthProfile, localRoles: RoleDefinition[]): RoleDefinition {
+/** The API's profile has no usable role, so the app cannot decide what this account may see. */
+export class MissingRoleError extends Error {
+  constructor() {
+    super("Your account has no role set up yet. Ask your administrator.");
+    this.name = "MissingRoleError";
+  }
+}
+
+const SCOPES: readonly RoleScope[] = ["practice", "assigned", "location", "all"];
+
+/**
+ * The role exactly as the API sends it (F-6). Permissions, home page and the Super Admin flag come
+ * only from the API: nothing is filled in from sample data or built-in roles.
+ */
+function roleFromProfile(profile: AuthProfile): RoleDefinition {
   const user = record(profile.user);
   const role = record(profile.role);
-  const roleKey = text(profile.roleKey) ?? text(role.key) ?? text(user.roleKey) ?? text(profile.role);
-  if (!roleKey) throw new Error("The API profile did not include a role key.");
+  const key = text(role.key);
+  const home = text(role.home);
+  const scope = SCOPES.find((value) => value === role.scope);
+  if (!key || !home || !scope || !Array.isArray(role.permissions)) throw new MissingRoleError();
 
-  const base = localRoles.find((item) => item.key === roleKey) ?? BUILT_IN_ROLES[roleKey as keyof typeof BUILT_IN_ROLES];
-  const persona = record(profile.persona ?? role.persona);
-  const userName = text(user.name) ?? [text(user.firstName), text(user.lastName)].filter(Boolean).join(" ");
-  const scopeValue = role.scope ?? base?.scope;
-  const scope: RoleScope = scopeValue === "practice" || scopeValue === "assigned" || scopeValue === "location" || scopeValue === "all"
-    ? scopeValue
-    : "practice";
-  const permissionsValue = profile.permissions ?? role.permissions;
-  const permissions = Array.isArray(permissionsValue)
-    ? permissionsValue.filter((permission): permission is string => typeof permission === "string") as Permission[]
-    : base?.permissions ?? [];
-
+  const persona = record(role.persona);
+  const userName = [text(user.firstName), text(user.lastName)].filter(Boolean).join(" ");
   return {
-    key: roleKey,
-    label: text(role.label) ?? base?.label ?? roleKey,
-    shortLabel: text(role.shortLabel) ?? base?.shortLabel ?? text(role.label) ?? roleKey,
-    description: text(role.description) ?? base?.description ?? "",
+    key,
+    label: text(role.label) ?? key,
+    shortLabel: text(role.shortLabel) ?? text(role.label) ?? key,
+    description: text(role.description) ?? "",
     persona: {
-      name: text(persona.name) ?? userName ?? base?.persona.name ?? roleKey,
-      title: text(persona.title) ?? base?.persona.title ?? "",
-      org: text(persona.org) ?? base?.persona.org ?? "",
-      scopeId: text(persona.scopeId) ?? base?.persona.scopeId ?? "",
-      referringProviderId: text(persona.referringProviderId) ?? base?.persona.referringProviderId,
-      technicianId: text(persona.technicianId) ?? base?.persona.technicianId,
+      name: text(persona.name) ?? (userName || key),
+      title: text(persona.title) ?? "",
+      org: text(persona.org) ?? "",
+      scopeId: text(persona.scopeId) ?? "",
+      referringProviderId: text(persona.referringProviderId),
+      technicianId: text(persona.technicianId),
     },
-    permissions,
-    home: text(role.home) ?? base?.home ?? "dashboard",
+    permissions: role.permissions.filter((permission): permission is string => typeof permission === "string") as Permission[],
+    home,
     scope,
-    isSuperAdmin: role.isSuperAdmin === true || roleKey === "superadmin" || base?.isSuperAdmin === true,
-    builtIn: base?.builtIn ?? false,
+    isSuperAdmin: role.isSuperAdmin === true,
+    builtIn: role.builtIn === true,
   };
 }
+
+/** Stands in while nobody is signed in: no permissions, so nothing is allowed. */
+const SIGNED_OUT_ROLE: RoleDefinition = {
+  key: "signed-out",
+  label: "Signed out",
+  shortLabel: "Signed out",
+  description: "",
+  persona: { name: "", title: "", org: "", scopeId: "" },
+  permissions: [],
+  home: "dashboard",
+  scope: "practice",
+  isSuperAdmin: false,
+  builtIn: false,
+};
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const data = useData();
   const [apiRole, setApiRole] = React.useState<RoleDefinition | null>(null);
+  const [company, setCompany] = React.useState<SessionCompany | null>(null);
   const [apiAuthenticated, setApiAuthenticated] = React.useState(false);
   const [isImpersonating, setIsImpersonating] = React.useState(false);
   const [authReady, setAuthReady] = React.useState(false);
   const [expiresAt, setExpiresAt] = React.useState(() => Date.now() + SESSION_TIMEOUT_MS);
   const [locked, setLocked] = React.useState(true);
-  const [lockReason, setLockReason] = React.useState<"timeout" | "signout">("signout");
-  const rolesRef = React.useRef(data.roles);
+  const [lockReason, setLockReason] = React.useState<LockReason>("signout");
+  // Read once on load. The effect below takes the token out of the address bar.
+  const [pendingLink, setPendingLink] = React.useState<PendingLink | null>(readPendingLink);
+  const clearPendingLink = React.useCallback(() => setPendingLink(null), []);
   React.useEffect(() => {
-    rolesRef.current = data.roles;
-  }, [data.roles]);
-
-  const def = apiRole ?? BUILT_IN_ROLES.clinic;
+    if (pendingLink) window.history.replaceState(null, "", "/login");
+    // Only on load: the link is read once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const def = apiRole ?? SIGNED_OUT_ROLE;
   const role = viewOf(def);
 
   const applyApiProfile = React.useCallback((profile: AuthProfile, impersonating = false): string => {
-    const nextRole = roleFromProfile(profile, rolesRef.current);
+    const nextRole = roleFromProfile(profile);
     setApiRole(nextRole);
+    setCompany(companyFromProfile(profile));
     setApiAuthenticated(true);
     setIsImpersonating(impersonating);
     setLocked(false);
@@ -128,18 +208,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => {
     let active = true;
-    restoreApiSession()
+    restoreWithRetry()
       .then((profile) => {
         if (active) applyApiProfile(profile, profile.isImpersonating === true);
       })
-      .catch(() => {
+      .catch((reason: unknown) => {
         if (!active) return;
         setApiRole(null);
         setApiAuthenticated(false);
         setIsImpersonating(false);
+        // The server keeps the cookies when the API is unreachable, so a reload can restore the session later.
+        if (sessionMayBeAlive(reason)) setLockReason("unavailable");
+        else if (reason instanceof MissingRoleError) setLockReason("norole");
         setLocked(true);
-        // Keep the one-time token of a reset or invitation link in the address until the sign-in screen has read it.
-        if (window.location.pathname !== "/reset-password") replaceTo("login");
+        replaceTo("login");
       })
       .finally(() => {
         if (active) setAuthReady(true);
@@ -152,13 +234,52 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     data.setActor({ name: def.persona.name, roleLabel: def.shortLabel });
   }, [data, def]);
 
+  // Tabs share activity and sign-outs (FE-3): the session ends only when every tab has been idle.
+  const syncRef = React.useRef<SessionSync | null>(null);
+  const onSyncRef = React.useRef<(message: SessionMessage) => void>(() => undefined);
+  React.useEffect(() => {
+    const sync = openSessionSync((message) => onSyncRef.current(message));
+    syncRef.current = sync;
+    return () => {
+      sync.close();
+      syncRef.current = null;
+    };
+  }, []);
+  const shareActivity = React.useCallback((at: number) => syncRef.current?.post({ type: "activity", at }), []);
+
+  /** Shows the sign-in screen in this tab only. The API and the other tabs are handled by the caller. */
+  const lockHere = React.useCallback((reason: LockReason) => {
+    setLockReason(reason);
+    setLocked(true);
+    replaceTo("login");
+    setApiAuthenticated(false);
+    setApiRole(null);
+    setIsImpersonating(false);
+  }, []);
+
+  React.useEffect(() => {
+    onSyncRef.current = (message) => {
+      if (message.type === "activity") {
+        if (!locked) setExpiresAt((current) => Math.max(current, message.at + SESSION_TIMEOUT_MS));
+      } else if (message.type === "signout") {
+        // Another tab ended the session and already told the API.
+        if (!locked) lockHere(message.reason);
+      } else if (locked && !pendingLink) {
+        // Another tab signed in: the cookies are shared, so this tab can pick up the same session.
+        void restoreApiSession().then((profile) => applyApiProfile(profile, profile.isImpersonating === true)).catch(() => undefined);
+      }
+    };
+  }, [applyApiProfile, lockHere, locked, pendingLink]);
+
   const extendSession = React.useCallback(() => {
-    setExpiresAt(Date.now() + SESSION_TIMEOUT_MS);
+    const now = Date.now();
+    setExpiresAt(now + SESSION_TIMEOUT_MS);
+    shareActivity(now);
     if (apiAuthenticated) {
       const sessionCheck = isImpersonating ? restoreApiSession() : refreshApiSession();
       void sessionCheck.catch((reason: unknown) => {
-        // A refresh that lost a race with another request is not a sign-out; the next check will succeed.
-        if (reason instanceof AuthApiError && reason.code === "REFRESH_RACE") return;
+        // A lost refresh race, a rate limit or an unreachable API is not a sign-out; the next check can succeed.
+        if (sessionMayBeAlive(reason)) return;
         setApiAuthenticated(false);
         setApiRole(null);
         setIsImpersonating(false);
@@ -167,11 +288,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         replaceTo("login");
       });
     }
-  }, [apiAuthenticated, isImpersonating]);
+  }, [apiAuthenticated, isImpersonating, shareActivity]);
 
   const signIn = React.useCallback(async (email: string, password: string) => {
     const profile = await signInWithApi(email, password);
     const home = applyApiProfile(profile);
+    syncRef.current?.post({ type: "signin" });
     data.log("session", "Signed in", "Authenticated with the Diagone API.");
     return home;
   }, [applyApiProfile, data]);
@@ -183,7 +305,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!def.isSuperAdmin) throw new Error("Only a Super Admin can impersonate another user.");
     const profile = await impersonateUser(userId);
     applyApiProfile(profile, true);
-    data.log("session", "Impersonation started", `Acting as ${roleFromProfile(profile, data.roles).persona.name}.`);
+    data.log("session", "Impersonation started", `Acting as ${roleFromProfile(profile).persona.name}.`);
   }, [applyApiProfile, data, def.isSuperAdmin]);
   const stopImpersonating = React.useCallback(async () => {
     const profile = await stopImpersonatingWithApi();
@@ -200,37 +322,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (now - last > 5000) {
         last = now;
         setExpiresAt(now + SESSION_TIMEOUT_MS);
+        shareActivity(now);
       }
     };
     const events = ["mousedown", "keydown", "scroll", "touchstart"];
     events.forEach((e) => window.addEventListener(e, onActivity, { passive: true }));
     return () => events.forEach((e) => window.removeEventListener(e, onActivity));
-  }, [locked]);
+  }, [locked, shareActivity]);
 
   React.useEffect(() => {
     if (locked) return;
     const id = window.setInterval(() => {
+      // Every tab's activity moves expiresAt, so reaching it means all tabs were idle.
       if (Date.now() >= expiresAt) {
-        setLockReason("timeout");
-        setLocked(true);
-        replaceTo("login");
-        if (apiAuthenticated) {
-          void signOutFromApi().catch(() => undefined);
-          setApiAuthenticated(false);
-          setApiRole(null);
-          setIsImpersonating(false);
-        }
+        if (apiAuthenticated) void signOutFromApi().catch(() => undefined);
+        lockHere("timeout");
+        syncRef.current?.post({ type: "signout", reason: "timeout" });
         data.log("session", "Session timed out", "Automatic logoff after 15 minutes idle.");
       }
     }, 1000);
     return () => window.clearInterval(id);
-  }, [apiAuthenticated, expiresAt, locked, data]);
+  }, [apiAuthenticated, expiresAt, locked, data, lockHere]);
 
   const value: AuthState = {
     role,
     roleKey: def.key,
     def,
     isSuperAdmin: def.isSuperAdmin,
+    company: apiAuthenticated ? company : null,
     authReady,
     apiAuthenticated,
     isImpersonating,
@@ -244,17 +363,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     expiresAt,
     locked,
     lockReason,
+    pendingLink,
+    clearPendingLink,
     extendSession,
     signOutNow: () => {
-      setLockReason("signout");
-      setLocked(true);
-      replaceTo("login");
-      if (apiAuthenticated) {
-        void signOutFromApi().catch(() => undefined);
-        setApiAuthenticated(false);
-        setApiRole(null);
-        setIsImpersonating(false);
-      }
+      if (apiAuthenticated) void signOutFromApi().catch(() => undefined);
+      lockHere("signout");
+      syncRef.current?.post({ type: "signout", reason: "signout" });
       data.log("session", "Signed out", "User ended the session.");
     },
   };
