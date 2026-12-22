@@ -6,7 +6,6 @@ import { useAuth } from "@/context/AuthContext";
 import { useData } from "@/context/DataStore";
 import { useRouter, RouteLink } from "@/context/Router";
 import { ROUTES, routeAllowed, type NavGroup } from "@/lib/routes";
-import { scopeOrders } from "@/lib/selectors";
 import { cn } from "@/lib/utils";
 import { Tooltip } from "@/components/ui/tooltip";
 import { NAV_ICONS } from "./icons";
@@ -46,7 +45,8 @@ export function Sidebar({
   const unreadNotes = data.notifications.filter((n) => n.audience.includes(role) && !n.read).length;
   const openTasks = data.tasks.filter((t) => t.audience.includes(role) && !t.done).length;
   const faxCount = data.intake.filter((i) => i.status === "new" || i.status === "in_review").length;
-  const orderBadge = role === "doctor" ? scopeOrders(data.orders, role, def).filter((o) => o.status === "pending_result" || o.status === "report_in_progress").length : 0;
+  // The doctor's pending-report count came from sample orders. It returns with the report flow, from the API.
+  const orderBadge = 0;
 
   const badge = (b?: string) => (b === "fax" ? faxCount : b === "orders" ? orderBadge : 0);
 
