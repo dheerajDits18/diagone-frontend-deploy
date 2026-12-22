@@ -4,6 +4,7 @@ import * as React from "react";
 import type { DiagoneLocation, Order, Patient, Practice, ReferringProvider, Technician, TestType, TimeWindow } from "@/types/domain";
 import { useAuth } from "@/context/AuthContext";
 import { api, describeApiError, listAll } from "@/lib/api";
+import { useLoad, type LoadStatus } from "@/lib/use-load";
 import type { Reference } from "@/lib/api-types";
 
 /**
@@ -12,7 +13,7 @@ import type { Reference } from "@/lib/api-types";
  * It reloads when the signed-in user changes and is emptied on sign-out, so one user's
  * patients never show for the next.
  */
-export type CatalogStatus = "idle" | "loading" | "ready" | "error";
+export type CatalogStatus = LoadStatus;
 
 interface CatalogState {
   status: CatalogStatus;
@@ -37,58 +38,49 @@ export interface Catalog extends CatalogState {
   patientOf: (order: Order) => Patient | undefined;
 }
 
-const EMPTY: CatalogState = { status: "idle", error: null, reference: null, practices: [], providers: [], patients: [] };
 const Ctx = React.createContext<Catalog | null>(null);
+
+interface Loaded {
+  reference: Reference;
+  practices: Practice[];
+  providers: ReferringProvider[];
+  patients: Patient[];
+}
 
 export function CatalogProvider({ children }: { children: React.ReactNode }) {
   const { apiAuthenticated, roleKey, isImpersonating } = useAuth();
-  const [state, setState] = React.useState<CatalogState>(EMPTY);
-  const [attempt, setAttempt] = React.useState(0);
-  const reload = React.useCallback(() => setAttempt((n) => n + 1), []);
-
-  React.useEffect(() => {
-    if (!apiAuthenticated) {
-      setState(EMPTY);
-      return;
-    }
-    let active = true;
-    setState((s) => ({ ...s, status: "loading", error: null }));
+  // The key changes with the signed-in user, so one user's patients never show for the next.
+  const load = useLoad<Loaded>(apiAuthenticated ? `catalog:${roleKey}:${isImpersonating}` : null, async () => {
     // The reference call goes first: if the token has expired it is refreshed once here,
     // and the other calls then reuse the new token without racing each other.
-    api
-      .get<Reference>("reference")
-      .then(async (reference) => {
-        const [practices, providers, patients] = await Promise.all([
-          api.get<Practice[]>("practices"),
-          api.get<ReferringProvider[]>("providers"),
-          listAll<Patient>("patients"),
-        ]);
-        if (active) setState({ status: "ready", error: null, reference, practices, providers, patients });
-      })
-      .catch((reason: unknown) => {
-        if (active) setState({ ...EMPTY, status: "error", error: describeApiError(reason, "The order data could not be loaded.") });
-      });
-    return () => {
-      active = false;
-    };
-  }, [apiAuthenticated, roleKey, isImpersonating, attempt]);
+    const reference = await api.get<Reference>("reference");
+    const [practices, providers, patients] = await Promise.all([api.get<Practice[]>("practices"), api.get<ReferringProvider[]>("providers"), listAll<Patient>("patients")]);
+    return { reference, practices, providers, patients };
+  });
+  const { data, mutate } = load;
 
   const value = React.useMemo<Catalog>(() => {
-    const ref = state.reference;
+    const ref = data?.reference ?? null;
+    const patients = data?.patients ?? [];
     return {
-      ...state,
-      reload,
-      addPatient: (patient) => setState((s) => ({ ...s, patients: [patient, ...s.patients.filter((p) => p.id !== patient.id)] })),
-      practice: (id) => state.practices.find((p) => p.id === id),
-      provider: (id) => state.providers.find((p) => p.id === id),
-      patient: (id) => state.patients.find((p) => p.id === id),
+      status: load.status,
+      error: load.status === "error" ? describeApiError(load.error, "The order data could not be loaded.") : null,
+      reference: ref,
+      practices: data?.practices ?? [],
+      providers: data?.providers ?? [],
+      patients,
+      reload: load.reload,
+      addPatient: (patient) => data && mutate({ ...data, patients: [patient, ...data.patients.filter((p) => p.id !== patient.id)] }),
+      practice: (id) => data?.practices.find((p) => p.id === id),
+      provider: (id) => data?.providers.find((p) => p.id === id),
+      patient: (id) => patients.find((p) => p.id === id),
       location: (id) => ref?.diagoneLocations.find((l) => l.id === id),
       technician: (id) => ref?.technicians.find((t) => t.id === id),
       test: (id) => ref?.testCatalog.find((t) => t.id === id),
       window: (id) => ref?.timeWindows.find((w) => w.id === id),
-      patientOf: (order) => state.patients.find((p) => p.id === order.patientId),
+      patientOf: (order) => patients.find((p) => p.id === order.patientId),
     };
-  }, [state, reload]);
+  }, [data, load.status, load.error, load.reload, mutate]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

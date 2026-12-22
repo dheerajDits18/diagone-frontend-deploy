@@ -16,6 +16,7 @@ import { Schedule } from "@/features/schedule/Schedule";
 import { OrdersList } from "@/features/orders/OrdersList";
 import { OrderDetail } from "@/features/orders/OrderDetail";
 import { NewOrderWizard } from "@/features/orders/NewOrderWizard";
+import { FaxOrderWizard } from "@/features/fax/FaxOrderWizard";
 import { Faxes } from "@/features/fax/Faxes";
 import { TestResult } from "@/features/testing/TestResult";
 import { DoctorTestResult } from "@/features/diagnosis/DoctorTestResult";
@@ -79,7 +80,7 @@ export function RouteOutlet() {
       return <Faxes />;
     case "fax-order-": {
       const item = data.intake.find((i) => i.id === param);
-      return item ? <NewOrderWizard key={param} intake={item} /> : <NotFound />;
+      return item ? <FaxOrderWizard key={param} intake={item} /> : <NotFound />;
     }
     case "test-":
       return orderGuard(order && <TestResult key={order.id} order={order} />);
