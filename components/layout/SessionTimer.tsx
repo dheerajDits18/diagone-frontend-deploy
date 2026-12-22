@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { AuthApiError } from "@/lib/auth-api";
+import { AuthApiError, describeAuthError } from "@/lib/auth-api";
 import { PASSWORD_MESSAGE, PASSWORD_PARTS, PASSWORD_RULE } from "@/types/auth";
 import { LogoMark } from "./Logo";
 
@@ -111,7 +111,7 @@ export function SignInScreen() {
           setLinkInvalid(true);
           setError("This link is invalid, expired or already used.");
         } else {
-          setError(reason instanceof Error ? reason.message : "Unable to complete the request.");
+          setError(describeAuthError(reason));
         }
       } finally {
         setSubmitting(false);
