@@ -1,6 +1,6 @@
 import "server-only";
 import { NextResponse } from "next/server";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 const COOKIE = {
   access: "diagone_access",
@@ -71,6 +71,25 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
+/**
+ * Every browser reaches the API through this server, so the API sees one IP for all users.
+ * With the secret it shares with the API (its PROXY_SHARED_SECRET), this server reports the
+ * browser's IP, which the API then uses for rate limits and audit. On Vercel, x-real-ip and
+ * x-forwarded-for are set by Vercel itself, not by the browser.
+ */
+async function proxyHeaders(): Promise<Record<string, string>> {
+  const secret = process.env.API_PROXY_SECRET;
+  if (!secret) return {};
+  let clientIp: string | undefined;
+  try {
+    const incoming = await headers();
+    clientIp = incoming.get("x-real-ip")?.trim() || incoming.get("x-forwarded-for")?.split(",")[0].trim() || undefined;
+  } catch {
+    // Outside a request there is no browser to report.
+  }
+  return { "X-Diagone-Proxy-Secret": secret, ...(clientIp ? { "X-Diagone-Client-IP": clientIp } : {}) };
+}
+
 async function callApi(path: string, method: string, body?: unknown, accessToken?: string): Promise<UpstreamResult> {
   const baseUrl = apiBaseUrl();
   if (!baseUrl) throw new Error("API_BASE_URL is not configured on the Next.js server.");
@@ -81,6 +100,7 @@ async function callApi(path: string, method: string, body?: unknown, accessToken
     headers: {
       ...(body === undefined ? {} : { "Content-Type": "application/json" }),
       ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      ...(await proxyHeaders()),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
