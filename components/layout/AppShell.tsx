@@ -12,6 +12,7 @@ import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { RouteOutlet } from "./RouteOutlet";
 import { SignInScreen } from "./SessionTimer";
+import { LinkWhileSignedIn } from "./LinkWhileSignedIn";
 import { TasksPanel, NotificationsPanel } from "./Panels";
 
 function RoleGuard() {
@@ -49,7 +50,7 @@ function Frame() {
   const [panel, setPanel] = React.useState<"tasks" | "notifications" | null>(null);
   const [mobileOpenOn, setMobileOpenOn] = React.useState<string | null>(null);
   const { match } = useRouter();
-  const { def: roleDef, authReady, locked } = useAuth();
+  const { def: roleDef, authReady, locked, pendingLink } = useAuth();
 
   if (!authReady) {
     return (
@@ -60,6 +61,7 @@ function Frame() {
   }
 
   if (locked) return <SignInScreen />;
+  if (pendingLink) return <LinkWhileSignedIn />;
 
   const mobileOpen = mobileOpenOn === match.path;
   const fullscreen = Boolean(match.def?.fullscreen && routeAllowed(match.def, roleDef));

@@ -141,20 +141,33 @@ function clearAuthCookies(response: NextResponse) {
 /** The API answers REFRESH_RACE when another request rotated this refresh token a moment ago. */
 const REFRESH_RACE = "RACE" as const;
 
+/** Refresh failed for a reason that does not end the session: rate limit, API error or timeout. */
+type RefreshUnavailable = { unavailable: UpstreamResult };
+
 function errorCodeOf(body: unknown): string | undefined {
   const code = asRecord(asRecord(body).error).code;
   return typeof code === "string" ? code : undefined;
 }
 
 /**
- * Rotates the refresh token. Returns the new pair, null when the session is over, or REFRESH_RACE
- * when a parallel request already rotated it: the session is still alive, so callers must neither
- * sign out nor clear cookies. The winner's response carries the newer cookie to the browser.
+ * Rotates the refresh token. Returns:
+ * - the new pair;
+ * - REFRESH_RACE when a parallel request already rotated it (the session is alive and the
+ *   winner's response carries the newer cookie);
+ * - `{ unavailable }` for a 429, a 5xx or another failure that says nothing about the session;
+ * - null only when the API refused the token (400 or 401): the session is over.
+ * Callers clear cookies only on null.
  */
-async function refreshTokens(refreshToken: string): Promise<TokenPair | typeof REFRESH_RACE | null> {
+async function refreshTokens(refreshToken: string): Promise<TokenPair | typeof REFRESH_RACE | RefreshUnavailable | null> {
   const result = await callApi("/auth/refresh", "POST", { refreshToken });
-  if (!result.response.ok) return errorCodeOf(result.body) === "REFRESH_RACE" ? REFRESH_RACE : null;
-  return tokenPairFrom(result.body);
+  if (result.response.ok) return tokenPairFrom(result.body);
+  if (errorCodeOf(result.body) === "REFRESH_RACE") return REFRESH_RACE;
+  if (result.response.status === 400 || result.response.status === 401) return null;
+  return { unavailable: result };
+}
+
+function isUnavailable(value: unknown): value is RefreshUnavailable {
+  return typeof value === "object" && value !== null && "unavailable" in value;
 }
 
 function raceResponse() {
@@ -164,18 +177,28 @@ function raceResponse() {
   );
 }
 
+/** The session may well be fine, so keep the cookies. A 429 is passed on with its wait time. */
+function unavailableResponse(result: UpstreamResult) {
+  if (result.response.status === 429) return upstreamError(result);
+  return jsonResponse(
+    { success: false, data: null, message: "Diagone can't be reached right now. Try again in a minute.", error: { code: "SERVICE_UNAVAILABLE" } },
+    503,
+  );
+}
+
 async function protectedCall(
   path: string,
   method: string,
   body: unknown,
   accessToken: string,
   refreshToken?: string,
-): Promise<{ result: UpstreamResult; tokens?: TokenPair; race?: boolean }> {
+): Promise<{ result: UpstreamResult; tokens?: TokenPair; race?: boolean; unavailable?: UpstreamResult }> {
   let result = await callApi(path, method, body, accessToken);
   if (result.response.status !== 401 || !refreshToken) return { result };
 
   const tokens = await refreshTokens(refreshToken);
   if (tokens === REFRESH_RACE) return { result, race: true };
+  if (isUnavailable(tokens)) return { result, unavailable: tokens.unavailable };
   if (!tokens) return { result };
   result = await callApi(path, method, body, tokens.accessToken);
   return { result, tokens };
@@ -223,6 +246,7 @@ async function currentUser() {
   if (!accessToken && refreshToken) {
     const refreshed = await refreshTokens(refreshToken);
     if (refreshed === REFRESH_RACE) return raceResponse();
+    if (isUnavailable(refreshed)) return unavailableResponse(refreshed.unavailable);
     if (refreshed) {
       tokens = refreshed;
       accessToken = refreshed.accessToken;
@@ -237,6 +261,7 @@ async function currentUser() {
 
   const activeCall = await protectedCall("/auth/me", "GET", undefined, accessToken, refreshToken);
   if (activeCall.race) return raceResponse();
+  if (activeCall.unavailable) return unavailableResponse(activeCall.unavailable);
   let result = activeCall.result;
   tokens = activeCall.tokens ?? tokens;
 
@@ -274,6 +299,7 @@ async function explicitRefresh() {
 
   const tokens = await refreshTokens(refreshToken);
   if (tokens === REFRESH_RACE) return raceResponse();
+  if (isUnavailable(tokens)) return unavailableResponse(tokens.unavailable);
   if (!tokens) {
     const response = errorResponse("Your session has expired. Please sign in again.", 401);
     clearAuthCookies(response);
@@ -320,8 +346,9 @@ async function changePasswordAction(request: Request) {
   const refreshToken = store.get(COOKIE.refresh)?.value;
   if (!accessToken) return errorResponse("Unauthorized", 401);
 
-  const { result, tokens, race } = await protectedCall("/auth/change-password", "POST", body, accessToken, refreshToken);
+  const { result, tokens, race, unavailable } = await protectedCall("/auth/change-password", "POST", body, accessToken, refreshToken);
   if (race) return raceResponse();
+  if (unavailable) return unavailableResponse(unavailable);
   if (!result.response.ok) {
     const response = jsonResponse(result.body, result.response.status);
     if (tokens) setTokens(response, tokens);

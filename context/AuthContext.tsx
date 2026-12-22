@@ -45,9 +45,50 @@ interface AuthState {
   /** Epoch ms when the session expires without activity. */
   expiresAt: number;
   locked: boolean;
-  lockReason: "timeout" | "signout";
+  lockReason: LockReason;
+  /** A one-time reset or invitation link opened in this tab, held in memory (never in the address bar). */
+  pendingLink: PendingLink | null;
+  clearPendingLink: () => void;
   extendSession: () => void;
   signOutNow: () => void;
+}
+
+export type LockReason = "timeout" | "signout" | "unavailable";
+export interface PendingLink {
+  token: string;
+  invite: boolean;
+}
+
+/** Waits before each extra try of the first session check when it keeps losing refresh races. */
+const RESTORE_RACE_DELAYS_MS = [1000, 2000];
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** True when the error says nothing about the session: a lost refresh race, a rate limit or an unreachable API. */
+function sessionMayBeAlive(reason: unknown): boolean {
+  if (reason instanceof AuthApiError) return reason.code === "REFRESH_RACE" || reason.status === 429 || reason.status >= 500;
+  return reason instanceof TypeError; // fetch failed: network down
+}
+
+/** Reads a reset or invitation link from the address. Only /reset-password links count. */
+function readPendingLink(): PendingLink | null {
+  if (typeof window === "undefined" || window.location.pathname !== "/reset-password") return null;
+  const params = new URLSearchParams(window.location.search);
+  const token = params.get("token");
+  return token ? { token, invite: params.get("invite") === "1" } : null;
+}
+
+/** The first session check. Retries a lost refresh race twice more, waiting longer each time. */
+async function restoreWithRetry(): Promise<AuthProfile> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await restoreApiSession();
+    } catch (reason) {
+      const race = reason instanceof AuthApiError && reason.code === "REFRESH_RACE";
+      if (!race || attempt >= RESTORE_RACE_DELAYS_MS.length) throw reason;
+      await sleep(RESTORE_RACE_DELAYS_MS[attempt]);
+    }
+  }
 }
 
 const AuthCtx = React.createContext<AuthState | null>(null);
@@ -107,7 +148,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [authReady, setAuthReady] = React.useState(false);
   const [expiresAt, setExpiresAt] = React.useState(() => Date.now() + SESSION_TIMEOUT_MS);
   const [locked, setLocked] = React.useState(true);
-  const [lockReason, setLockReason] = React.useState<"timeout" | "signout">("signout");
+  const [lockReason, setLockReason] = React.useState<LockReason>("signout");
+  // Read once on load. The effect below takes the token out of the address bar.
+  const [pendingLink, setPendingLink] = React.useState<PendingLink | null>(readPendingLink);
+  const clearPendingLink = React.useCallback(() => setPendingLink(null), []);
+  React.useEffect(() => {
+    if (pendingLink) window.history.replaceState(null, "", "/login");
+    // Only on load: the link is read once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const rolesRef = React.useRef(data.roles);
   React.useEffect(() => {
     rolesRef.current = data.roles;
@@ -128,18 +177,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   React.useEffect(() => {
     let active = true;
-    restoreApiSession()
+    restoreWithRetry()
       .then((profile) => {
         if (active) applyApiProfile(profile, profile.isImpersonating === true);
       })
-      .catch(() => {
+      .catch((reason: unknown) => {
         if (!active) return;
         setApiRole(null);
         setApiAuthenticated(false);
         setIsImpersonating(false);
+        // The server keeps the cookies when the API is unreachable, so a reload can restore the session later.
+        if (sessionMayBeAlive(reason)) setLockReason("unavailable");
         setLocked(true);
-        // Keep the one-time token of a reset or invitation link in the address until the sign-in screen has read it.
-        if (window.location.pathname !== "/reset-password") replaceTo("login");
+        replaceTo("login");
       })
       .finally(() => {
         if (active) setAuthReady(true);
@@ -157,8 +207,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (apiAuthenticated) {
       const sessionCheck = isImpersonating ? restoreApiSession() : refreshApiSession();
       void sessionCheck.catch((reason: unknown) => {
-        // A refresh that lost a race with another request is not a sign-out; the next check will succeed.
-        if (reason instanceof AuthApiError && reason.code === "REFRESH_RACE") return;
+        // A lost refresh race, a rate limit or an unreachable API is not a sign-out; the next check can succeed.
+        if (sessionMayBeAlive(reason)) return;
         setApiAuthenticated(false);
         setApiRole(null);
         setIsImpersonating(false);
@@ -244,6 +294,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     expiresAt,
     locked,
     lockReason,
+    pendingLink,
+    clearPendingLink,
     extendSession,
     signOutNow: () => {
       setLockReason("signout");
