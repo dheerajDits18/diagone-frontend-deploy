@@ -3,7 +3,7 @@
 import { api, ApiError, describeApiError, listAll } from "@/lib/api";
 import type { ApiOrder } from "@/lib/api-types";
 import { useLoad } from "@/lib/use-load";
-import type { DocumentKind, Icd10Code, ISODate, QuestionAnswer } from "@/types/domain";
+import type { DiagnosisReport, DocumentKind, Icd10Code, ISODate, QuestionAnswer } from "@/types/domain";
 
 /** The fields the order form can send. The API checks them again; nothing here decides status or slots. */
 export interface OrderInput {
@@ -42,6 +42,10 @@ export const orderApi = {
   /** Attaches a PDF, PNG or JPEG to the order. The API checks the file's content, not its name. */
   addDocument: (id: string, kind: DocumentKind, file: File) => api.upload<ApiOrder>(`orders/${id}/documents`, file, { kind }),
   removeDocument: (id: string, docId: string) => api.delete<ApiOrder>(`orders/${id}/documents/${docId}`),
+  /** Doctor: saves the draft diagnosis. Only people who can diagnose get it back. */
+  saveReport: (id: string, form: ReportInput) => api.put<ApiOrder>(`orders/${id}/report`, form),
+  /** Doctor: signs and finalizes. The API checks the required fields, makes the PDF and takes the name from the account. */
+  finalizeReport: (id: string, form: ReportInput, signature: { signerName: string; signerRole: "doctor"; image: null }) => api.post<ApiOrder>(`orders/${id}/report/finalize`, { ...form, attested: true, signature }),
   /** Technician: opens the session. The API sets `test_in_progress`. */
   start: (id: string) => api.post<ApiOrder>(`orders/${id}/start`),
   /** Technician: the patient did not come. */
@@ -70,9 +74,14 @@ export const UPLOAD_KINDS: { kind: DocumentKind; label: string }[] = [
   { kind: "referral", label: "Referral" },
 ];
 export const isUploadedKind = (kind: DocumentKind) => UPLOAD_KINDS.some((k) => k.kind === kind);
+/** Documents with a stored file that opens: what people attach, and the signed report PDF. */
+export const isOpenableKind = (kind: DocumentKind) => isUploadedKind(kind) || kind === "final_report";
 
 /** Where a result file is downloaded from. The browser sends its cookie; no token is in the address. */
 export const resultFileUrl = (orderId: string, orderTestId: string, fileId: string) => `/api/data/orders/${orderId}/tests/${orderTestId}/result-files/${fileId}/download`;
+
+/** The diagnosis fields the doctor fills in. */
+export type ReportInput = Pick<DiagnosisReport, "medicalHistory" | "cstOption" | "cstImpression" | "cstResult" | "ctsibInterpretation" | "ctsibResult" | "tympInterpretation" | "tympResult" | "oaeInterpretation" | "abrInterpretation" | "abrResult" | "ovempResult" | "rightAmplitude" | "leftAmplitude" | "ecochgImpression" | "recommendation">;
 
 export interface HistoryInput {
   questionSetId: string;
