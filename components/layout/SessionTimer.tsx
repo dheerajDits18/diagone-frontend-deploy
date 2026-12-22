@@ -55,19 +55,12 @@ export function SessionTimer() {
 }
 
 export function SignInScreen() {
-  const { locked, signIn, forgotPassword, resetPassword, lockReason } = useAuth();
+  const { locked, signIn, forgotPassword, resetPassword, lockReason, pendingLink, clearPendingLink } = useAuth();
   const { navigate } = useRouter();
-  // A reset or invitation link carries a one-time token. Keep it in memory and take it out of the address bar.
-  const [link] = React.useState(() => {
-    if (typeof window === "undefined") return { token: "", invite: false };
-    const params = new URLSearchParams(window.location.search);
-    return { token: params.get("token") ?? "", invite: params.get("invite") === "1" };
-  });
+  // A reset or invitation link's one-time token, read on load by AuthProvider and kept in memory only.
+  const [link] = React.useState(() => pendingLink ?? { token: "", invite: false });
   const [resetToken, setResetToken] = React.useState(link.token);
   const [step, setStep] = React.useState<"password" | "forgot" | "reset">(() => link.token ? "reset" : "password");
-  React.useEffect(() => {
-    if (link.token) window.history.replaceState(null, "", "/login");
-  }, [link.token]);
   const [confirmPassword, setConfirmPassword] = React.useState("");
   const [linkInvalid, setLinkInvalid] = React.useState(false);
   const [email, setEmail] = React.useState("");
@@ -104,6 +97,7 @@ export function SignInScreen() {
           setNewPassword("");
           setConfirmPassword("");
           setResetToken("");
+          clearPendingLink();
           setStep("password");
           setNotice(link.invite ? "Password set. Sign in with your new password." : "Password updated. Sign in with your new password.");
         }
@@ -143,7 +137,11 @@ export function SignInScreen() {
           </h1>
           <p className="mt-1 text-center text-[13px] text-muted">
             {step === "password"
-              ? lockReason === "timeout" ? "You were signed out after 15 minutes without activity." : "Sign in to your Diagone account."
+              ? lockReason === "timeout"
+                ? "You were signed out after 15 minutes without activity."
+                : lockReason === "unavailable"
+                  ? "Diagone can't be reached right now. Try again in a minute."
+                  : "Sign in to your Diagone account."
               : step === "forgot" ? "Reset emails are not set up yet. Ask your administrator for a new sign-in link." : link.invite ? "You have been invited to Diagone. Choose a password to finish setting up your account." : "Choose a new password for your account."}
           </p>
 
@@ -189,7 +187,7 @@ export function SignInScreen() {
           {error && <p className="mt-2 text-xs text-rose-600" role="alert">{error}</p>}
           {notice && <p className="mt-2 text-xs text-emerald-700" role="status">{notice}</p>}
           {step === "reset" && linkInvalid ? (
-            <Button type="button" className="mt-6 h-9 w-full" onClick={() => { setLinkInvalid(false); setResetToken(""); setStep("forgot"); setError(null); }}>
+            <Button type="button" className="mt-6 h-9 w-full" onClick={() => { setLinkInvalid(false); setResetToken(""); clearPendingLink(); setStep("forgot"); setError(null); }}>
               Request a new link
             </Button>
           ) : (
