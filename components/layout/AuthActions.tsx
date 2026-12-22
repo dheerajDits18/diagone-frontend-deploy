@@ -33,7 +33,7 @@ export function AuthActions() {
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-      toast.success("Password updated");
+      toast.success("Password updated", { description: "Other devices were signed out." });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to update password.");
     } finally {

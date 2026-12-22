@@ -18,7 +18,9 @@ export interface AuthProfile {
   [key: string]: unknown;
 }
 
-async function authRequest<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+const REFRESH_RETRY_DELAY_MS = 400;
+
+async function authRequest<T>(path: string, method = "GET", body?: unknown, retried = false): Promise<T> {
   const response = await fetch(`/api/auth/${path}`, {
     method,
     cache: "no-store",
@@ -32,6 +34,12 @@ async function authRequest<T>(path: string, method = "GET", body?: unknown): Pro
   if (!response.ok || outer.success === false) {
     const error = typeof outer.error === "object" && outer.error !== null ? outer.error as Record<string, unknown> : {};
     const message = typeof outer.message === "string" ? outer.message : `Authentication request failed (${response.status}).`;
+    // The API answered REFRESH_RACE: a parallel request rotated the token and its cookie is on the way.
+    // Retry once with the newer cookie. This is not a sign-out.
+    if (typeof error.code === "string" && error.code === "REFRESH_RACE" && !retried) {
+      await new Promise((resolve) => setTimeout(resolve, REFRESH_RETRY_DELAY_MS));
+      return authRequest<T>(path, method, body, true);
+    }
     throw new AuthApiError(message, response.status, typeof error.code === "string" ? error.code : undefined);
   }
   return ("data" in outer ? outer.data : payload) as T;

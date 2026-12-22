@@ -16,6 +16,7 @@ import {
   signInWithApi,
   signOutFromApi,
   stopImpersonating as stopImpersonatingWithApi,
+  AuthApiError,
   type AuthProfile,
 } from "@/lib/auth-api";
 
@@ -155,7 +156,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setExpiresAt(Date.now() + SESSION_TIMEOUT_MS);
     if (apiAuthenticated) {
       const sessionCheck = isImpersonating ? restoreApiSession() : refreshApiSession();
-      void sessionCheck.catch(() => {
+      void sessionCheck.catch((reason: unknown) => {
+        // A refresh that lost a race with another request is not a sign-out; the next check will succeed.
+        if (reason instanceof AuthApiError && reason.code === "REFRESH_RACE") return;
         setApiAuthenticated(false);
         setApiRole(null);
         setIsImpersonating(false);

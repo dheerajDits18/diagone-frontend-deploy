@@ -130,10 +130,30 @@ function clearAuthCookies(response: NextResponse) {
   clearCookie(response, COOKIE.originalRefresh, "/api/auth");
 }
 
-async function refreshTokens(refreshToken: string): Promise<TokenPair | null> {
+/** The API answers REFRESH_RACE when another request rotated this refresh token a moment ago. */
+const REFRESH_RACE = "RACE" as const;
+
+function errorCodeOf(body: unknown): string | undefined {
+  const code = asRecord(asRecord(body).error).code;
+  return typeof code === "string" ? code : undefined;
+}
+
+/**
+ * Rotates the refresh token. Returns the new pair, null when the session is over, or REFRESH_RACE
+ * when a parallel request already rotated it: the session is still alive, so callers must neither
+ * sign out nor clear cookies. The winner's response carries the newer cookie to the browser.
+ */
+async function refreshTokens(refreshToken: string): Promise<TokenPair | typeof REFRESH_RACE | null> {
   const result = await callApi("/auth/refresh", "POST", { refreshToken });
-  if (!result.response.ok) return null;
+  if (!result.response.ok) return errorCodeOf(result.body) === "REFRESH_RACE" ? REFRESH_RACE : null;
   return tokenPairFrom(result.body);
+}
+
+function raceResponse() {
+  return jsonResponse(
+    { success: false, data: null, message: "Your session was just refreshed. Try again.", error: { code: "REFRESH_RACE" } },
+    401,
+  );
 }
 
 async function protectedCall(
@@ -142,11 +162,12 @@ async function protectedCall(
   body: unknown,
   accessToken: string,
   refreshToken?: string,
-): Promise<{ result: UpstreamResult; tokens?: TokenPair }> {
+): Promise<{ result: UpstreamResult; tokens?: TokenPair; race?: boolean }> {
   let result = await callApi(path, method, body, accessToken);
   if (result.response.status !== 401 || !refreshToken) return { result };
 
   const tokens = await refreshTokens(refreshToken);
+  if (tokens === REFRESH_RACE) return { result, race: true };
   if (!tokens) return { result };
   result = await callApi(path, method, body, tokens.accessToken);
   return { result, tokens };
@@ -193,6 +214,7 @@ async function currentUser() {
 
   if (!accessToken && refreshToken) {
     const refreshed = await refreshTokens(refreshToken);
+    if (refreshed === REFRESH_RACE) return raceResponse();
     if (refreshed) {
       tokens = refreshed;
       accessToken = refreshed.accessToken;
@@ -206,6 +228,7 @@ async function currentUser() {
   }
 
   const activeCall = await protectedCall("/auth/me", "GET", undefined, accessToken, refreshToken);
+  if (activeCall.race) return raceResponse();
   let result = activeCall.result;
   tokens = activeCall.tokens ?? tokens;
 
@@ -242,6 +265,7 @@ async function explicitRefresh() {
   if (!refreshToken) return errorResponse("Refresh token is not available.", 401);
 
   const tokens = await refreshTokens(refreshToken);
+  if (tokens === REFRESH_RACE) return raceResponse();
   if (!tokens) {
     const response = errorResponse("Your session has expired. Please sign in again.", 401);
     clearAuthCookies(response);
@@ -259,7 +283,8 @@ async function logout() {
   const refreshToken = store.get(COOKIE.refresh)?.value;
   if (accessToken) {
     try {
-      await protectedCall("/auth/logout", "POST", undefined, accessToken, refreshToken);
+      // Naming the refresh token ends this session only; other devices stay signed in.
+      await protectedCall("/auth/logout", "POST", refreshToken ? { refreshToken } : undefined, accessToken, refreshToken);
     } catch {
       // Local logout must still complete if the hosted API is unavailable.
     }
@@ -276,16 +301,32 @@ async function forwardPublicAction(path: string, request: Request) {
   return jsonResponse(result.body, result.response.status);
 }
 
-async function protectedAction(path: string, request: Request, body?: unknown) {
+/**
+ * Changing the password ends the old access token, so the API returns new tokens for this session.
+ * They go into the cookies and never reach the browser's JavaScript. An impersonation session gets none.
+ */
+async function changePasswordAction(request: Request) {
+  const body = await request.json().catch(() => null);
   const store = await cookies();
   const accessToken = store.get(COOKIE.access)?.value;
   const refreshToken = store.get(COOKIE.refresh)?.value;
   if (!accessToken) return errorResponse("Unauthorized", 401);
 
-  const { result, tokens } = await protectedCall(path, "POST", body, accessToken, refreshToken);
-  const response = jsonResponse(result.body, result.response.status);
-  if (tokens) setTokens(response, tokens);
-  if (result.response.status === 401 && !store.get(COOKIE.originalAccess)) clearAuthCookies(response);
+  const { result, tokens, race } = await protectedCall("/auth/change-password", "POST", body, accessToken, refreshToken);
+  if (race) return raceResponse();
+  if (!result.response.ok) {
+    const response = jsonResponse(result.body, result.response.status);
+    if (tokens) setTokens(response, tokens);
+    // A wrong current password is a 400, so only a 401 ends the session.
+    if (result.response.status === 401 && !store.get(COOKIE.originalAccess)) clearAuthCookies(response);
+    return response;
+  }
+
+  const issued = tokenPairFrom(result.body);
+  const outer = asRecord(result.body);
+  const response = jsonResponse({ success: true, data: null, message: typeof outer.message === "string" ? outer.message : undefined });
+  const next = issued ?? tokens;
+  if (next) setTokens(response, next);
   return response;
 }
 
@@ -352,8 +393,7 @@ export async function handleAuthRequest(request: Request, segments: string[]) {
     if (segments.length === 1 && segments[0] === "forgot-password") return forwardPublicAction("/auth/forgot-password", request);
     if (segments.length === 1 && segments[0] === "reset-password") return forwardPublicAction("/auth/reset-password", request);
     if (segments.length === 1 && segments[0] === "change-password") {
-      const body = await request.json().catch(() => null);
-      return protectedAction("/auth/change-password", request, body);
+      return changePasswordAction(request);
     }
     if (segments.length === 2 && segments[0] === "impersonate" && segments[1]) return impersonate(segments[1]);
     return errorResponse("Not found.", 404);
