@@ -37,7 +37,6 @@ import { computeHold, HOLD_RULES } from "@/lib/scheduling";
 import { uid } from "@/lib/utils";
 import { patientShortLabel } from "@/lib/selectors";
 import { emptyReport } from "@/lib/report";
-import { BUILT_IN_PERMISSION_DEFS, seedRoles } from "@/lib/rbac";
 import type { Permission, PermissionDefinition, RoleDefinition, RoleKey } from "@/types/rbac";
 
 const STORAGE_KEY = "diagone-demo-state-v2";
@@ -132,22 +131,21 @@ export interface DataStore extends State {
 
 const Ctx = React.createContext<DataStore | null>(null);
 
+/**
+ * The sample data starts fresh on every page load. Nothing is read from or written to the browser's
+ * storage (N3): patient and order data must not stay on a shared laptop.
+ */
 function loadInitial(): State {
-  if (typeof window !== "undefined") {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const saved = JSON.parse(raw) as Partial<State> & { courses?: unknown; threads?: unknown };
-        delete saved.courses;
-        delete saved.threads;
-        // State saved before dynamic roles existed: add the built-in roles and permissions.
-        return { ...saved, roles: saved.roles ?? seedRoles(), permissions: saved.permissions ?? structuredClone(BUILT_IN_PERMISSION_DEFS) } as State;
-      }
-    } catch {
-      /* storage unavailable: fall back to seed */
-    }
-  }
   return createSeedState();
+}
+
+/** Older versions saved the sample state in localStorage. Remove what they left behind. */
+function clearLeftoverState() {
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    /* storage unavailable: nothing to clear */
+  }
 }
 
 export function DataProvider({ children }: { children: React.ReactNode }) {
@@ -159,12 +157,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   });
 
   React.useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      /* ignore quota or privacy-mode errors */
-    }
-  }, [state]);
+    clearLeftoverState();
+  }, []);
 
   const mutate = React.useCallback((fn: (draft: State) => void) => {
     setState((prev) => {
@@ -813,14 +807,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           pushAudit(d, "admin", "Diagnostic code added", `${code} ${description}`);
         }),
 
-      resetDemo: () => {
-        try {
-          window.localStorage.removeItem(STORAGE_KEY);
-        } catch {
-          /* ignore */
-        }
-        setState(createSeedState());
-      },
+      resetDemo: () => setState(createSeedState()),
       nextOrderId,
     };
     return { ...state, ...api };
