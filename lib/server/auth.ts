@@ -456,3 +456,62 @@ export async function handleAuthRequest(request: Request, segments: string[]) {
     return errorResponse("Authentication service is temporarily unavailable.", 502);
   }
 }
+
+/**
+ * Data routes the browser may reach through /api/data/... Everything else is refused, so the proxy
+ * cannot be used to call an admin route. Each entry is a method and a path pattern (no query string).
+ */
+const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
+  { method: "GET", pattern: /^reference$/ },
+  { method: "GET", pattern: /^practices(\/[\w-]+)?$/ },
+  { method: "GET", pattern: /^providers$/ },
+  { method: "GET", pattern: /^patients(\/[\w-]+)?$/ },
+  { method: "POST", pattern: /^patients$/ },
+  { method: "GET", pattern: /^scheduling\/(suggestions|availability)$/ },
+  { method: "GET", pattern: /^orders(\/[\w-]+)?$/ },
+  { method: "POST", pattern: /^orders$/ },
+  { method: "PATCH", pattern: /^orders\/[\w-]+$/ },
+  { method: "POST", pattern: /^orders\/[\w-]+\/(submit|cancel)$/ },
+];
+
+/**
+ * Passes one allowed data call to the API with the signed-in user's token. A refreshed token pair goes
+ * into the cookies only. A request that loses a refresh race gets REFRESH_RACE, which the client retries.
+ */
+export async function handleDataRequest(request: Request, segments: string[]) {
+  const method = request.method;
+  if (method !== "GET" && !isSameOrigin(request)) return errorResponse("Cross-origin request rejected.", 403);
+  const path = segments.join("/");
+  if (!DATA_ROUTES.some((route) => route.method === method && route.pattern.test(path))) return errorResponse("Not found.", 404);
+  if (!apiBaseUrl()) return errorResponse("API_BASE_URL is not configured on the Next.js server.", 503);
+
+  try {
+    const store = await cookies();
+    let accessToken = store.get(COOKIE.access)?.value;
+    let refreshToken = store.get(COOKIE.refresh)?.value;
+    let rotated: TokenPair | undefined;
+    if (!accessToken && refreshToken) {
+      const refreshed = await refreshTokens(refreshToken);
+      if (refreshed === REFRESH_RACE) return raceResponse();
+      if (isUnavailable(refreshed)) return unavailableResponse(refreshed.unavailable);
+      if (refreshed) {
+        rotated = refreshed;
+        accessToken = refreshed.accessToken;
+        refreshToken = refreshed.refreshToken;
+      }
+    }
+    if (!accessToken) return errorResponse("Unauthorized", 401);
+
+    const body = method === "GET" ? undefined : await request.json().catch(() => undefined);
+    const query = new URL(request.url).search;
+    const { result, tokens, race, unavailable } = await protectedCall(`/${path}${query}`, method, body, accessToken, refreshToken);
+    if (race) return raceResponse();
+    if (unavailable) return unavailableResponse(unavailable);
+    const response = result.response.ok ? jsonResponse(result.body, result.response.status) : upstreamError(result);
+    const next = tokens ?? rotated;
+    if (next) setTokens(response, next);
+    return response;
+  } catch {
+    return errorResponse("The service is temporarily unavailable. Try again.", 502);
+  }
+}

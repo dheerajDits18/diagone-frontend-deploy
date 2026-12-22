@@ -1,0 +1,54 @@
+"use client";
+
+import { api, ApiError, describeApiError, listAll } from "@/lib/api";
+import type { ApiOrder } from "@/lib/api-types";
+import { useLoad } from "@/lib/use-load";
+import type { Icd10Code, ISODate } from "@/types/domain";
+
+/** The fields the order form can send. The API checks them again; nothing here decides status or slots. */
+export interface OrderInput {
+  practiceId?: string;
+  practiceLocationId: string;
+  referringProviderId: string;
+  patientId: string;
+  diagoneLocationId: string;
+  testIds: string[];
+  diagnosisCodes: Icd10Code[];
+  clinicalNote: string;
+  insurancePaymentType: "insurance" | "self_pay";
+  appointment?: { date: ISODate; windowId: string };
+}
+
+export const orderApi = {
+  /** Saves a new draft. */
+  create: (input: OrderInput) => api.post<ApiOrder>("orders", input),
+  /** Saves changes to a draft. `version` makes the API refuse a save over someone else's change. */
+  update: (id: string, version: number, input: Partial<OrderInput>) => api.patch<ApiOrder>(`orders/${id}`, { ...input, version }),
+  /** Places the hold and sets the order to `new`. */
+  submit: (id: string) => api.post<ApiOrder>(`orders/${id}/submit`),
+  cancel: (id: string, reason: string) => api.post<ApiOrder>(`orders/${id}/cancel`, { reason }),
+};
+
+/** Every order the signed-in user may see, newest first. The API applies the scope. */
+export function useOrders() {
+  const load = useLoad<ApiOrder[]>("orders", () => listAll<ApiOrder>("orders"));
+  return {
+    status: load.status,
+    orders: load.data ?? [],
+    error: load.status === "error" ? describeApiError(load.error, "The orders could not be loaded.") : null,
+    reload: load.reload,
+  };
+}
+
+/** One order. A 404 means it does not exist or is outside the user's access; both show as not found. */
+export function useOrder(id: string | undefined) {
+  const load = useLoad<ApiOrder>(id ? `order:${id}` : null, () => api.get<ApiOrder>(`orders/${id}`));
+  const notFound = load.error instanceof ApiError && load.error.status === 404;
+  return {
+    status: (load.status === "error" && notFound ? "notfound" : load.status) as "idle" | "loading" | "ready" | "error" | "notfound",
+    order: load.data ?? null,
+    error: load.status === "error" ? describeApiError(load.error, "The order could not be loaded.") : null,
+    reload: load.reload,
+    setOrder: load.mutate,
+  };
+}

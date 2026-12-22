@@ -152,3 +152,8 @@ export function fmtUS(date: ISODate | undefined): string {
   const [y, m, d] = date.split("-");
   return `${m}/${d}/${y}`;
 }
+
+/** Today as YYYY-MM-DD in UTC. The API takes "today" in UTC too, so both sides agree on the earliest bookable date. */
+export function todayISO(): ISODate {
+  return new Date().toISOString().slice(0, 10);
+}

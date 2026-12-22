@@ -2,29 +2,26 @@
 
 import * as React from "react";
 import * as Popover from "@radix-ui/react-dialog";
-import { ClipboardList, Download, FileText, Filter, Mail, Plus, Printer } from "lucide-react";
-import { toast } from "sonner";
-import type { Order, OrderDocument } from "@/types/domain";
+import { ClipboardList, FileText, Filter, Mail, Plus, Printer } from "lucide-react";
+import type { Order } from "@/types/domain";
 import { useAuth } from "@/context/AuthContext";
-import { useData } from "@/context/DataStore";
+import { useCatalog } from "@/context/Catalog";
 import { useRouter, navigateTo } from "@/context/Router";
 import { PageHeader, PageBody } from "@/components/shared/PageHeader";
 import { Field, FilterSelect, SearchInput } from "@/components/shared/Form";
 import { Pagination, usePaged } from "@/components/shared/Pagination";
+import { ErrorState, LoadingState } from "@/components/shared/LoadState";
 import { OrderStatusPill } from "@/components/shared/StatusPill";
 import { MaskedField } from "@/components/shared/MaskedField";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { DocPreviewDialog, DOC_LABEL } from "./Documents";
-import { diagoneLocations } from "@/mockData";
-import { useLookups } from "@/lib/lookups";
-import { isReportOverdue, scopeOrders, statusDisplay } from "@/lib/selectors";
-import { windowById } from "@/lib/scheduling";
-import { fmtTime, fmtUS } from "@/lib/dates";
+import { DOC_LABEL } from "./Documents";
+import { useOrders } from "@/lib/orders-api";
+import { isReportOverdueOn, statusDisplayOn } from "@/lib/order-status";
+import { fmtTime, fmtUS, todayISO } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 interface Ranges {
@@ -41,19 +38,20 @@ const NO_RANGES: Ranges = { scheduleFrom: "", scheduleTo: "", verifiedFrom: "", 
 const inRange = (v: string | undefined, from: string, to: string) => (!from && !to) || (!!v && (!from || v >= from) && (!to || v <= to));
 
 export function OrdersList() {
-  const { role, def, can } = useAuth();
-  const data = useData();
-  const L = useLookups();
+  const { role, can } = useAuth();
+  const L = useCatalog();
+  const live = useOrders();
   const { navigate } = useRouter();
+  const today = todayISO();
+  const statusDisplay = (o: Order) => statusDisplayOn(o, today);
+  const isReportOverdue = (o: Order) => isReportOverdueOn(o, today);
   const [q, setQ] = React.useState("");
   const [status, setStatus] = React.useState("all");
   const [location, setLocation] = React.useState("all");
   const [ranges, setRanges] = React.useState<Ranges>(NO_RANGES);
-  const [preview, setPreview] = React.useState<{ order: Order; doc: OrderDocument } | null>(null);
 
-  const scoped = scopeOrders(data.orders, role, def);
-  const withDrafts = role === "clinic" ? scoped : scoped.filter((o) => o.status !== "draft");
-  const base = role === "doctor" ? withDrafts.filter((o) => o.results?.submittedAt) : withDrafts;
+  // The API has already limited the list to what this user may see.
+  const base = role === "doctor" ? live.orders.filter((o) => o.results?.submittedAt) : live.orders;
 
   const statusOptions = Array.from(new Set(base.map((o) => statusDisplay(o).label)));
   const rows = base
@@ -96,10 +94,14 @@ export function OrdersList() {
         }
       />
       <PageBody>
+        {live.status === "loading" && <LoadingState />}
+        {live.status === "error" && <ErrorState message={live.error ?? "The orders could not be loaded."} onRetry={live.reload} />}
+        {live.status === "ready" && (
+        <>
         <div className="flex flex-wrap items-center gap-2">
           <SearchInput value={q} onChange={setQ} placeholder="Search orders" className="w-60" />
           {(role === "doctor" || role === "operations") && (
-            <FilterSelect label="Location" value={location} onChange={setLocation} options={[{ value: "all", label: "All" }, ...diagoneLocations.map((l) => ({ value: l.id, label: l.name.replace("Diagone ", "") }))]} />
+            <FilterSelect label="Location" value={location} onChange={setLocation} options={[{ value: "all", label: "All" }, ...(L.reference?.diagoneLocations ?? []).map((l) => ({ value: l.id, label: l.name.replace("Diagone ", "") }))]} />
           )}
           <FilterSelect label="Status" value={status} onChange={setStatus} options={[{ value: "all", label: "All" }, ...statusOptions.map((s) => ({ value: s, label: s }))]} />
           {role !== "doctor" && role !== "technician" && <MoreFilter value={ranges} onChange={setRanges} count={activeRanges} />}
@@ -141,7 +143,7 @@ export function OrdersList() {
                 <TBody>
                   {paged.slice.map((o) => {
                     const p = L.patientOf(o);
-                    const w = o.appointment ? windowById(o.appointment.windowId) : undefined;
+                    const w = o.appointment ? L.window(o.appointment.windowId) : undefined;
                     return (
                       <TR key={o.id} className="cursor-pointer hover:bg-slate-50" onClick={() => open(o)}>
                         <TD className="font-medium text-primary">{o.id}</TD>
@@ -157,9 +159,7 @@ export function OrdersList() {
                             </TD>
                             <TD onClick={(e) => e.stopPropagation()}>
                               {o.report?.finalizedAt ? (
-                                <Button size="sm" variant="ghost" className="text-primary" onClick={() => toast.success("Downloaded", { description: `Final_report_${o.id}.pdf` })}>
-                                  <Download className="!size-3.5" /> Download
-                                </Button>
+                                <span className="text-[12px] text-subtle">Download not available yet</span>
                               ) : (
                                 <Button size="sm" variant="outline-primary" onClick={() => (navigateTo(`diagnosis-${o.id}`))}>
                                   Finalize
@@ -192,7 +192,7 @@ export function OrdersList() {
                               </TD>
                             )}
                             <TD className="text-center" onClick={(e) => e.stopPropagation()}>
-                              <AttachmentMenu order={o} onOpen={(doc) => setPreview({ order: o, doc })} />
+                              <AttachmentCount order={o} />
                             </TD>
                           </>
                         )}
@@ -205,8 +205,9 @@ export function OrdersList() {
             </>
           )}
         </section>
+        </>
+        )}
       </PageBody>
-      {preview && <DocPreviewDialog order={data.orders.find((o) => o.id === preview.order.id)!} doc={preview.doc} onClose={() => setPreview(null)} />}
     </div>
   );
 }
@@ -229,42 +230,16 @@ function DeliveryIcons({ order }: { order: Order }) {
   );
 }
 
-/** Attachment icon: menu grouped like the design (Insurance, History, Superbill, appointments, declined). */
-export function AttachmentMenu({ order, onOpen }: { order: Order; onOpen: (doc: OrderDocument) => void }) {
-  const docs = order.documents;
-  if (!docs.length) return <FileText className="mx-auto size-4 text-slate-300" aria-label="No attachments" />;
-  const groups: [string, OrderDocument[]][] = [
-    ["Insurance", docs.filter((d) => d.kind === "insurance_card")],
-    ["History", docs.filter((d) => d.kind === "testing_information")],
-    ["Superbill", docs.filter((d) => d.kind === "superbill")],
-    ["Declined", docs.filter((d) => d.kind === "declination_report")],
-    ["Report", docs.filter((d) => d.kind === "final_report")],
-    ["Uploads", docs.filter((d) => ["demographics", "hearing_test", "office_notes", "referral"].includes(d.kind))],
-  ];
+/** How many documents the order has. Opening a file is not available until file storage is connected (O7). */
+function AttachmentCount({ order }: { order: Order }) {
+  const n = order.documents.length;
+  if (!n) return <FileText className="mx-auto size-4 text-slate-300" aria-label="No attachments" />;
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button type="button" className="rounded p-1 text-primary hover:bg-primary-soft" aria-label={`Attachments for ${order.id}`}>
-          <FileText className="size-4" />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-64">
-        {groups
-          .filter(([, list]) => list.length)
-          .map(([label, list], i) => (
-            <React.Fragment key={label}>
-              {i > 0 && <DropdownMenuSeparator />}
-              <DropdownMenuLabel>{label}</DropdownMenuLabel>
-              {list.map((d) => (
-                <DropdownMenuItem key={d.id} onSelect={() => onOpen(d)} className="text-[12.5px]">
-                  <FileText className="text-primary" />
-                  <span className="truncate">{label === "Uploads" ? `${DOC_LABEL[d.kind]}: ${d.fileName}` : d.fileName}</span>
-                </DropdownMenuItem>
-              ))}
-            </React.Fragment>
-          ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <Tooltip content={`${n} document${n > 1 ? "s" : ""}: ${order.documents.map((d) => DOC_LABEL[d.kind]).join(", ")}. Opening files is not available yet.`}>
+      <span className="inline-flex items-center gap-1 text-[12px] text-subtle">
+        <FileText className="size-4" aria-hidden /> {n}
+      </span>
+    </Tooltip>
   );
 }
 
