@@ -10,6 +10,8 @@ export interface Reference {
   technicians: Technician[];
   medicalHistorySet: QuestionSet | null;
   declineReasons: string[];
+  cstOptions: string[];
+  questionSets: QuestionSet[];
   icd10Library: Icd10Code[];
   customIcd: Icd10Code[];
   timeWindows: TimeWindow[];

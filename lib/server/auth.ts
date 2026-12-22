@@ -537,6 +537,9 @@ const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
   { method: "POST", pattern: /^orders\/[\w-]+\/documents$/ },
   { method: "DELETE", pattern: /^orders\/[\w-]+\/documents\/[\w-]+$/ },
   { method: "GET", pattern: /^orders\/[\w-]+\/documents\/[\w-]+\/download$/ },
+  // Report (doctor): save the draft and sign.
+  { method: "PUT", pattern: /^orders\/[\w-]+\/report$/ },
+  { method: "POST", pattern: /^orders\/[\w-]+\/report\/finalize$/ },
   // Result upload (technician): start, no-show, history, signatures, outcomes, result files, submit.
   { method: "POST", pattern: /^orders\/[\w-]+\/(start|no-show|submit-results)$/ },
   { method: "PUT", pattern: /^orders\/[\w-]+\/(medical-history|testing-signatures)$/ },

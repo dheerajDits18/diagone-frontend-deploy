@@ -5,7 +5,6 @@ import { useAuth } from "@/context/AuthContext";
 import { useData } from "@/context/DataStore";
 import { useRouter } from "@/context/Router";
 import { routeAllowed } from "@/lib/routes";
-import { canAccessOrder } from "@/lib/selectors";
 import { PageSkeleton } from "@/components/shared/PageSkeleton";
 import { useSimulatedLoad } from "@/components/shared/useSimulatedLoad";
 import { AccessDenied, NotFound } from "./AccessDenied";
@@ -19,7 +18,7 @@ import { FaxOrderWizard } from "@/features/fax/FaxOrderWizard";
 import { LiveOrder } from "@/features/orders/LiveOrder";
 import { Faxes } from "@/features/fax/Faxes";
 import { LiveTestResult } from "@/features/testing/LiveTestResult";
-import { DoctorTestResult } from "@/features/diagnosis/DoctorTestResult";
+import { LiveDiagnosis } from "@/features/diagnosis/LiveDiagnosis";
 import { InvoicePage } from "@/features/invoice/InvoicePage";
 import { PracticesList } from "@/features/practices/PracticesList";
 import { PracticeDetail } from "@/features/practices/PracticeDetail";
@@ -31,11 +30,11 @@ import { RolesPage } from "@/features/roles/RolesPage";
 import { RoleEditor } from "@/features/roles/RoleEditor";
 
 export function RouteOutlet() {
-  const { role, roleKey, def: roleDef } = useAuth();
+  const { roleKey, def: roleDef } = useAuth();
   const data = useData();
   const { match } = useRouter();
   // Order screens load from the API and show their own loading state; the others still fake a short load.
-  const isLive = !!match.def && ["orders", "order-", "new-order", "new-order-", "test-"].includes(match.def.id);
+  const isLive = !!match.def && ["orders", "order-", "new-order", "new-order-", "test-", "diagnosis-"].includes(match.def.id);
   const simulated = useSimulatedLoad(match.def?.prefix ? match.def.id + (match.param ?? "") + roleKey : match.path + roleKey);
   const loading = simulated && !isLive;
   const deniedLogged = React.useRef<string | null>(null);
@@ -55,13 +54,6 @@ export function RouteOutlet() {
   if (loading) return <PageSkeleton />;
 
   const param = match.param ?? "";
-  const order = param ? data.orders.find((o) => o.id === param) : undefined;
-  const orderGuard = (node: React.ReactNode) => {
-    if (!order) return <NotFound />;
-    if (!canAccessOrder(order, role, roleDef)) return <AccessDenied what={`order ${order.id}`} />;
-    return node;
-  };
-
   switch (def.id) {
     case "dashboard":
       return <Dashboard />;
@@ -88,7 +80,7 @@ export function RouteOutlet() {
     case "test-":
       return <LiveTestResult key={param} id={param} />;
     case "diagnosis-":
-      return orderGuard(order && <DoctorTestResult key={order.id} order={order} />);
+      return <LiveDiagnosis key={param} id={param} />;
     case "invoice":
       return <InvoicePage />;
     case "practices":

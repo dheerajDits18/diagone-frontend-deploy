@@ -1,15 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { Eye, FileText, Mail, Printer } from "lucide-react";
+import { FileText } from "lucide-react";
 import { toast } from "sonner";
-import type { DiagnosisReport, NormalAbnormal, Order } from "@/types/domain";
+import type { DiagnosisReport, NormalAbnormal, Signature } from "@/types/domain";
+import type { ApiOrder } from "@/lib/api-types";
 import { useAuth } from "@/context/AuthContext";
-import { useData } from "@/context/DataStore";
+import { useCatalog } from "@/context/Catalog";
 import { PageHeader, PageBody } from "@/components/shared/PageHeader";
 import { Banner, Section } from "@/components/shared/Section";
 import { CheckRow, Field, RadioGroup } from "@/components/shared/Form";
-import { ActivityFeed } from "@/components/shared/ActivityFeed";
 import { Pill } from "@/components/shared/StatusPill";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,13 +17,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { LineTabs } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { FinalReportDoc, MedicalHistoryAnswers, PatientInfoGrid, SignatureRow } from "@/features/orders/Documents";
-import { cstOptions } from "@/mockData/tests";
-import { useLookups } from "@/lib/lookups";
-import { isReportOverdue, patientName } from "@/lib/selectors";
-import { demoNowStamp, fmtStamp, fmtUS } from "@/lib/dates";
+import { describeApiError } from "@/lib/api";
+import { documentUrl, orderApi, resultFileUrl, type ReportInput } from "@/lib/orders-api";
+import { patientName } from "@/lib/order-status";
+import { fmtStamp, fmtUS } from "@/lib/dates";
 import { emptyReport } from "@/lib/report";
-import { cn, contentHash, uid } from "@/lib/utils";
 
 const NA_OPTIONS: { value: Exclude<NormalAbnormal, "">; label: string }[] = [
   { value: "normal", label: "Normal" },
@@ -34,20 +32,68 @@ function Num({ n }: { n: number }) {
   return <span className="mr-1.5 inline-grid size-5 place-items-center rounded-full bg-primary-soft text-[10.5px] font-semibold text-primary">{n}</span>;
 }
 
-export function DoctorTestResult({ order }: { order: Order }) {
+/** The fields the API saves. The version, signature and deliveries are the API's own. */
+function formOf(r: DiagnosisReport): ReportInput {
+  const { medicalHistory, cstOption, cstImpression, cstResult, ctsibInterpretation, ctsibResult, tympInterpretation, tympResult, oaeInterpretation, abrInterpretation, abrResult, ovempResult, rightAmplitude, leftAmplitude, ecochgImpression, recommendation } = r;
+  return { medicalHistory, cstOption, cstImpression, cstResult, ctsibInterpretation, ctsibResult, tympInterpretation, tympResult, oaeInterpretation, abrInterpretation, abrResult, ovempResult, rightAmplitude, leftAmplitude, ecochgImpression, recommendation };
+}
+
+function SignatureRow({ signatures }: { signatures?: Signature[] }) {
+  if (!signatures?.length) return null;
+  return (
+    <ul className="grid gap-3 sm:grid-cols-2">
+      {signatures.map((s) => (
+        <li key={s.id} className="rounded-md border border-hairline px-3 py-2 text-center text-[12px]">
+          {s.image && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={s.image} alt={`Signature of ${s.signerName}`} className="mx-auto h-12 object-contain" />
+          )}
+          <p className="font-medium">{s.signerName}</p>
+          <p className="text-subtle">{fmtStamp(s.signedAt)}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The patient's saved answers, with each question's text from the question set the technician used. */
+function HistoryAnswers({ order }: { order: ApiOrder }) {
+  const L = useCatalog();
+  const resp = order.results?.medicalHistory ?? order.medicalHistoryDraft;
+  if (!resp) return <p className="text-[12.5px] text-subtle">No medical history was recorded.</p>;
+  const set = L.reference?.questionSets?.find((q) => q.id === resp.questionSetId && q.version === resp.questionSetVersion);
+  return (
+    <ol className="space-y-2.5 text-[12.5px]">
+      {resp.answers.map((a, i) => (
+        <li key={a.questionId}>
+          <p className="font-medium">
+            {i + 1}. {set?.questions.find((q) => q.id === a.questionId)?.prompt ?? a.questionId}
+          </p>
+          <p className="text-muted">
+            {a.value.split("|").join(", ") || "—"}
+            {a.explanation ? `: ${a.explanation}` : ""}
+          </p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function DoctorTestResult({ order, onChanged }: { order: ApiOrder; onChanged: (order: ApiOrder) => void }) {
   const { def } = useAuth();
-  const data = useData();
-  const L = useLookups();
+  const L = useCatalog();
+  const cstOptions = L.reference?.cstOptions ?? [];
   const p = L.patientOf(order);
   const finalized = !!order.report?.finalizedAt;
+  const pdf = order.documents.find((d) => d.kind === "final_report");
   const [r, setR] = React.useState<DiagnosisReport>(() => ({ ...emptyReport(), ...order.report }));
   const [tried, setTried] = React.useState(false);
   const [preview, setPreview] = React.useState(false);
-  const [doc, setDoc] = React.useState(false);
   const [confirmed, setConfirmed] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
   const [rightTab, setRightTab] = React.useState<"history" | "order" | "document">("history");
 
-  const t = (id: string) => order.tests.find((x) => x.testId === id);
+  const t = (id: string) => order.tests.find((x) => L.test(x.testId)?.code === id);
   const note = (id: string) => {
     const x = t(id);
     if (!x) return " (not ordered)";
@@ -65,26 +111,38 @@ export function DoctorTestResult({ order }: { order: Order }) {
   };
   const E = (k: keyof typeof errors) => (tried ? errors[k] : null);
   const set = (patch: Partial<DiagnosisReport>) => setR((x) => ({ ...x, ...patch }));
-  const dis = finalized;
+  const dis = finalized || busy;
 
-  const save = () => {
-    data.saveDiagnosis(order.id, r);
-    toast.success("Diagnosis saved", { description: "Draft saved. Submit when ready to sign." });
+  const run = async (work: () => Promise<ApiOrder>, done: () => void) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      onChanged(await work());
+      done();
+    } catch (reason) {
+      toast.error("Not done", { description: describeApiError(reason) });
+    } finally {
+      setBusy(false);
+    }
   };
+
+  const save = () => void run(() => orderApi.saveReport(order.id, formOf(r)), () => toast.success("Diagnosis saved", { description: "Draft saved. Submit when ready to sign." }));
   const submit = () => {
     setTried(true);
     if (Object.values(errors).some(Boolean)) return toast.error("Please complete the highlighted fields");
     setConfirmed(false);
     setPreview(true);
   };
-  const confirm = () => {
-    const sig = { id: uid("sig"), signerName: def.persona.name, signerRole: "doctor" as const, image: null, signedAt: demoNowStamp(), device: "Web portal (MFA)", contentHash: contentHash(JSON.stringify(r)) };
-    data.finalizeReport(order.id, { ...r, attested: true }, sig, (channel, ok) => {
-      if (ok) toast.success(channel === "email" ? "Report emailed to the practice" : "Report faxed to the practice");
-    });
-    setPreview(false);
-    toast.success("Report Verified", { description: "Signed and published. Sending to the practice by email and fax." });
-  };
+  const confirm = () =>
+    void run(
+      // The name on the signature comes from the signed-in account on the server.
+      () => orderApi.finalizeReport(order.id, formOf(r), { signerName: def.persona.name, signerRole: "doctor", image: null }),
+      () => {
+        setPreview(false);
+        toast.success("Report signed", { description: "Saved as a PDF on the portal. It has not been sent by email or fax." });
+      },
+    );
+  const openPdf = () => pdf && window.open(documentUrl(order.id, pdf.id), "_blank", "noopener");
 
   const textarea = (k: keyof DiagnosisReport, placeholder: string, err?: string | null) => (
     <Textarea rows={3} disabled={dis} value={String(r[k] ?? "")} onChange={(e) => set({ [k]: e.target.value } as Partial<DiagnosisReport>)} placeholder={placeholder} invalid={!!err} />
@@ -95,18 +153,20 @@ export function DoctorTestResult({ order }: { order: Order }) {
       <PageHeader
         title="Test Result"
         crumbs={[{ label: "Orders", to: "orders" }, { label: patientName(p), to: `order-${order.id}` }, { label: "Test Result" }]}
-        meta={isReportOverdue(order) ? <Pill tone="rose">Report over due</Pill> : finalized ? <Pill tone="emerald">Result finalized</Pill> : undefined}
+        meta={finalized ? <Pill tone="emerald">Result finalized</Pill> : undefined}
         actions={
           finalized ? (
-            <Button variant="outline" onClick={() => setDoc(true)}>
+            <Button variant="outline" disabled={!pdf} onClick={openPdf}>
               <FileText className="!size-3.5" /> View final report
             </Button>
           ) : (
             <>
-              <Button variant="outline" onClick={save}>
+              <Button variant="outline" disabled={busy} onClick={save}>
                 Save
               </Button>
-              <Button onClick={submit}>Submit</Button>
+              <Button disabled={busy} onClick={submit}>
+                Submit
+              </Button>
             </>
           )
         }
@@ -114,14 +174,7 @@ export function DoctorTestResult({ order }: { order: Order }) {
       <PageBody>
         {finalized && (
           <Banner tone="success" title={`Signed by ${order.report!.finalizedBy} on ${fmtStamp(order.report!.finalizedAt!)}`}>
-            <span className="flex flex-wrap gap-3">
-              {order.report!.deliveries.map((d) => (
-                <span key={d.id} className="inline-flex items-center gap-1">
-                  {d.channel === "email" ? <Mail className="size-3.5" /> : <Printer className="size-3.5" />}
-                  {d.destination}: <span className={cn("font-medium", d.status === "delivered" ? "text-emerald-700" : d.status === "failed" ? "text-accent" : "text-amber-700")}>{d.status}</span>
-                </span>
-              ))}
-            </span>
+            The final report is saved as a PDF and can be downloaded from the order. It has not been sent by email or fax.
           </Banner>
         )}
         {!finalized && order.results?.dueDate && (
@@ -129,7 +182,10 @@ export function DoctorTestResult({ order }: { order: Order }) {
             Results submitted {fmtStamp(order.results.submittedAt)} by {order.results.submittedBy}. Report due {fmtUS(order.results.dueDate)}.
           </p>
         )}
-        <PatientInfoGrid order={order} />
+        <section className="rounded-md border border-hairline bg-surface px-5 py-3 text-[12.5px]">
+          <span className="font-medium">{p ? patientName(p) : "Patient"}</span>
+          <span className="text-subtle"> · {p ? fmtUS(p.dob) : ""} · {L.practice(order.practiceId)?.name} · Order {order.id}</span>
+        </section>
         <div className="grid gap-4 xl:grid-cols-2">
           <Section title="Doctor's diagnosis">
             <div className="space-y-5">
@@ -215,18 +271,18 @@ export function DoctorTestResult({ order }: { order: Order }) {
               <div className="space-y-4 px-5 py-4">
                 {rightTab === "history" && (
                   <>
-                    <MedicalHistoryAnswers resp={order.results?.medicalHistory} />
-                    <SignatureRow signatures={order.historySignatures ?? order.results?.testingInfoSignatures} />
+                    <HistoryAnswers order={order} />
+                    <SignatureRow signatures={order.historySignatures} />
                   </>
                 )}
                 {rightTab === "order" && (
                   <>
                     <ul className="space-y-3 text-[12.5px]">
                       {order.tests.map((x) => {
-                        const tt = L.test(x.testId)!;
+                        const tt = L.test(x.testId);
                         return (
                           <li key={x.id}>
-                            <p className="font-medium">{tt.testingPrompt}</p>
+                            <p className="font-medium">{tt?.testingPrompt ?? tt?.name}</p>
                             <p className={x.status === "performed" ? "" : "text-accent"}>{x.status === "performed" ? "Yes" : x.status === "pending" ? "Not recorded" : "No"}</p>
                             {x.notes && <p className="text-muted">{x.notes}</p>}
                             {x.declination && (
@@ -250,7 +306,7 @@ export function DoctorTestResult({ order }: { order: Order }) {
                         </p>
                         {x.resultFiles.length ? (
                           x.resultFiles.map((f) => (
-                            <button key={f.id} type="button" className="flex items-center gap-1.5 text-primary hover:underline" onClick={() => toast.info(f.fileName, { description: "Opened in a new tab (demo)." })}>
+                            <button key={f.id} type="button" className="flex items-center gap-1.5 text-primary hover:underline" onClick={() => window.open(resultFileUrl(order.id, x.id, f.id), "_blank", "noopener")}>
                               <FileText className="size-3.5" /> {f.fileName}
                             </button>
                           ))
@@ -263,43 +319,28 @@ export function DoctorTestResult({ order }: { order: Order }) {
                 )}
               </div>
             </section>
-            <Section title="Activity Log">
-              <ActivityFeed events={data.audit.filter((e) => e.entityId === order.id)} limit={8} />
-            </Section>
           </div>
         </div>
       </PageBody>
 
-      <Dialog open={preview} onOpenChange={setPreview}>
+      <Dialog open={preview} onOpenChange={(v) => !busy && setPreview(v)}>
         <DialogContent
-          title="Preview"
+          title="Sign and finalize"
           footer={
             <>
-              <Button variant="outline" onClick={() => setPreview(false)}>
+              <Button variant="outline" disabled={busy} onClick={() => setPreview(false)}>
                 Cancel
               </Button>
-              <Button disabled={!confirmed} onClick={confirm}>
-                Confirm Submit
+              <Button disabled={!confirmed || busy} onClick={confirm}>
+                {busy ? "Signing…" : "Confirm Submit"}
               </Button>
             </>
           }
         >
           <div className="space-y-4">
-            <div className="flex items-center gap-3 rounded-md border border-hairline px-3 py-2.5 text-[12.5px]">
-              <FileText className="size-4 text-primary" />
-              <span className="flex-1">Medical History Information</span>
-              <Button size="sm" variant="outline-primary" onClick={() => setDoc(true)}>
-                <Eye className="!size-3.5" /> Preview
-              </Button>
-            </div>
             <CheckRow checked={confirmed} onChange={setConfirmed} label="I have read and confirmed the information in this report" />
-            <p className="text-[11.5px] text-subtle">Confirming records your electronic signature, locks this version and sends the final report to {L.practice(order.practiceId)?.name} by email and fax.</p>
+            <p className="text-[11.5px] text-subtle">Confirming records your electronic signature, locks this version and saves the final report as a PDF on the portal. It is not sent by email or fax.</p>
           </div>
-        </DialogContent>
-      </Dialog>
-      <Dialog open={doc} onOpenChange={setDoc}>
-        <DialogContent title="Final report" className="max-w-3xl" footer={<Button onClick={() => setDoc(false)}>Close</Button>}>
-          <FinalReportDoc order={finalized ? order : { ...order, report: r }} />
         </DialogContent>
       </Dialog>
     </div>

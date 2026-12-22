@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { LineTabs } from "@/components/ui/tabs";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { describeApiError } from "@/lib/api";
-import { documentUrl, isUploadedKind, orderApi, resultFileUrl } from "@/lib/orders-api";
+import { documentUrl, isOpenableKind, orderApi, resultFileUrl } from "@/lib/orders-api";
 import { INSURANCE_META, TEST_STATUS_META, patientName } from "@/lib/order-status";
 import { fmtStamp, fmtTime, fmtUS } from "@/lib/dates";
 import { formatCurrency } from "@/lib/utils";
@@ -74,6 +74,9 @@ export function OrderDetail({ order, onChanged }: { order: ApiOrder; onChanged: 
           <>
             {role === "technician" && can("testing:perform") && (order.status === "scheduled" || order.status === "test_in_progress") && (
               <Button onClick={() => navigateTo(`test-${order.id}`)}>{order.status === "scheduled" ? "Perform test" : "Continue testing"}</Button>
+            )}
+            {role === "doctor" && can("report:diagnose") && ["pending_result", "report_in_progress", "result_finalized"].includes(order.status) && (
+              <Button onClick={() => navigateTo(`diagnosis-${order.id}`)}>{order.status === "result_finalized" ? "View report" : "Write report"}</Button>
             )}
             {order.status === "draft" && <Button onClick={() => navigateTo(`new-order-${order.id}`)}>Continue editing</Button>}
             {canCancel && (
@@ -475,7 +478,7 @@ function DocumentsTab({ order }: { order: ApiOrder }) {
           </ul>
         </div>
       )}
-      {docs.some((d) => !isUploadedKind(d.kind)) && (
+      {docs.some((d) => !isOpenableKind(d.kind)) && (
         <Banner tone="info" title="Generated documents cannot be opened yet">
           The testing information and declination reports are listed here. Opening them will work once the report PDF is built.
         </Banner>
@@ -489,7 +492,7 @@ function DocumentsTab({ order }: { order: ApiOrder }) {
               <FileText className="size-3.5 text-subtle" />
               <span className="min-w-0 flex-1 truncate">
                 <span className="text-subtle">{DOC_LABEL[d.kind]}:</span>{" "}
-                {isUploadedKind(d.kind) ? (
+                {isOpenableKind(d.kind) ? (
                   <a href={documentUrl(order.id, d.id)} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
                     {d.fileName}
                   </a>
