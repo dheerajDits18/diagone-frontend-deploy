@@ -1,3 +1,13 @@
+import type { AuthErrorCode } from "@/types/auth";
+
+/** An error from the auth routes. `code` is the API's error code when it sent one. */
+export class AuthApiError extends Error {
+  constructor(message: string, readonly status: number, readonly code?: AuthErrorCode | string, readonly retryAfterSeconds?: number) {
+    super(message);
+    this.name = "AuthApiError";
+  }
+}
+
 export interface AuthProfile {
   user?: Record<string, unknown>;
   role?: Record<string, unknown> | string;
@@ -8,7 +18,9 @@ export interface AuthProfile {
   [key: string]: unknown;
 }
 
-async function authRequest<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+const REFRESH_RETRY_DELAY_MS = 400;
+
+async function authRequest<T>(path: string, method = "GET", body?: unknown, retried = false): Promise<T> {
   const response = await fetch(`/api/auth/${path}`, {
     method,
     cache: "no-store",
@@ -20,10 +32,45 @@ async function authRequest<T>(path: string, method = "GET", body?: unknown): Pro
   const outer = typeof payload === "object" && payload !== null ? payload as Record<string, unknown> : {};
 
   if (!response.ok || outer.success === false) {
+    const error = typeof outer.error === "object" && outer.error !== null ? outer.error as Record<string, unknown> : {};
     const message = typeof outer.message === "string" ? outer.message : `Authentication request failed (${response.status}).`;
-    throw new Error(message);
+    // The API answered REFRESH_RACE: a parallel request rotated the token and its cookie is on the way.
+    // Retry once with the newer cookie. This is not a sign-out.
+    if (typeof error.code === "string" && error.code === "REFRESH_RACE" && !retried) {
+      await new Promise((resolve) => setTimeout(resolve, REFRESH_RETRY_DELAY_MS));
+      return authRequest<T>(path, method, body, true);
+    }
+    const retryAfter = Number(response.headers.get("retry-after"));
+    throw new AuthApiError(
+      message,
+      response.status,
+      typeof error.code === "string" ? error.code : undefined,
+      Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined,
+    );
   }
   return ("data" in outer ? outer.data : payload) as T;
+}
+
+/** A plain message for each sign-in error code. Falls back to the API's own message. */
+export function describeAuthError(reason: unknown, fallback = "Unable to complete the request."): string {
+  if (!(reason instanceof AuthApiError)) return reason instanceof Error ? reason.message : fallback;
+  switch (reason.code) {
+    case "INVALID_CREDENTIALS":
+      return reason.status === 401 ? "Email or password is incorrect." : reason.message;
+    case "ACCOUNT_LOCKED":
+      return "Too many failed attempts. Wait a few minutes, or reset your password.";
+    case "RATE_LIMITED": {
+      const wait = reason.retryAfterSeconds;
+      return wait ? `Too many attempts. Try again in ${wait < 60 ? `${wait} seconds` : `${Math.ceil(wait / 60)} minutes`}.` : "Too many attempts. Wait a minute and try again.";
+    }
+    case "LINK_INVALID":
+      return "This link is invalid, expired or already used.";
+    case "TOKEN_REUSED":
+    case "UNAUTHENTICATED":
+      return reason.status === 401 ? "Your session has ended. Sign in again." : reason.message;
+    default:
+      return reason.message;
+  }
 }
 
 export async function signInWithApi(email: string, password: string): Promise<AuthProfile> {
