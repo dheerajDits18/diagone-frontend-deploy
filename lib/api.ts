@@ -88,9 +88,10 @@ export const api = {
   async delete<T>(path: string): Promise<T> {
     return (await request("DELETE", path)).data as T;
   },
-  /** Sends one file as multipart form data. */
-  async upload<T>(path: string, file: File): Promise<T> {
+  /** Sends one file as multipart form data, with any extra text fields. */
+  async upload<T>(path: string, file: File, fields: Record<string, string> = {}): Promise<T> {
     const form = new FormData();
+    for (const [key, value] of Object.entries(fields)) form.append(key, value);
     form.append("file", file);
     return (await request("POST", path, form)).data as T;
   },

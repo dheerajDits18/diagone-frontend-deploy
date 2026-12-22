@@ -3,7 +3,7 @@
 import * as React from "react";
 import { X } from "lucide-react";
 import { toast } from "sonner";
-import type { Icd10Code, ISODate } from "@/types/domain";
+import type { Icd10Code, ISODate, OrderDocument } from "@/types/domain";
 import { useAuth } from "@/context/AuthContext";
 import { useCatalog } from "@/context/Catalog";
 import { navigateTo } from "@/context/Router";
@@ -74,6 +74,8 @@ function WizardForm({ initial }: { initial?: ApiOrder }) {
   const [busy, setBusy] = React.useState<null | "draft" | "submit">(null);
   const [serverError, setServerError] = React.useState<string | null>(null);
   const [savedId, setSavedId] = React.useState<string | null>(initial?.id ?? null);
+  const [documents, setDocuments] = React.useState<OrderDocument[]>(initial?.documents ?? []);
+  const [docBusy, setDocBusy] = React.useState(false);
   const busyRef = React.useRef(false);
   // The saved draft's id and version. A ref, so a second click can never create a second order.
   const savedRef = React.useRef<{ id: string; version: number } | null>(initial ? { id: initial.id, version: initial.version } : null);
@@ -160,6 +162,7 @@ function WizardForm({ initial }: { initial?: ApiOrder }) {
     }
     savedRef.current = { id: order.id, version: order.version };
     setSavedId(order.id);
+    setDocuments(order.documents);
     return order;
   };
 
@@ -222,6 +225,14 @@ function WizardForm({ initial }: { initial?: ApiOrder }) {
     setTried(true);
     if (errs.length) return;
     setTried(false);
+    // Documents attach to a saved order, so the draft is saved before that step opens.
+    if (step === 2) {
+      void run("draft", async () => {
+        await persist();
+        setStep(3);
+      });
+      return;
+    }
     if (step < LAST_STEP) setStep(step + 1);
     else submit();
   };
@@ -229,7 +240,7 @@ function WizardForm({ initial }: { initial?: ApiOrder }) {
   const tests = testIds.map((id) => catalog.test(id)).filter((t): t is NonNullable<typeof t> => !!t);
   const locationName = suggestions.find((s) => s.location.id === diagoneLocationId)?.location.name ?? catalog.location(diagoneLocationId)?.name;
   const exit = () => navigateTo("orders");
-  const disabled = busy !== null;
+  const disabled = busy !== null || docBusy;
 
   return (
     <div className="min-h-screen bg-canvas">
@@ -271,7 +282,7 @@ function WizardForm({ initial }: { initial?: ApiOrder }) {
                 "Search the practice's patients or add a new one, then check their details.",
                 "Who requested the order, which tests, and why.",
                 "Nearest Diagone location in the practice's state first. The time is held until insurance is verified.",
-                "Documents cannot be attached yet.",
+                "Attach supporting documents. They are saved with the draft.",
                 "Check everything before submitting.",
               ][step]
             }
@@ -316,7 +327,17 @@ function WizardForm({ initial }: { initial?: ApiOrder }) {
             hasTests={testIds.length > 0}
           />
         )}
-        {step === 3 && <StepDocuments />}
+        {step === 3 && savedId && (
+          <StepDocuments
+            orderId={savedId}
+            documents={documents}
+            onBusy={setDocBusy}
+            onChanged={(order) => {
+              savedRef.current = { id: order.id, version: order.version };
+              setDocuments(order.documents);
+            }}
+          />
+        )}
         {step === 4 && patient && (
           <StepReview patient={patient} provider={provider} locationName={locationName} date={date} window={chosenWindow} tests={tests} codes={codes} note={note} setNote={setNote} onEdit={setStep} />
         )}
