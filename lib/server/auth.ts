@@ -30,6 +30,14 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
+/** Pass an upstream failure on, keeping Retry-After so a rate-limited user can be told when to try again. */
+function upstreamError(result: UpstreamResult) {
+  const response = jsonResponse(result.body, result.response.status);
+  const retryAfter = result.response.headers.get("retry-after");
+  if (retryAfter) response.headers.set("Retry-After", retryAfter);
+  return response;
+}
+
 function errorResponse(message: string, status: number) {
   return jsonResponse({ success: false, data: null, message }, status);
 }
@@ -191,7 +199,7 @@ async function login(request: Request) {
     email: credentials.email,
     password: credentials.password,
   });
-  if (!result.response.ok) return jsonResponse(result.body, result.response.status);
+  if (!result.response.ok) return upstreamError(result);
 
   const tokens = tokenPairFrom(result.body);
   if (!tokens) return errorResponse("The hosted API did not return an access and refresh token.", 502);
@@ -298,7 +306,7 @@ async function logout() {
 async function forwardPublicAction(path: string, request: Request) {
   const body = await request.json().catch(() => null);
   const result = await callApi(path, "POST", body);
-  return jsonResponse(result.body, result.response.status);
+  return upstreamError(result);
 }
 
 /**

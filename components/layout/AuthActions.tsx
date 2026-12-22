@@ -4,6 +4,7 @@ import * as React from "react";
 import { Eye, KeyRound, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
+import { describeAuthError } from "@/lib/auth-api";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -35,7 +36,7 @@ export function AuthActions() {
       setConfirmPassword("");
       toast.success("Password updated", { description: "Other devices were signed out." });
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to update password.");
+      setError(describeAuthError(reason, "Unable to update password."));
     } finally {
       setBusy(false);
     }
