@@ -137,7 +137,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setApiAuthenticated(false);
         setIsImpersonating(false);
         setLocked(true);
-        replaceTo("login");
+        // Keep the one-time token of a reset or invitation link in the address until the sign-in screen has read it.
+        if (window.location.pathname !== "/reset-password") replaceTo("login");
       })
       .finally(() => {
         if (active) setAuthReady(true);

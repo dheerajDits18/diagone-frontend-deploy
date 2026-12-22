@@ -1,3 +1,13 @@
+import type { AuthErrorCode } from "@/types/auth";
+
+/** An error from the auth routes. `code` is the API's error code when it sent one. */
+export class AuthApiError extends Error {
+  constructor(message: string, readonly status: number, readonly code?: AuthErrorCode | string) {
+    super(message);
+    this.name = "AuthApiError";
+  }
+}
+
 export interface AuthProfile {
   user?: Record<string, unknown>;
   role?: Record<string, unknown> | string;
@@ -20,8 +30,9 @@ async function authRequest<T>(path: string, method = "GET", body?: unknown): Pro
   const outer = typeof payload === "object" && payload !== null ? payload as Record<string, unknown> : {};
 
   if (!response.ok || outer.success === false) {
+    const error = typeof outer.error === "object" && outer.error !== null ? outer.error as Record<string, unknown> : {};
     const message = typeof outer.message === "string" ? outer.message : `Authentication request failed (${response.status}).`;
-    throw new Error(message);
+    throw new AuthApiError(message, response.status, typeof error.code === "string" ? error.code : undefined);
   }
   return ("data" in outer ? outer.data : payload) as T;
 }
