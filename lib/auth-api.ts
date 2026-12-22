@@ -86,8 +86,20 @@ export async function refreshApiSession(): Promise<AuthProfile> {
   return restoreApiSession();
 }
 
+/**
+ * Ends this session in the API. If it keeps losing refresh races to other requests (authRequest
+ * already retried once), the last try clears this browser's cookies whatever the API answers.
+ */
 export async function signOutFromApi() {
-  await authRequest<unknown>("logout", "POST");
+  try {
+    await authRequest<unknown>("logout", "POST", {});
+  } catch (reason) {
+    if (reason instanceof AuthApiError && reason.code === "REFRESH_RACE") {
+      await authRequest<unknown>("logout", "POST", { force: true });
+      return;
+    }
+    throw reason;
+  }
 }
 
 export async function requestPasswordReset(email: string) {
