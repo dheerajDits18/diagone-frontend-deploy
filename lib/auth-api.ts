@@ -58,13 +58,13 @@ export function describeAuthError(reason: unknown, fallback = "Unable to complet
     case "INVALID_CREDENTIALS":
       return reason.status === 401 ? "Email or password is incorrect." : reason.message;
     case "ACCOUNT_LOCKED":
-      return "Too many failed attempts. Wait a few minutes, or reset your password.";
+      return "Too many failed attempts. Try again in 15 minutes, or reset your password.";
     case "RATE_LIMITED": {
       const wait = reason.retryAfterSeconds;
       return wait ? `Too many attempts. Try again in ${wait < 60 ? `${wait} seconds` : `${Math.ceil(wait / 60)} minutes`}.` : "Too many attempts. Wait a minute and try again.";
     }
     case "LINK_INVALID":
-      return "This link is invalid, expired or already used.";
+      return "This link has expired or was already used. Ask your administrator for a new one.";
     case "TOKEN_REUSED":
     case "UNAUTHENTICATED":
       return reason.status === 401 ? "Your session has ended. Sign in again." : reason.message;

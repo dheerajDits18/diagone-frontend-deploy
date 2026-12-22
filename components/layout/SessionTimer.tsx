@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { AuthApiError, describeAuthError } from "@/lib/auth-api";
-import { PASSWORD_MESSAGE, PASSWORD_PARTS, PASSWORD_RULE } from "@/types/auth";
+import { PASSWORD_MESSAGE, PASSWORD_CHECKS, PASSWORD_RULE } from "@/types/auth";
 import { LogoMark } from "./Logo";
 
 function fmt(ms: number) {
@@ -95,7 +95,8 @@ export function SignInScreen() {
         } else if (step === "forgot") {
           if (!email.trim()) throw new Error("Enter your account email.");
           await forgotPassword(email.trim());
-          setNotice("If an account exists for that email, password reset instructions have been sent.");
+          // No email gateway exists yet, so never say an email was sent.
+          setNotice("Reset emails are not set up yet, so no email was sent. Ask your administrator for a new sign-in link.");
         } else {
           if (!PASSWORD_RULE.test(newPassword)) throw new Error(PASSWORD_MESSAGE);
           if (newPassword !== confirmPassword) throw new Error("The passwords do not match.");
@@ -107,9 +108,9 @@ export function SignInScreen() {
           setNotice(link.invite ? "Password set. Sign in with your new password." : "Password updated. Sign in with your new password.");
         }
       } catch (reason) {
-        if (step === "reset" && reason instanceof AuthApiError && (reason.code === "LINK_INVALID" || reason.status === 400 && reason.code !== "VALIDATION_FAILED")) {
+        if (step === "reset" && reason instanceof AuthApiError && reason.code === "LINK_INVALID") {
           setLinkInvalid(true);
-          setError("This link is invalid, expired or already used.");
+          setError(describeAuthError(reason));
         } else {
           setError(describeAuthError(reason));
         }
@@ -143,7 +144,7 @@ export function SignInScreen() {
           <p className="mt-1 text-center text-[13px] text-muted">
             {step === "password"
               ? lockReason === "timeout" ? "You were signed out after 15 minutes without activity." : "Sign in to your Diagone account."
-              : step === "forgot" ? "Enter your account email. If it has an account, a reset link will be issued." : link.invite ? "You have been invited to Diagone. Choose a password to finish setting up your account." : "Choose a new password for your account."}
+              : step === "forgot" ? "Reset emails are not set up yet. Ask your administrator for a new sign-in link." : link.invite ? "You have been invited to Diagone. Choose a password to finish setting up your account." : "Choose a new password for your account."}
           </p>
 
           {(step === "password" || step === "forgot") && (
@@ -172,7 +173,7 @@ export function SignInScreen() {
                 <Input id="si-confirm-password" type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} invalid={!!error} required />
               </div>
               <ul className="space-y-1 text-[12px]" aria-label="Password requirements">
-                {PASSWORD_PARTS.map((part) => {
+                {PASSWORD_CHECKS.map((part) => {
                   const met = part.test(newPassword);
                   return (
                     <li key={part.id} className={met ? "text-emerald-700" : "text-muted"}>
@@ -193,7 +194,7 @@ export function SignInScreen() {
             </Button>
           ) : (
           <Button type="submit" className="mt-6 h-9 w-full" disabled={submitting}>
-            {submitting ? "Submitting…" : step === "password" ? "Sign in" : step === "forgot" ? "Send reset instructions" : link.invite ? "Set password" : "Update password"}
+            {submitting ? "Submitting…" : step === "password" ? "Sign in" : step === "forgot" ? "Request reset link" : link.invite ? "Set password" : "Update password"}
           </Button>
           )}
           {step === "password" && (
