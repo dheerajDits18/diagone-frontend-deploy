@@ -14,11 +14,11 @@ export interface Availability {
 
 const DAYS_AHEAD = 60;
 
-/** Free times for a location and set of tests, from the API (60 business days, about 12 weeks). */
-export function useAvailability(locationId: string, testIds: string[]): Availability {
+/** Free times for a location and set of tests, from the API (60 business days, about 12 weeks). `excludeOrderId` leaves out that order's own hold, for moving it. */
+export function useAvailability(locationId: string, testIds: string[], excludeOrderId?: string): Availability {
   const tests = testIds.join(",");
-  const load = useLoad<DayAvailability[]>(locationId && tests ? `avail:${locationId}:${tests}` : null, () =>
-    api.get<DayAvailability[]>("scheduling/availability", { locationId, testIds: tests, from: todayISO(), days: DAYS_AHEAD }),
+  const load = useLoad<DayAvailability[]>(locationId && tests ? `avail:${locationId}:${tests}:${excludeOrderId ?? ""}` : null, () =>
+    api.get<DayAvailability[]>("scheduling/availability", { locationId, testIds: tests, from: todayISO(), days: DAYS_AHEAD, excludeOrderId }),
   );
   return {
     status: load.status,

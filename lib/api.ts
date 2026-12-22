@@ -78,6 +78,9 @@ export const api = {
   async post<T>(path: string, body?: unknown): Promise<T> {
     return (await request("POST", path, body ?? undefined)).data as T;
   },
+  async put<T>(path: string, body: unknown): Promise<T> {
+    return (await request("PUT", path, body)).data as T;
+  },
   async patch<T>(path: string, body: unknown): Promise<T> {
     return (await request("PATCH", path, body)).data as T;
   },
@@ -103,6 +106,12 @@ export function describeApiError(reason: unknown, fallback = "Something went wro
       return "That time has just been taken. Pick another time from the list.";
     case "WINDOW_TOO_SOON":
       return "That date is too soon to book online. Pick a later date.";
+    case "TECHNICIAN_NOT_ELIGIBLE":
+      return "That technician is no longer free for this time. Pick another technician.";
+    case "INSURANCE_NOT_VERIFIED":
+      return "Verify insurance for every test before confirming.";
+    case "HOLD_EXPIRED":
+      return "The held time was released. Move the order to a new time first.";
     case "VERSION_CONFLICT":
       return "Someone else changed this order. It has been reloaded; check it and try again.";
     case "ORDER_INVALID_STATE":
