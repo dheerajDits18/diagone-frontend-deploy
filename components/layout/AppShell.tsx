@@ -5,6 +5,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Toaster, toast } from "sonner";
 import { DataProvider } from "@/context/DataStore";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { CatalogProvider } from "@/context/Catalog";
 import { replaceTo, RouterProvider, useRouter } from "@/context/Router";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { routeAllowed } from "@/lib/routes";
@@ -111,11 +112,13 @@ export function AppShell() {
   return (
     <DataProvider>
       <AuthProvider>
-        <RouterProvider>
-          <TooltipProvider>
-            <Frame />
-          </TooltipProvider>
-        </RouterProvider>
+        <CatalogProvider>
+          <RouterProvider>
+            <TooltipProvider>
+              <Frame />
+            </TooltipProvider>
+          </RouterProvider>
+        </CatalogProvider>
       </AuthProvider>
     </DataProvider>
   );
