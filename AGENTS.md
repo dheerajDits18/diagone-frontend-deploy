@@ -74,7 +74,9 @@ types/              domain.ts, rbac.ts: shared with the API's src/contracts/
 
 ## Scope
 
-Build only what `docs/frd.md` lists. Hide the fax, invoice, revenue, user, role and practice screens for the demo. Do not extend or delete them.
+Build only what `docs/frd.md` lists. Hide the fax, invoice, revenue, user, role and practice screens for the demo. Do not extend or delete them, except the super admin screens below.
+
+**Super admin (SA1 to SA12).** A super admin signs in to a separate platform view: dashboard, companies and role templates, built from `/admin/*` and `/roles` on the API. They never see a company's patients or orders. The owner's set-password link is shown once in a dialog and never stored in the browser. A company user sees only their company; the top bar shows its name from `SessionProfile.company`.
 
 "Operator" means the company that buys Diagone. Names such as `diagoneLocations` and the `operations` role mean the operator's. Do not rename them without asking.
 
