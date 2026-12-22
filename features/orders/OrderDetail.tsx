@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { LineTabs } from "@/components/ui/tabs";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { describeApiError } from "@/lib/api";
-import { orderApi } from "@/lib/orders-api";
+import { orderApi, resultFileUrl } from "@/lib/orders-api";
 import { INSURANCE_META, TEST_STATUS_META, patientName } from "@/lib/order-status";
 import { fmtStamp, fmtTime, fmtUS } from "@/lib/dates";
 import { formatCurrency } from "@/lib/utils";
@@ -26,9 +26,6 @@ import { CancelOrderDialog } from "./CancelOrderDialog";
 import { InsuranceEditor } from "./ops/InsuranceEditor";
 import { AssignTechnician } from "./ops/AssignTechnician";
 import { MoveDialog } from "./ops/MoveDialog";
-
-/** Used by the technician screen, which is not part of this flow yet. */
-export const TEST_TAB_KEY = "diagone-test-tab";
 
 type Tab = "appointment" | "patient" | "order" | "insurance" | "documents" | "activity";
 
@@ -75,6 +72,9 @@ export function OrderDetail({ order, onChanged }: { order: ApiOrder; onChanged: 
         meta={<OrderStatusPill order={order} />}
         actions={
           <>
+            {role === "technician" && can("testing:perform") && (order.status === "scheduled" || order.status === "test_in_progress") && (
+              <Button onClick={() => navigateTo(`test-${order.id}`)}>{order.status === "scheduled" ? "Perform test" : "Continue testing"}</Button>
+            )}
             {order.status === "draft" && <Button onClick={() => navigateTo(`new-order-${order.id}`)}>Continue editing</Button>}
             {canCancel && (
               <Button variant="destructive-outline" onClick={() => setCancelOpen(true)}>
@@ -451,11 +451,32 @@ function InsuranceTab({ order }: { order: ApiOrder }) {
 }
 
 function DocumentsTab({ order }: { order: ApiOrder }) {
+  const L = useCatalog();
   const docs: OrderDocument[] = order.documents;
+  const results = order.tests.flatMap((t) => t.resultFiles.map((f) => ({ test: t, file: f })));
   return (
     <Section title="Documents">
-      <Banner tone="info" title="Files cannot be opened yet">
-        Uploading and opening documents will work once file storage is connected.
+      {results.length > 0 && (
+        <div className="mb-4">
+          <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-subtle">Result files</p>
+          <ul className="space-y-1.5">
+            {results.map(({ test, file }) => (
+              <li key={file.id} className="flex items-center gap-2 text-[12.5px]">
+                <FileText className="size-3.5 text-subtle" />
+                <span className="min-w-0 flex-1 truncate">
+                  <span className="text-subtle">{L.test(test.testId)?.code}:</span>{" "}
+                  <a href={resultFileUrl(order.id, test.id, file.id)} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                    {file.fileName}
+                  </a>
+                </span>
+                <span className="text-[11px] text-subtle">{file.uploadedBy}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <Banner tone="info" title="Generated documents cannot be opened yet">
+        The testing information and declination reports are listed here. Opening them will work once file storage and the report PDF are connected.
       </Banner>
       {docs.length === 0 ? (
         <p className="mt-3 text-[12.5px] text-subtle">No documents on this order.</p>

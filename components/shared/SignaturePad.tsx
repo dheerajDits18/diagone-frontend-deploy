@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * E-signature box with "Clear Signature", as in the design files. Draw with a
- * finger, stylus or mouse; "Sign as" fills a script signature for quick demos.
+ * finger, stylus or mouse. A signature is always drawn by hand, never filled in for the signer (W8).
  * Emits a PNG data URL, or null after clearing.
  */
 export function SignaturePad({
@@ -84,30 +84,12 @@ export function SignaturePad({
     setHasInk(false);
     onChange(null);
   };
-  const autoSign = () => {
-    const c = canvasRef.current;
-    if (!c) return;
-    const ctx = c.getContext("2d")!;
-    const rect = c.getBoundingClientRect();
-    ctx.clearRect(0, 0, c.width, c.height);
-    ctx.font = `italic 600 30px "Segoe Script", "Brush Script MT", "Snell Roundhand", cursive`;
-    ctx.fillStyle = "#101828";
-    ctx.textAlign = "center";
-    ctx.fillText(signerName, rect.width / 2, rect.height / 2 + 10);
-    setHasInk(true);
-    onChange(c.toDataURL("image/png"));
-  };
 
   return (
     <div className={cn("space-y-1.5", className)}>
       <div className="flex items-center justify-between gap-2">
         <p className="text-[13px] font-medium text-ink">{label}</p>
         <div className="flex items-center gap-3 text-[11.5px]">
-          {!disabled && !hasInk && (
-            <button type="button" onClick={autoSign} className="text-subtle hover:text-primary hover:underline">
-              Sign as {signerName}
-            </button>
-          )}
           {!disabled && (
             <button type="button" onClick={clear} disabled={!hasInk} className="text-primary hover:underline disabled:opacity-40">
               Clear Signature
@@ -123,7 +105,7 @@ export function SignaturePad({
           onPointerMove={move}
           onPointerUp={end}
           onPointerLeave={end}
-          aria-label={`${label} pad`}
+          aria-label={`${label} pad for ${signerName}`}
         />
         {!hasInk && <span className="pointer-events-none absolute inset-0 grid place-items-center text-[12px] text-slate-400">Sign here</span>}
       </div>

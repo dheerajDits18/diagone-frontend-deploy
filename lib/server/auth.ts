@@ -94,16 +94,22 @@ async function callApi(path: string, method: string, body?: unknown, accessToken
   const baseUrl = apiBaseUrl();
   if (!baseUrl) throw new Error("API_BASE_URL is not configured on the Next.js server.");
 
+  // A FormData body (a file upload) sets its own multipart header.
+  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
   const response = await fetch(`${baseUrl}${path}`, {
     method,
     cache: "no-store",
     headers: {
-      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      ...(body === undefined || isForm ? {} : { "Content-Type": "application/json" }),
       ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       ...(await proxyHeaders()),
     },
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    ...(body === undefined ? {} : { body: isForm ? (body as FormData) : JSON.stringify(body) }),
   });
+  // A file download is not JSON: keep its bytes as they are.
+  if (response.ok && response.status !== 204 && !(response.headers.get("content-type") ?? "").includes("json")) {
+    return { response, body: await response.arrayBuffer() };
+  }
   return { response, body: await readJson(response) };
 }
 
@@ -476,7 +482,16 @@ const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
   { method: "PUT", pattern: /^orders\/[\w-]+\/(insurance|call-confirmed)$/ },
   { method: "POST", pattern: /^orders\/[\w-]+\/(self-pay|confirm|move)$/ },
   { method: "GET", pattern: /^orders\/[\w-]+\/eligible-technicians$/ },
+  // Result upload (technician): start, no-show, history, signatures, outcomes, result files, submit.
+  { method: "POST", pattern: /^orders\/[\w-]+\/(start|no-show|submit-results)$/ },
+  { method: "PUT", pattern: /^orders\/[\w-]+\/(medical-history|testing-signatures)$/ },
+  { method: "POST", pattern: /^orders\/[\w-]+\/tests\/[\w-]+\/(outcome|result-files)$/ },
+  { method: "DELETE", pattern: /^orders\/[\w-]+\/tests\/[\w-]+\/result-files\/[\w-]+$/ },
+  { method: "GET", pattern: /^orders\/[\w-]+\/tests\/[\w-]+\/result-files\/[\w-]+\/download$/ },
 ];
+
+/** A result upload is capped here so a large file gets a clear answer instead of a platform error. */
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 /**
  * Passes one allowed data call to the API with the signed-in user's token. A refreshed token pair goes
@@ -506,12 +521,30 @@ export async function handleDataRequest(request: Request, segments: string[]) {
     }
     if (!accessToken) return errorResponse("Unauthorized", 401);
 
-    const body = method === "GET" ? undefined : await request.json().catch(() => undefined);
+    let body: unknown;
+    if (method === "GET" || method === "DELETE") body = undefined;
+    else if ((request.headers.get("content-type") ?? "").startsWith("multipart/form-data")) {
+      const form = await request.formData().catch(() => null);
+      const file = form?.get("file");
+      if (!form || !(file instanceof File)) return errorResponse("Choose a file to upload.", 400);
+      if (file.size > MAX_UPLOAD_BYTES) return errorResponse("This file is larger than 4 MB. Choose a smaller PDF.", 413);
+      body = form;
+    } else body = await request.json().catch(() => undefined);
     const query = new URL(request.url).search;
     const { result, tokens, race, unavailable } = await protectedCall(`/${path}${query}`, method, body, accessToken, refreshToken);
     if (race) return raceResponse();
     if (unavailable) return unavailableResponse(unavailable);
-    const response = result.response.ok ? jsonResponse(result.body, result.response.status) : upstreamError(result);
+    let response: NextResponse;
+    if (result.response.ok && result.body instanceof ArrayBuffer) {
+      response = new NextResponse(result.body, {
+        status: 200,
+        headers: {
+          "Content-Type": result.response.headers.get("content-type") ?? "application/octet-stream",
+          "Content-Disposition": result.response.headers.get("content-disposition") ?? "attachment",
+          "Cache-Control": "no-store, private",
+        },
+      });
+    } else response = result.response.ok ? jsonResponse(result.body, result.response.status) : upstreamError(result);
     const next = tokens ?? rotated;
     if (next) setTokens(response, next);
     return response;

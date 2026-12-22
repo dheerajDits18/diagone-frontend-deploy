@@ -45,8 +45,9 @@ async function request(method: string, path: string, body?: unknown, query?: Que
       method,
       cache: "no-store",
       credentials: "same-origin",
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      // A FormData body (an upload) gets its multipart header from the browser.
+      headers: body === undefined || body instanceof FormData ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError("Could not reach the server. Check your connection and try again.", 0, "NETWORK");
@@ -83,6 +84,15 @@ export const api = {
   },
   async patch<T>(path: string, body: unknown): Promise<T> {
     return (await request("PATCH", path, body)).data as T;
+  },
+  async delete<T>(path: string): Promise<T> {
+    return (await request("DELETE", path)).data as T;
+  },
+  /** Sends one file as multipart form data. */
+  async upload<T>(path: string, file: File): Promise<T> {
+    const form = new FormData();
+    form.append("file", file);
+    return (await request("POST", path, form)).data as T;
   },
 };
 

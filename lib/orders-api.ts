@@ -3,7 +3,7 @@
 import { api, ApiError, describeApiError, listAll } from "@/lib/api";
 import type { ApiOrder } from "@/lib/api-types";
 import { useLoad } from "@/lib/use-load";
-import type { Icd10Code, ISODate } from "@/types/domain";
+import type { Icd10Code, ISODate, QuestionAnswer } from "@/types/domain";
 
 /** The fields the order form can send. The API checks them again; nothing here decides status or slots. */
 export interface OrderInput {
@@ -39,7 +39,41 @@ export const orderApi = {
   confirm: (id: string, technicianId: string) => api.post<ApiOrder>(`orders/${id}/confirm`, { technicianId }),
   /** Operations: move the held time. The API releases the old time and resets the hold. */
   move: (id: string, pick: { date: ISODate; windowId: string }) => api.post<ApiOrder>(`orders/${id}/move`, pick),
+  /** Technician: opens the session. The API sets `test_in_progress`. */
+  start: (id: string) => api.post<ApiOrder>(`orders/${id}/start`),
+  /** Technician: the patient did not come. */
+  noShow: (id: string) => api.post<ApiOrder>(`orders/${id}/no-show`),
+  /** Technician: saves the medical history answers and the drawn signatures. */
+  saveHistory: (id: string, response: HistoryInput, signatures: SignatureInput[]) => api.put<ApiOrder>(`orders/${id}/medical-history`, { response, signatures }),
+  /** Technician: the patient and technician signatures on the testing information. */
+  saveTestingSignatures: (id: string, signatures: SignatureInput[]) => api.put<ApiOrder>(`orders/${id}/testing-signatures`, { signatures }),
+  /** Technician: performed or declined (a declination carries the reason and the patient's drawn signature). */
+  setOutcome: (id: string, orderTestId: string, outcome: OutcomeInput) => api.post<ApiOrder>(`orders/${id}/tests/${orderTestId}/outcome`, outcome),
+  uploadResult: (id: string, orderTestId: string, file: File) => api.upload<ApiOrder>(`orders/${id}/tests/${orderTestId}/result-files`, file),
+  removeResult: (id: string, orderTestId: string, fileId: string) => api.delete<ApiOrder>(`orders/${id}/tests/${orderTestId}/result-files/${fileId}`),
+  /** Technician: the API checks everything again and moves the order to the doctor. */
+  submitResults: (id: string) => api.post<ApiOrder>(`orders/${id}/submit-results`, {}),
 };
+
+/** Where a result file is downloaded from. The browser sends its cookie; no token is in the address. */
+export const resultFileUrl = (orderId: string, orderTestId: string, fileId: string) => `/api/data/orders/${orderId}/tests/${orderTestId}/result-files/${fileId}/download`;
+
+export interface HistoryInput {
+  questionSetId: string;
+  questionSetVersion: number;
+  answers: QuestionAnswer[];
+}
+
+export interface SignatureInput {
+  signerName: string;
+  signerRole: "patient" | "technician";
+  /** The drawn signature, a PNG data URL. */
+  image: string;
+}
+
+export type OutcomeInput =
+  | { status: "performed" | "pending"; notes?: string }
+  | { status: "declined"; notes?: string; declination: { reason: string; explanation: string; signature: SignatureInput } };
 
 export interface InsuranceInput {
   provider: string;

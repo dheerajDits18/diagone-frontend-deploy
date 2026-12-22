@@ -1,4 +1,4 @@
-import type { DiagoneLocation, Icd10Code, ISODate, Order, Technician, TestType, TimeWindow } from "@/types/domain";
+import type { DiagoneLocation, Icd10Code, ISODate, Order, QuestionSet, Technician, TestType, TimeWindow } from "@/types/domain";
 
 /** An order as the API returns it: the domain order plus its optimistic-lock version. */
 export type ApiOrder = Order & { version: number };
@@ -8,6 +8,8 @@ export interface Reference {
   testCatalog: (TestType & { isActive: boolean })[];
   diagoneLocations: DiagoneLocation[];
   technicians: Technician[];
+  medicalHistorySet: QuestionSet | null;
+  declineReasons: string[];
   icd10Library: Icd10Code[];
   customIcd: Icd10Code[];
   timeWindows: TimeWindow[];
