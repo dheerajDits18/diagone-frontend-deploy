@@ -533,6 +533,10 @@ const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
   { method: "PUT", pattern: /^orders\/[\w-]+\/(insurance|call-confirmed)$/ },
   { method: "POST", pattern: /^orders\/[\w-]+\/(self-pay|confirm|move)$/ },
   { method: "GET", pattern: /^orders\/[\w-]+\/eligible-technicians$/ },
+  // Order documents: attach, remove and open (clinic and operations).
+  { method: "POST", pattern: /^orders\/[\w-]+\/documents$/ },
+  { method: "DELETE", pattern: /^orders\/[\w-]+\/documents\/[\w-]+$/ },
+  { method: "GET", pattern: /^orders\/[\w-]+\/documents\/[\w-]+\/download$/ },
   // Result upload (technician): start, no-show, history, signatures, outcomes, result files, submit.
   { method: "POST", pattern: /^orders\/[\w-]+\/(start|no-show|submit-results)$/ },
   { method: "PUT", pattern: /^orders\/[\w-]+\/(medical-history|testing-signatures)$/ },

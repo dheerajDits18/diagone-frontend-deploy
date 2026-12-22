@@ -3,7 +3,7 @@
 import { api, ApiError, describeApiError, listAll } from "@/lib/api";
 import type { ApiOrder } from "@/lib/api-types";
 import { useLoad } from "@/lib/use-load";
-import type { Icd10Code, ISODate, QuestionAnswer } from "@/types/domain";
+import type { DocumentKind, Icd10Code, ISODate, QuestionAnswer } from "@/types/domain";
 
 /** The fields the order form can send. The API checks them again; nothing here decides status or slots. */
 export interface OrderInput {
@@ -39,6 +39,9 @@ export const orderApi = {
   confirm: (id: string, technicianId: string) => api.post<ApiOrder>(`orders/${id}/confirm`, { technicianId }),
   /** Operations: move the held time. The API releases the old time and resets the hold. */
   move: (id: string, pick: { date: ISODate; windowId: string }) => api.post<ApiOrder>(`orders/${id}/move`, pick),
+  /** Attaches a PDF, PNG or JPEG to the order. The API checks the file's content, not its name. */
+  addDocument: (id: string, kind: DocumentKind, file: File) => api.upload<ApiOrder>(`orders/${id}/documents`, file, { kind }),
+  removeDocument: (id: string, docId: string) => api.delete<ApiOrder>(`orders/${id}/documents/${docId}`),
   /** Technician: opens the session. The API sets `test_in_progress`. */
   start: (id: string) => api.post<ApiOrder>(`orders/${id}/start`),
   /** Technician: the patient did not come. */
@@ -54,6 +57,19 @@ export const orderApi = {
   /** Technician: the API checks everything again and moves the order to the doctor. */
   submitResults: (id: string) => api.post<ApiOrder>(`orders/${id}/submit-results`, {}),
 };
+
+/** Where an order document is downloaded from. The browser sends its cookie; no token is in the address. */
+export const documentUrl = (orderId: string, docId: string) => `/api/data/orders/${orderId}/documents/${docId}/download`;
+
+/** Kinds a person can attach. The other kinds are made by the system and have no file to open yet. */
+export const UPLOAD_KINDS: { kind: DocumentKind; label: string }[] = [
+  { kind: "demographics", label: "Demographics" },
+  { kind: "insurance_card", label: "Insurance card" },
+  { kind: "hearing_test", label: "Hearing test" },
+  { kind: "office_notes", label: "Office notes" },
+  { kind: "referral", label: "Referral" },
+];
+export const isUploadedKind = (kind: DocumentKind) => UPLOAD_KINDS.some((k) => k.kind === kind);
 
 /** Where a result file is downloaded from. The browser sends its cookie; no token is in the address. */
 export const resultFileUrl = (orderId: string, orderTestId: string, fileId: string) => `/api/data/orders/${orderId}/tests/${orderTestId}/result-files/${fileId}/download`;

@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { LineTabs } from "@/components/ui/tabs";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { describeApiError } from "@/lib/api";
-import { orderApi, resultFileUrl } from "@/lib/orders-api";
+import { documentUrl, isUploadedKind, orderApi, resultFileUrl } from "@/lib/orders-api";
 import { INSURANCE_META, TEST_STATUS_META, patientName } from "@/lib/order-status";
 import { fmtStamp, fmtTime, fmtUS } from "@/lib/dates";
 import { formatCurrency } from "@/lib/utils";
@@ -475,9 +475,11 @@ function DocumentsTab({ order }: { order: ApiOrder }) {
           </ul>
         </div>
       )}
-      <Banner tone="info" title="Generated documents cannot be opened yet">
-        The testing information and declination reports are listed here. Opening them will work once file storage and the report PDF are connected.
-      </Banner>
+      {docs.some((d) => !isUploadedKind(d.kind)) && (
+        <Banner tone="info" title="Generated documents cannot be opened yet">
+          The testing information and declination reports are listed here. Opening them will work once the report PDF is built.
+        </Banner>
+      )}
       {docs.length === 0 ? (
         <p className="mt-3 text-[12.5px] text-subtle">No documents on this order.</p>
       ) : (
@@ -486,7 +488,14 @@ function DocumentsTab({ order }: { order: ApiOrder }) {
             <li key={d.id} className="flex items-center gap-2 text-[12.5px]">
               <FileText className="size-3.5 text-subtle" />
               <span className="min-w-0 flex-1 truncate">
-                <span className="text-subtle">{DOC_LABEL[d.kind]}:</span> {d.fileName}
+                <span className="text-subtle">{DOC_LABEL[d.kind]}:</span>{" "}
+                {isUploadedKind(d.kind) ? (
+                  <a href={documentUrl(order.id, d.id)} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                    {d.fileName}
+                  </a>
+                ) : (
+                  d.fileName
+                )}
               </span>
               <span className="text-[11px] text-subtle">{d.uploadedBy}</span>
             </li>
