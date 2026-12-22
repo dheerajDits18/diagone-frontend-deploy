@@ -27,7 +27,29 @@ export const orderApi = {
   /** Places the hold and sets the order to `new`. */
   submit: (id: string) => api.post<ApiOrder>(`orders/${id}/submit`),
   cancel: (id: string, reason: string) => api.post<ApiOrder>(`orders/${id}/cancel`, { reason }),
+  /** Operations: insurer, payment type, amount and which tests are verified or denied. The API sets the status. */
+  setInsurance: (id: string, details: InsuranceInput) => api.put<ApiOrder>(`orders/${id}/insurance`, details),
+  /** Operations: the patient agrees to pay for the open tests. */
+  switchToSelfPay: (id: string) => api.post<ApiOrder>(`orders/${id}/self-pay`),
+  /** Operations: the patient has been called. */
+  setCallConfirmed: (id: string, value: boolean) => api.put<ApiOrder>(`orders/${id}/call-confirmed`, { value }),
+  /** Operations: technicians who are free then, at that location, and able to do every test. */
+  eligibleTechnicians: (id: string) => api.get<{ date: ISODate; windowId: string; technicians: { id: string; name: string }[] }>(`orders/${id}/eligible-technicians`),
+  /** Operations: assign the technician and confirm. */
+  confirm: (id: string, technicianId: string) => api.post<ApiOrder>(`orders/${id}/confirm`, { technicianId }),
+  /** Operations: move the held time. The API releases the old time and resets the hold. */
+  move: (id: string, pick: { date: ISODate; windowId: string }) => api.post<ApiOrder>(`orders/${id}/move`, pick),
 };
+
+export interface InsuranceInput {
+  provider: string;
+  paymentType: "insurance" | "self_pay";
+  testCode: string;
+  /** Total owed, in cents. */
+  amountOwed: number;
+  verifiedTestIds: string[];
+  deniedTestIds: string[];
+}
 
 /** Every order the signed-in user may see, newest first. The API applies the scope. */
 export function useOrders() {

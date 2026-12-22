@@ -472,6 +472,10 @@ const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
   { method: "POST", pattern: /^orders$/ },
   { method: "PATCH", pattern: /^orders\/[\w-]+$/ },
   { method: "POST", pattern: /^orders\/[\w-]+\/(submit|cancel)$/ },
+  // Confirm and assign (operations): insurance, the patient call, technician, confirm and move.
+  { method: "PUT", pattern: /^orders\/[\w-]+\/(insurance|call-confirmed)$/ },
+  { method: "POST", pattern: /^orders\/[\w-]+\/(self-pay|confirm|move)$/ },
+  { method: "GET", pattern: /^orders\/[\w-]+\/eligible-technicians$/ },
 ];
 
 /**
