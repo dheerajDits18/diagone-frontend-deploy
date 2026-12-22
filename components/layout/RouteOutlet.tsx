@@ -18,7 +18,7 @@ import { NewOrderWizard } from "@/features/orders/NewOrderWizard";
 import { FaxOrderWizard } from "@/features/fax/FaxOrderWizard";
 import { LiveOrder } from "@/features/orders/LiveOrder";
 import { Faxes } from "@/features/fax/Faxes";
-import { TestResult } from "@/features/testing/TestResult";
+import { LiveTestResult } from "@/features/testing/LiveTestResult";
 import { DoctorTestResult } from "@/features/diagnosis/DoctorTestResult";
 import { InvoicePage } from "@/features/invoice/InvoicePage";
 import { PracticesList } from "@/features/practices/PracticesList";
@@ -35,7 +35,7 @@ export function RouteOutlet() {
   const data = useData();
   const { match } = useRouter();
   // Order screens load from the API and show their own loading state; the others still fake a short load.
-  const isLive = !!match.def && ["orders", "order-", "new-order", "new-order-"].includes(match.def.id);
+  const isLive = !!match.def && ["orders", "order-", "new-order", "new-order-", "test-"].includes(match.def.id);
   const simulated = useSimulatedLoad(match.def?.prefix ? match.def.id + (match.param ?? "") + roleKey : match.path + roleKey);
   const loading = simulated && !isLive;
   const deniedLogged = React.useRef<string | null>(null);
@@ -86,7 +86,7 @@ export function RouteOutlet() {
       return item ? <FaxOrderWizard key={param} intake={item} /> : <NotFound />;
     }
     case "test-":
-      return orderGuard(order && <TestResult key={order.id} order={order} />);
+      return <LiveTestResult key={param} id={param} />;
     case "diagnosis-":
       return orderGuard(order && <DoctorTestResult key={order.id} order={order} />);
     case "invoice":
