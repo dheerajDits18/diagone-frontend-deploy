@@ -32,6 +32,8 @@ interface AuthState {
   roleKey: RoleKey;
   def: RoleDefinition;
   isSuperAdmin: boolean;
+  /** The signed-in user's company, from the session profile. Null for a Super Admin, who belongs to none. */
+  company: SessionCompany | null;
   authReady: boolean;
   apiAuthenticated: boolean;
   isImpersonating: boolean;
@@ -55,6 +57,17 @@ interface AuthState {
 }
 
 export type LockReason = "timeout" | "signout" | "unavailable" | "norole";
+export interface SessionCompany {
+  id: string;
+  name: string;
+}
+
+function companyFromProfile(profile: AuthProfile): SessionCompany | null {
+  const company = record(profile.company);
+  const id = text(company.id);
+  const name = text(company.name);
+  return id && name ? { id, name } : null;
+}
 export interface PendingLink {
   token: string;
   invite: boolean;
@@ -164,6 +177,7 @@ const SIGNED_OUT_ROLE: RoleDefinition = {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const data = useData();
   const [apiRole, setApiRole] = React.useState<RoleDefinition | null>(null);
+  const [company, setCompany] = React.useState<SessionCompany | null>(null);
   const [apiAuthenticated, setApiAuthenticated] = React.useState(false);
   const [isImpersonating, setIsImpersonating] = React.useState(false);
   const [authReady, setAuthReady] = React.useState(false);
@@ -184,6 +198,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const applyApiProfile = React.useCallback((profile: AuthProfile, impersonating = false): string => {
     const nextRole = roleFromProfile(profile);
     setApiRole(nextRole);
+    setCompany(companyFromProfile(profile));
     setApiAuthenticated(true);
     setIsImpersonating(impersonating);
     setLocked(false);
@@ -334,6 +349,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     roleKey: def.key,
     def,
     isSuperAdmin: def.isSuperAdmin,
+    company: apiAuthenticated ? company : null,
     authReady,
     apiAuthenticated,
     isImpersonating,

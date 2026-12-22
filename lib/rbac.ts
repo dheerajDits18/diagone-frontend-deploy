@@ -6,10 +6,14 @@ import type { BuiltInRoleKey, KnownPermission, Permission, PermissionDefinition,
  * Super Admin can add roles and permission keys without a code change.
  */
 
-/** The screen set a role sees. Custom roles reuse one of the four portal experiences. */
-export type ViewKey = "clinic" | "doctor" | "technician" | "operations";
+/**
+ * The screen set a role sees. Custom roles reuse one of the four portal experiences.
+ * `platform` is the Super Admin's own view: companies and role templates, never patients or orders (D2).
+ */
+export type ViewKey = "clinic" | "doctor" | "technician" | "operations" | "platform";
 
 export const VIEW_LABEL: Record<ViewKey, string> = {
+  platform: "Diagone platform",
   operations: "Diagone back office",
   clinic: "Practice staff portal",
   doctor: "Referring doctor portal",
@@ -119,6 +123,16 @@ export const BUILT_IN_ROLES: Record<BuiltInRoleKey, RoleDefinition> = {
     home: "dashboard",
     scope: "all",
   }),
+  company_owner: R({
+    key: "company_owner",
+    label: "Company Owner",
+    shortLabel: "Owner",
+    description: "Runs the company: its users, roles, practices and every order.",
+    persona: { name: "Casey Morgan", title: "Company owner", org: "", scopeId: "" },
+    permissions: [],
+    home: "dashboard",
+    scope: "all",
+  }),
 };
 
 /** @deprecated kept for older imports: the seeded built-in roles. Read live roles from the data store. */
@@ -141,15 +155,15 @@ export function canAny(def: RoleDefinition, permissions: Permission[]): boolean 
 
 /**
  * Which portal experience a role gets. Built-in roles map to themselves; Super
- * Admin uses the back office; custom roles follow their data scope and permissions.
+ * Admin gets the platform view; custom roles (and the company owner) follow their data scope and permissions.
  */
 export function viewOf(def: RoleDefinition): ViewKey {
-  if (def.isSuperAdmin) return "operations";
+  if (def.isSuperAdmin) return "platform";
   if (def.key === "clinic" || def.key === "doctor" || def.key === "technician" || def.key === "operations") return def.key;
   return viewForScope(def.scope, def.permissions);
 }
 
-export function viewForScope(scope: RoleScope, permissions: Permission[]): ViewKey {
+export function viewForScope(scope: RoleScope, permissions: Permission[]): Exclude<ViewKey, "platform"> {
   if (scope === "assigned") return "technician";
   if (scope === "practice") return permissions.includes("report:diagnose") ? "doctor" : "clinic";
   return "operations";

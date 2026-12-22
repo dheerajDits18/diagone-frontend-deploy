@@ -30,10 +30,12 @@ export interface RouteDef {
 }
 
 const ALL: ViewKey[] = ["clinic", "doctor", "technician", "operations"];
+/** The Super Admin's platform view. It has no order, schedule or practice screens (D2). */
+const PLATFORM: ViewKey[] = ["platform"];
 const ORDER_VIEW: Permission[] = ["order:view_own_practice", "order:view_all", "order:view_assigned"];
 
 export const ROUTES: RouteDef[] = [
-  { id: "dashboard", title: "Dashboard", roles: ALL, nav: { label: "Dashboard", icon: "LayoutDashboard", group: "main" } },
+  { id: "dashboard", title: "Dashboard", roles: [...ALL, ...PLATFORM], nav: { label: "Dashboard", icon: "LayoutDashboard", group: "main" } },
   { id: "dashboard-revenue", title: "Revenue", roles: ["operations"], permission: "billing:manage", navParent: "dashboard" },
   { id: "revenue-", prefix: true, title: "Revenue", roles: ["operations"], permission: "billing:manage", navParent: "dashboard" },
   { id: "schedule", title: "Schedule", roles: ["clinic", "technician", "operations"], permission: "schedule:view", nav: { label: "Schedule", icon: "CalendarDays", group: "main" } },
