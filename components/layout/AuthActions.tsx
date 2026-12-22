@@ -9,6 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordField } from "@/components/auth/PasswordField";
+import { PasswordRules } from "@/components/auth/PasswordRules";
+import { PASSWORD_MESSAGE, PASSWORD_RULE } from "@/types/auth";
 
 export function AuthActions() {
   const { apiAuthenticated, isSuperAdmin, isImpersonating, changePassword, impersonate, stopImpersonating } = useAuth();
@@ -26,6 +29,7 @@ export function AuthActions() {
   const submitPasswordChange = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
+    if (!PASSWORD_RULE.test(newPassword)) return setError(PASSWORD_MESSAGE);
     if (newPassword !== confirmPassword) return setError("The new passwords do not match.");
     setBusy(true);
     try {
@@ -34,7 +38,7 @@ export function AuthActions() {
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-      toast.success("Password updated", { description: "Other devices were signed out." });
+      toast.success("Password changed", { description: "You stay signed in on this device; other devices were signed out." });
     } catch (reason) {
       setError(describeAuthError(reason, "Unable to update password."));
     } finally {
@@ -111,17 +115,18 @@ export function AuthActions() {
           <form id="change-password-form" onSubmit={submitPasswordChange} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="current-password">Current password</Label>
-              <Input id="current-password" type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required />
+              <PasswordField id="current-password" name="current-password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="new-password">New password</Label>
-              <Input id="new-password" type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required />
+              <PasswordField id="new-password" name="new-password" autoComplete="new-password" aria-describedby="change-password-rules" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="confirm-password">Confirm new password</Label>
-              <Input id="confirm-password" type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required />
+              <PasswordField id="confirm-password" name="confirm-password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required />
             </div>
-            {error && <p className="text-xs text-rose-600" role="alert">{error}</p>}
+            <PasswordRules id="change-password-rules" password={newPassword} />
+            {error && <p className="text-sm text-rose-700" role="alert">{error}</p>}
           </form>
         </DialogContent>
       </Dialog>

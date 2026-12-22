@@ -9,7 +9,8 @@ const COOKIE = {
   originalRefresh: "diagone_original_refresh",
 } as const;
 
-type TokenPair = { accessToken: string; refreshToken: string };
+/** Expiry times are ISO strings from the API; they set the cookies' lifetimes when present. */
+type TokenPair = { accessToken: string; refreshToken: string; accessTokenExpiresAt?: string; refreshTokenExpiresAt?: string };
 type RecordValue = Record<string, unknown>;
 type UpstreamResult = { response: Response; body: unknown };
 
@@ -30,11 +31,25 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
-/** Pass an upstream failure on, keeping Retry-After so a rate-limited user can be told when to try again. */
+/**
+ * The longest wait the API asked for. Each of its rate limits sends its own header: `Retry-After`
+ * for the main one and `Retry-After-<name>` for the others, such as `Retry-After-ip` (W6).
+ */
+function retryAfterSeconds(headers: Headers): number | undefined {
+  let longest: number | undefined;
+  headers.forEach((value, key) => {
+    if (key !== "retry-after" && !key.startsWith("retry-after-")) return;
+    const seconds = Number(value);
+    if (Number.isFinite(seconds) && seconds > 0) longest = Math.max(longest ?? 0, Math.ceil(seconds));
+  });
+  return longest;
+}
+
+/** Pass an upstream failure on, with one Retry-After so a rate-limited user can be told when to try again. */
 function upstreamError(result: UpstreamResult) {
   const response = jsonResponse(result.body, result.response.status);
-  const retryAfter = result.response.headers.get("retry-after");
-  if (retryAfter) response.headers.set("Retry-After", retryAfter);
+  const wait = retryAfterSeconds(result.response.headers);
+  if (wait) response.headers.set("Retry-After", String(wait));
   return response;
 }
 
@@ -42,7 +57,14 @@ function errorResponse(message: string, status: number) {
   return jsonResponse({ success: false, data: null, message }, status);
 }
 
+/**
+ * True for a request from this app's own pages. Browsers send Sec-Fetch-Site on every request:
+ * anything but same-origin is refused. A request without Origin is allowed only when that header
+ * is same-origin or absent (old browsers, server-side callers).
+ */
 function isSameOrigin(request: Request): boolean {
+  const site = request.headers.get("sec-fetch-site");
+  if (site !== null && site !== "same-origin") return false;
   const origin = request.headers.get("origin");
   if (!origin) return true;
   try {
@@ -115,7 +137,9 @@ function tokenPairFrom(body: unknown): TokenPair | null {
     const accessToken = candidate.accessToken ?? candidate.access_token;
     const refreshToken = candidate.refreshToken ?? candidate.refresh_token;
     if (typeof accessToken === "string" && typeof refreshToken === "string") {
-      return { accessToken, refreshToken };
+      const accessTokenExpiresAt = typeof candidate.accessTokenExpiresAt === "string" ? candidate.accessTokenExpiresAt : undefined;
+      const refreshTokenExpiresAt = typeof candidate.refreshTokenExpiresAt === "string" ? candidate.refreshTokenExpiresAt : undefined;
+      return { accessToken, refreshToken, accessTokenExpiresAt, refreshTokenExpiresAt };
     }
   }
   return null;
@@ -138,17 +162,25 @@ function cookieOptions(path = "/") {
   };
 }
 
-function setCookie(response: NextResponse, name: string, value: string, path = "/") {
-  response.cookies.set(name, value, cookieOptions(path));
+/** Seconds until an ISO time, for a cookie's maxAge. Undefined (a session cookie) when unknown or past. */
+function secondsUntil(iso: string | undefined): number | undefined {
+  if (!iso) return undefined;
+  const seconds = Math.floor((Date.parse(iso) - Date.now()) / 1000);
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : undefined;
+}
+
+function setCookie(response: NextResponse, name: string, value: string, path = "/", maxAge?: number) {
+  response.cookies.set(name, value, { ...cookieOptions(path), ...(maxAge ? { maxAge } : {}) });
 }
 
 function clearCookie(response: NextResponse, name: string, path = "/") {
   response.cookies.set(name, "", { ...cookieOptions(path), maxAge: 0 });
 }
 
+/** Each cookie lives as long as its token, so an expired token is not sent at all (F-5). */
 function setTokens(response: NextResponse, tokens: TokenPair) {
-  setCookie(response, COOKIE.access, tokens.accessToken);
-  setCookie(response, COOKIE.refresh, tokens.refreshToken);
+  setCookie(response, COOKIE.access, tokens.accessToken, "/", secondsUntil(tokens.accessTokenExpiresAt));
+  setCookie(response, COOKIE.refresh, tokens.refreshToken, "/", secondsUntil(tokens.refreshTokenExpiresAt));
 }
 
 function clearAuthCookies(response: NextResponse) {
@@ -247,10 +279,10 @@ async function login(request: Request) {
   const tokens = tokenPairFrom(result.body);
   if (!tokens) return errorResponse("The hosted API did not return an access and refresh token.", 502);
 
-  const profile = await callApi("/auth/me", "GET", undefined, tokens.accessToken);
-  if (!profile.response.ok) return jsonResponse(profile.body, profile.response.status);
-
-  const response = jsonResponse(addSessionState(profile.body, false));
+  // The sign-in reply carries the profile, so no second call is needed (F-8). Tokens never reach the browser.
+  const profile = asRecord(asRecord(result.body).data).profile;
+  if (typeof profile !== "object" || profile === null) return errorResponse("The hosted API did not return a profile.", 502);
+  const response = jsonResponse({ success: true, data: { ...(profile as RecordValue), isImpersonating: false } });
   setTokens(response, tokens);
   return response;
 }
@@ -331,17 +363,36 @@ async function explicitRefresh() {
   return response;
 }
 
-async function logout() {
+/**
+ * Ends this session in the API, then clears the cookies.
+ * - Only a refresh cookie left (the access cookie expired): refresh first, so the API can still end
+ *   the session (W5).
+ * - A parallel request rotated the refresh token a moment ago: answer REFRESH_RACE and keep the
+ *   cookies. The browser retries with the newer cookie, which the API can end (W4). With
+ *   `force`, the browser's last try, the cookies are cleared anyway.
+ * - The API is unreachable: the cookies are cleared, so this browser is signed out regardless.
+ */
+async function logout(request: Request) {
+  const force = asRecord(await request.json().catch(() => null)).force === true;
   const store = await cookies();
-  const accessToken = store.get(COOKIE.access)?.value;
-  const refreshToken = store.get(COOKIE.refresh)?.value;
-  if (accessToken) {
-    try {
-      // Naming the refresh token ends this session only; other devices stay signed in.
-      await protectedCall("/auth/logout", "POST", refreshToken ? { refreshToken } : undefined, accessToken, refreshToken);
-    } catch {
-      // Local logout must still complete if the hosted API is unavailable.
+  let accessToken = store.get(COOKIE.access)?.value;
+  let refreshToken = store.get(COOKIE.refresh)?.value;
+  try {
+    if (!accessToken && refreshToken) {
+      const refreshed = await refreshTokens(refreshToken);
+      if (refreshed === REFRESH_RACE && !force) return raceResponse();
+      if (refreshed && refreshed !== REFRESH_RACE && !isUnavailable(refreshed)) {
+        accessToken = refreshed.accessToken;
+        refreshToken = refreshed.refreshToken;
+      }
     }
+    if (accessToken) {
+      // Naming the refresh token ends this session only; other devices stay signed in.
+      const { race } = await protectedCall("/auth/logout", "POST", refreshToken ? { refreshToken } : undefined, accessToken, refreshToken);
+      if (race && !force) return raceResponse();
+    }
+  } catch {
+    // Local logout must still complete if the hosted API is unavailable.
   }
 
   const response = jsonResponse({ success: true, data: null });
@@ -437,7 +488,7 @@ export async function handleAuthRequest(request: Request, segments: string[]) {
   if (request.method !== "GET" && !isSameOrigin(request)) return errorResponse("Cross-origin request rejected.", 403);
 
   try {
-    if (request.method === "POST" && segments.length === 1 && segments[0] === "logout") return logout();
+    if (request.method === "POST" && segments.length === 1 && segments[0] === "logout") return logout(request);
     if (request.method === "POST" && segments.length === 1 && segments[0] === "stop-impersonating") return stopImpersonating();
     if (!apiBaseUrl()) return errorResponse("API_BASE_URL is not configured on the Next.js server.", 503);
     if (request.method === "GET" && segments.length === 1 && segments[0] === "me") return currentUser();

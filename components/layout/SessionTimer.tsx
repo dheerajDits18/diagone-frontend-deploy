@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowLeft, Clock } from "lucide-react";
+import { ArrowLeft, Clock, Loader2 } from "lucide-react";
 import { useAuth, SESSION_WARNING_MS } from "@/context/AuthContext";
 import { useRouter } from "@/context/Router";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -9,10 +9,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tooltip } from "@/components/ui/tooltip";
+import { AUTH_INPUT_CLASS, PasswordField } from "@/components/auth/PasswordField";
+import { PasswordRules } from "@/components/auth/PasswordRules";
 import { cn } from "@/lib/utils";
 import { AuthApiError, describeAuthError } from "@/lib/auth-api";
-import { PASSWORD_MESSAGE, PASSWORD_CHECKS, PASSWORD_RULE } from "@/types/auth";
+import { PASSWORD_MESSAGE, PASSWORD_RULE } from "@/types/auth";
 import { LogoMark } from "./Logo";
+
+/** Final stretch of the warning when screen readers hear the countdown once more. */
+const FINAL_NOTICE_MS = 30_000;
 
 function fmt(ms: number) {
   const seconds = Math.max(0, Math.ceil(ms / 1000));
@@ -22,29 +27,44 @@ function fmt(ms: number) {
 export function SessionTimer() {
   const { expiresAt, locked, extendSession } = useAuth();
   const [now, setNow] = React.useState(() => Date.now());
+  const stayRef = React.useRef<HTMLButtonElement>(null);
   React.useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, []);
   const remaining = expiresAt - now;
   const warning = !locked && remaining <= SESSION_WARNING_MS;
+  // The visible countdown changes every second, so it is not a live region. This text changes
+  // only twice (warning opens, 30 seconds left), and only those changes are announced.
+  const announcement = !warning
+    ? ""
+    : remaining <= FINAL_NOTICE_MS
+      ? "Your session ends in 30 seconds."
+      : "Your session ends in 2 minutes without activity. Choose Stay signed in to continue.";
 
   return (
     <>
-      <Tooltip content="Automatic sign-out after 15 minutes without activity. Any activity resets the timer.">
+      <Tooltip content="Automatic sign-out after 15 minutes without activity in any tab. Any activity resets the timer.">
         <span
           className={cn(
             "num inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[12px] font-medium",
             warning ? "border-rose-200 bg-rose-50 text-rose-700" : remaining < 5 * 60_000 ? "border-amber-200 bg-amber-50 text-amber-800" : "border-hairline bg-surface text-muted",
           )}
-          aria-live="polite"
         >
           <Clock className="size-3.5" aria-hidden />
           <span className="hidden sm:inline">Session</span> {fmt(remaining)}
         </span>
       </Tooltip>
+      <span className="sr-only" role="status" aria-live="polite">{announcement}</span>
       <Dialog open={warning} onOpenChange={() => extendSession()}>
-        <DialogContent title="Your session is about to end" footer={<Button onClick={extendSession}>Stay signed in</Button>}>
+        <DialogContent
+          title="Your session is about to end"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            stayRef.current?.focus();
+          }}
+          footer={<Button ref={stayRef} onClick={extendSession}>Stay signed in</Button>}
+        >
           <p className="text-[13px] text-muted">
             For patient privacy you will be signed out in <span className="num font-semibold text-ink">{fmt(remaining)}</span>. Unsaved changes stay in your draft.
           </p>
@@ -53,6 +73,11 @@ export function SessionTimer() {
     </>
   );
 }
+
+/** Text links on the auth screens: 14 px, at least 44 px tall to tap, with a visible focus ring. */
+const AUTH_LINK_CLASS =
+  "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
+const AUTH_BUTTON_CLASS = "mt-6 h-11 w-full text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
 
 export function SignInScreen() {
   const { locked, signIn, forgotPassword, resetPassword, lockReason, pendingLink, clearPendingLink } = useAuth();
@@ -71,6 +96,13 @@ export function SignInScreen() {
   const [submitting, setSubmitting] = React.useState(false);
 
   if (!locked) return null;
+
+  const backToSignIn = () => {
+    setStep("password");
+    setLinkInvalid(false);
+    setError(null);
+    setNotice(null);
+  };
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -104,7 +136,8 @@ export function SignInScreen() {
       } catch (reason) {
         if (step === "reset" && reason instanceof AuthApiError && reason.code === "LINK_INVALID") {
           setLinkInvalid(true);
-          setError(describeAuthError(reason));
+          setResetToken("");
+          clearPendingLink();
         } else {
           setError(describeAuthError(reason));
         }
@@ -114,47 +147,68 @@ export function SignInScreen() {
     })();
   };
 
+  const heading = linkInvalid
+    ? "This link has expired or was already used"
+    : step === "password" ? "Sign in to Diagone" : step === "forgot" ? "Reset your password" : link.invite ? "Set your password" : "Choose a new password";
+  const subtitle = linkInvalid
+    // An invitation cannot be renewed from here: forgot-password sends nothing yet (W7).
+    ? link.invite ? "Ask your administrator for a new invitation." : "Request a new link, or ask your administrator for one."
+    : step === "password"
+      ? lockReason === "timeout"
+        ? "You were signed out after 15 minutes without activity."
+        : lockReason === "unavailable"
+          ? "Diagone can't be reached right now. Try again in a minute."
+          : lockReason === "norole"
+            ? "Your account has no role set up yet. Ask your administrator."
+            : "Sign in to your Diagone account."
+      : step === "forgot" ? "Reset emails are not set up yet. Ask your administrator for a new sign-in link." : link.invite ? "You have been invited to Diagone. Choose a password to finish setting up your account." : "Choose a new password for your account.";
+  const busyLabel = step === "password" ? "Signing in…" : step === "forgot" ? "Requesting…" : "Saving…";
+
   return (
-    <div className="fixed inset-0 z-[70] grid bg-surface md:grid-cols-2">
+    <div className="fixed inset-0 z-[70] grid overflow-y-auto bg-surface md:grid-cols-2">
       <div className="flex flex-col px-6 py-8 md:px-16">
         <div className="flex flex-col items-center">
           <LogoMark tone="brand" className="size-12" />
           <span className="mt-1 text-lg font-bold tracking-[0.2em] text-accent">DIAGONE</span>
         </div>
-        <form className="mx-auto mt-16 w-full max-w-sm" onSubmit={submit}>
+        <form className="mx-auto mt-12 w-full max-w-sm" onSubmit={submit} noValidate>
           {(step === "forgot" || step === "reset") && (
-            <button
-              type="button"
-              onClick={() => { setStep("password"); setError(null); setNotice(null); }}
-              className="mb-6 grid size-7 place-items-center rounded border border-hairline text-subtle hover:bg-slate-50"
-              aria-label="Back"
-            >
-              <ArrowLeft className="size-4" />
+            <button type="button" onClick={backToSignIn} className={cn(AUTH_LINK_CLASS, "mb-4")}>
+              <ArrowLeft className="size-4" aria-hidden />
+              Back to sign in
             </button>
           )}
-          <h1 className="text-center text-xl font-semibold text-ink">
-            {step === "password" ? "Sign in to Diagone" : step === "forgot" ? "Reset your password" : link.invite ? "Set your password" : "Choose a new password"}
-          </h1>
-          <p className="mt-1 text-center text-[13px] text-muted">
-            {step === "password"
-              ? lockReason === "timeout"
-                ? "You were signed out after 15 minutes without activity."
-                : lockReason === "unavailable"
-                  ? "Diagone can't be reached right now. Try again in a minute."
-                  : "Sign in to your Diagone account."
-              : step === "forgot" ? "Reset emails are not set up yet. Ask your administrator for a new sign-in link." : link.invite ? "You have been invited to Diagone. Choose a password to finish setting up your account." : "Choose a new password for your account."}
-          </p>
+          <h1 className="text-center text-xl font-semibold text-ink">{heading}</h1>
+          <p className="mt-1 text-center text-sm text-muted">{subtitle}</p>
 
           {(step === "password" || step === "forgot") && (
             <div className="mt-8 space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="si-email">Email</Label>
-                <Input id="si-email" type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
+                <Input
+                  id="si-email"
+                  name="email"
+                  type="email"
+                  autoComplete="username"
+                  className={AUTH_INPUT_CLASS}
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  required
+                />
               </div>
               {step === "password" && (
                 <div className="space-y-1.5">
-                  <Label htmlFor="si-pass">Your password</Label>
-                  <Input id="si-pass" type="password" autoComplete="current-password" autoFocus placeholder="Enter password" value={password} onChange={(event) => setPassword(event.target.value)} invalid={!!error} required />
+                  <Label htmlFor="si-pass">Password</Label>
+                  <PasswordField
+                    id="si-pass"
+                    name="password"
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    invalid={!!error}
+                    aria-describedby={error ? "si-error" : undefined}
+                    required
+                  />
                 </div>
               )}
             </div>
@@ -164,41 +218,56 @@ export function SignInScreen() {
             <div className="mt-8 space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="si-new-password">New password</Label>
-                <Input id="si-new-password" type="password" autoComplete="new-password" autoFocus value={newPassword} onChange={(event) => setNewPassword(event.target.value)} invalid={!!error} required />
+                <PasswordField
+                  id="si-new-password"
+                  name="new-password"
+                  autoComplete="new-password"
+                  autoFocus
+                  value={newPassword}
+                  onChange={(event) => setNewPassword(event.target.value)}
+                  invalid={!!error}
+                  aria-describedby="si-password-rules"
+                  required
+                />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="si-confirm-password">Confirm new password</Label>
-                <Input id="si-confirm-password" type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} invalid={!!error} required />
+                <PasswordField
+                  id="si-confirm-password"
+                  name="confirm-password"
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  invalid={!!error}
+                  required
+                />
               </div>
-              <ul className="space-y-1 text-[12px]" aria-label="Password requirements">
-                {PASSWORD_CHECKS.map((part) => {
-                  const met = part.test(newPassword);
-                  return (
-                    <li key={part.id} className={met ? "text-emerald-700" : "text-muted"}>
-                      <span aria-hidden>{met ? "✓" : "•"}</span> {part.label}
-                      <span className="sr-only">{met ? " (met)" : " (not met)"}</span>
-                    </li>
-                  );
-                })}
-              </ul>
+              <PasswordRules id="si-password-rules" password={newPassword} />
             </div>
           )}
 
-          {error && <p className="mt-2 text-xs text-rose-600" role="alert">{error}</p>}
-          {notice && <p className="mt-2 text-xs text-emerald-700" role="status">{notice}</p>}
-          {step === "reset" && linkInvalid ? (
-            <Button type="button" className="mt-6 h-9 w-full" onClick={() => { setLinkInvalid(false); setResetToken(""); clearPendingLink(); setStep("forgot"); setError(null); }}>
-              Request a new link
-            </Button>
+          {error && <p id="si-error" className="mt-3 text-sm text-rose-700" role="alert">{error}</p>}
+          {notice && <p className="mt-3 text-sm text-emerald-700" role="status">{notice}</p>}
+          {linkInvalid ? (
+            link.invite ? (
+              <Button type="button" className={AUTH_BUTTON_CLASS} onClick={backToSignIn}>Back to sign in</Button>
+            ) : (
+              <Button type="button" className={AUTH_BUTTON_CLASS} onClick={() => { setLinkInvalid(false); setStep("forgot"); setError(null); }}>
+                Request a new link
+              </Button>
+            )
           ) : (
-          <Button type="submit" className="mt-6 h-9 w-full" disabled={submitting}>
-            {submitting ? "Submitting…" : step === "password" ? "Sign in" : step === "forgot" ? "Request reset link" : link.invite ? "Set password" : "Update password"}
-          </Button>
+            <Button type="submit" className={AUTH_BUTTON_CLASS} disabled={submitting} aria-busy={submitting || undefined}>
+              {submitting && <Loader2 className="motion-safe:animate-spin" aria-hidden />}
+              {submitting ? busyLabel : step === "password" ? "Sign in" : step === "forgot" ? "Request reset link" : link.invite ? "Set password" : "Update password"}
+            </Button>
           )}
           {step === "password" && (
-            <button type="button" onClick={() => { setStep("forgot"); setError(null); setNotice(null); }} className="mt-4 w-full text-center text-[12px] font-medium text-primary hover:underline">
-              Forgot password?
-            </button>
+            <div className="mt-2 text-center">
+              <button type="button" onClick={() => { setStep("forgot"); setError(null); setNotice(null); }} className={AUTH_LINK_CLASS}>
+                Forgot password?
+              </button>
+            </div>
           )}
         </form>
       </div>
