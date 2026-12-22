@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Building2, Plus } from "lucide-react";
+import { navigateTo, RouteLink } from "@/context/Router";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { FilterSelect, SearchInput } from "@/components/shared/Form";
 import { ErrorState, LoadingState } from "@/components/shared/LoadState";
@@ -119,8 +120,12 @@ export function CompaniesPage({ filter }: { filter?: string }) {
                 </THead>
                 <TBody>
                   {list.data.items.map((c) => (
-                    <TR key={c.id}>
-                      <TD className="font-medium">{c.name}</TD>
+                    <TR key={c.id} className="cursor-pointer hover:bg-slate-50" onClick={() => navigateTo(`company-${c.id}`)}>
+                      <TD className="font-medium">
+                        <RouteLink to={`company-${c.id}`} className="hover:underline" onClick={(e) => e.stopPropagation()}>
+                          {c.name}
+                        </RouteLink>
+                      </TD>
                       <TD>{ownerName(c)}</TD>
                       <TD>{c.owner?.email ?? "—"}</TD>
                       <TD>{c.owner ? <InvitationPill state={c.owner.invitation} /> : "—"}</TD>

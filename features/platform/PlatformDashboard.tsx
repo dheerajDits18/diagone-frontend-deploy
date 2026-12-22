@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Building2, Plus } from "lucide-react";
-import { RouteLink } from "@/context/Router";
+import { navigateTo, RouteLink } from "@/context/Router";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState, LoadingState } from "@/components/shared/LoadState";
 import { PageBody, PageHeader } from "@/components/shared/PageHeader";
@@ -83,8 +83,12 @@ export function PlatformDashboard() {
                 </THead>
                 <TBody>
                   {o.recentCompanies.map((c) => (
-                    <TR key={c.id}>
-                      <TD className="font-medium">{c.name}</TD>
+                    <TR key={c.id} className="cursor-pointer hover:bg-slate-50" onClick={() => navigateTo(`company-${c.id}`)}>
+                      <TD className="font-medium">
+                        <RouteLink to={`company-${c.id}`} className="hover:underline" onClick={(e) => e.stopPropagation()}>
+                          {c.name}
+                        </RouteLink>
+                      </TD>
                       <TD>
                         <span className="flex items-center gap-2">
                           {ownerName(c)} {c.owner && <InvitationPill state={c.owner.invitation} />}

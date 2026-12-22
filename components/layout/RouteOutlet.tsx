@@ -12,6 +12,7 @@ import { AccessDenied, NotFound } from "./AccessDenied";
 import { Dashboard } from "@/features/dashboard/Dashboard";
 import { PlatformDashboard } from "@/features/platform/PlatformDashboard";
 import { CompaniesPage } from "@/features/companies/CompaniesPage";
+import { CompanyDetail } from "@/features/companies/CompanyDetail";
 import { RevenueView } from "@/features/dashboard/RevenueView";
 import { Schedule } from "@/features/schedule/Schedule";
 import { OrdersList } from "@/features/orders/OrdersList";
@@ -63,6 +64,8 @@ export function RouteOutlet() {
       return <CompaniesPage />;
     case "companies-":
       return <CompaniesPage key={param} filter={param} />;
+    case "company-":
+      return <CompanyDetail key={param} id={param} />;
     case "dashboard-revenue":
       return <RevenueView />;
     case "revenue-":
