@@ -36,6 +36,8 @@ export function scopeOrders(orders: Order[], role: ViewKey, def: RoleDefinition)
       return orders.filter((o) => o.appointment?.technicianId === def.persona.technicianId);
     case "operations":
       return orders.filter((o) => o.status !== "draft");
+    case "platform":
+      return []; // A Super Admin never sees a company's orders (D2).
   }
 }
 

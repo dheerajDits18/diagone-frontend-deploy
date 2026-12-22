@@ -10,6 +10,9 @@ import { useSimulatedLoad } from "@/components/shared/useSimulatedLoad";
 import { AccessDenied, NotFound } from "./AccessDenied";
 
 import { Dashboard } from "@/features/dashboard/Dashboard";
+import { PlatformDashboard } from "@/features/platform/PlatformDashboard";
+import { CompaniesPage } from "@/features/companies/CompaniesPage";
+import { CompanyDetail } from "@/features/companies/CompanyDetail";
 import { RevenueView } from "@/features/dashboard/RevenueView";
 import { Schedule } from "@/features/schedule/Schedule";
 import { OrdersList } from "@/features/orders/OrdersList";
@@ -30,11 +33,11 @@ import { RolesPage } from "@/features/roles/RolesPage";
 import { RoleEditor } from "@/features/roles/RoleEditor";
 
 export function RouteOutlet() {
-  const { roleKey, def: roleDef } = useAuth();
+  const { role, roleKey, def: roleDef } = useAuth();
   const data = useData();
   const { match } = useRouter();
   // Order screens load from the API and show their own loading state; the others still fake a short load.
-  const isLive = !!match.def && ["orders", "order-", "new-order", "new-order-", "test-", "diagnosis-"].includes(match.def.id);
+  const isLive = role === "platform" || (!!match.def && ["orders", "order-", "new-order", "new-order-", "test-", "diagnosis-"].includes(match.def.id));
   const simulated = useSimulatedLoad(match.def?.prefix ? match.def.id + (match.param ?? "") + roleKey : match.path + roleKey);
   const loading = simulated && !isLive;
   const deniedLogged = React.useRef<string | null>(null);
@@ -56,7 +59,13 @@ export function RouteOutlet() {
   const param = match.param ?? "";
   switch (def.id) {
     case "dashboard":
-      return <Dashboard />;
+      return role === "platform" ? <PlatformDashboard /> : <Dashboard />;
+    case "companies":
+      return <CompaniesPage />;
+    case "companies-":
+      return <CompaniesPage key={param} filter={param} />;
+    case "company-":
+      return <CompanyDetail key={param} id={param} />;
     case "dashboard-revenue":
       return <RevenueView />;
     case "revenue-":

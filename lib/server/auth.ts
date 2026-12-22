@@ -546,6 +546,21 @@ const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
   { method: "POST", pattern: /^orders\/[\w-]+\/tests\/[\w-]+\/(outcome|result-files)$/ },
   { method: "DELETE", pattern: /^orders\/[\w-]+\/tests\/[\w-]+\/result-files\/[\w-]+$/ },
   { method: "GET", pattern: /^orders\/[\w-]+\/tests\/[\w-]+\/result-files\/[\w-]+\/download$/ },
+  // Super admin (the API answers 404 to anyone else) and roles. Keys may hold a colon (permissions).
+  { method: "GET", pattern: /^admin\/overview$/ },
+  { method: "GET", pattern: /^admin\/companies(\/[\w-]+)?$/ },
+  { method: "POST", pattern: /^admin\/companies$/ },
+  { method: "PATCH", pattern: /^admin\/companies\/[\w-]+$/ },
+  { method: "POST", pattern: /^admin\/companies\/[\w-]+\/owner\/invitation$/ },
+  { method: "GET", pattern: /^(admin\/companies\/[\w-]+\/)?roles(\/[\w-]+)?$/ },
+  { method: "POST", pattern: /^(admin\/companies\/[\w-]+\/)?roles$/ },
+  { method: "PATCH", pattern: /^(admin\/companies\/[\w-]+\/)?roles\/[\w-]+$/ },
+  { method: "PUT", pattern: /^(admin\/companies\/[\w-]+\/)?roles\/[\w-]+\/permissions$/ },
+  { method: "DELETE", pattern: /^(admin\/companies\/[\w-]+\/)?roles\/[\w-]+$/ },
+  { method: "GET", pattern: /^permissions$/ },
+  { method: "POST", pattern: /^permissions$/ },
+  { method: "PATCH", pattern: /^permissions\/[\w-]+(:|%3A)[\w-]+$/i },
+  { method: "DELETE", pattern: /^permissions\/[\w-]+(:|%3A)[\w-]+$/i },
 ];
 
 /** A result upload is capped here so a large file gets a clear answer instead of a platform error. */

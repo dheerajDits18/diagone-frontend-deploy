@@ -58,12 +58,16 @@ export function Sidebar({
           <Logo collapsed={collapsed} />
         </RouteLink>
         <div className={cn("flex items-center gap-1", collapsed && "flex-col")}>
-          <IconBtn label="Tasks" count={openTasks} onClick={() => onOpenPanel("tasks")}>
-            <ListTodo className="size-[15px]" />
-          </IconBtn>
-          <IconBtn label="Notifications" count={unreadNotes} onClick={() => onOpenPanel("notifications")}>
-            <Bell className="size-[15px]" />
-          </IconBtn>
+          {role !== "platform" && (
+            <>
+              <IconBtn label="Tasks" count={openTasks} onClick={() => onOpenPanel("tasks")}>
+                <ListTodo className="size-[15px]" />
+              </IconBtn>
+              <IconBtn label="Notifications" count={unreadNotes} onClick={() => onOpenPanel("notifications")}>
+                <Bell className="size-[15px]" />
+              </IconBtn>
+            </>
+          )}
           <IconBtn label={collapsed ? "Expand menu" : "Collapse menu"} onClick={onToggle}>
             {collapsed ? <PanelLeftOpen className="size-[15px]" /> : <PanelLeftClose className="size-[15px]" />}
           </IconBtn>
