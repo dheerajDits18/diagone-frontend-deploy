@@ -556,6 +556,7 @@ const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
   { method: "POST", pattern: /^admin\/companies\/[\w-]+\/owner\/invitation$/ },
   { method: "GET", pattern: /^(admin\/companies\/[\w-]+\/)?roles(\/[\w-]+)?$/ },
   { method: "POST", pattern: /^(admin\/companies\/[\w-]+\/)?roles$/ },
+  { method: "POST", pattern: /^(admin\/companies\/[\w-]+\/)?roles\/[\w-]+\/clone$/ },
   { method: "PATCH", pattern: /^(admin\/companies\/[\w-]+\/)?roles\/[\w-]+$/ },
   { method: "PUT", pattern: /^(admin\/companies\/[\w-]+\/)?roles\/[\w-]+\/permissions$/ },
   { method: "DELETE", pattern: /^(admin\/companies\/[\w-]+\/)?roles\/[\w-]+$/ },

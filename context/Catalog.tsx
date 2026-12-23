@@ -48,9 +48,10 @@ interface Loaded {
 }
 
 export function CatalogProvider({ children }: { children: React.ReactNode }) {
-  const { apiAuthenticated, roleKey, isImpersonating } = useAuth();
+  const { apiAuthenticated, roleKey, isImpersonating, isSuperAdmin } = useAuth();
   // The key changes with the signed-in user, so one user's patients never show for the next.
-  const load = useLoad<Loaded>(apiAuthenticated ? `catalog:${roleKey}:${isImpersonating}` : null, async () => {
+  // A Super Admin sees no company's data (the API answers 403), so the platform view loads none of it.
+  const load = useLoad<Loaded>(apiAuthenticated && !isSuperAdmin ? `catalog:${roleKey}:${isImpersonating}` : null, async () => {
     // The reference call goes first: if the token has expired it is refreshed once here,
     // and the other calls then reuse the new token without racing each other.
     const reference = await api.get<Reference>("reference");

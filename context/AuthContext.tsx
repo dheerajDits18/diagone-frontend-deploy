@@ -3,7 +3,7 @@ import { replaceTo } from "@/context/Router";
 
 
 import * as React from "react";
-import type { Permission, RoleDefinition, RoleKey, RoleScope } from "@/types/rbac";
+import { ROLE_KINDS, type Permission, type RoleDefinition, type RoleKey, type RoleScope } from "@/types/rbac";
 import { can as canFn, viewOf, type ViewKey } from "@/lib/rbac";
 import { openSessionSync, type SessionMessage, type SessionSync } from "@/lib/session-sync";
 import { useData } from "@/context/DataStore";
@@ -156,7 +156,9 @@ function roleFromProfile(profile: AuthProfile): RoleDefinition {
     permissions: role.permissions.filter((permission): permission is string => typeof permission === "string") as Permission[],
     home,
     scope,
+    kind: ROLE_KINDS.find((value) => value === role.kind) ?? (role.isSuperAdmin === true ? "platform" : "operator"),
     isSuperAdmin: role.isSuperAdmin === true,
+    shared: role.shared === true,
     builtIn: role.builtIn === true,
   };
 }
@@ -171,7 +173,9 @@ const SIGNED_OUT_ROLE: RoleDefinition = {
   permissions: [],
   home: "dashboard",
   scope: "practice",
+  kind: "practice",
   isSuperAdmin: false,
+  shared: false,
   builtIn: false,
 };
 

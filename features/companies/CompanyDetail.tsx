@@ -230,7 +230,10 @@ function Roles({ companyId }: { companyId: string }) {
           {roles.data.map((r) => (
             <TR key={r.key}>
               <TD className="font-medium">
-                {r.label} {r.builtIn && <span className="ml-1 text-[11px] text-subtle">Built-in</span>}
+                {r.label}{" "}
+                <span className="ml-1 text-[11px] text-subtle" title={r.shared ? "Shared by every company. Only a Super Admin edits it; the company clones it to change it." : undefined}>
+                  {r.shared ? "Shared" : "Custom"}
+                </span>
               </TD>
               <TD className="font-mono text-[12px]">{r.key}</TD>
               <TD className="num text-right">{r.permissions.length}</TD>

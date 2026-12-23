@@ -54,6 +54,8 @@ export const adminApi = {
   createRole: (body: RoleFields & { key: string; label: string; scope: RoleScope; permissions: string[] }, companyId?: string) => api.post<RoleDefinition>(rolesPath(companyId), body),
   updateRole: (key: string, body: RoleFields, companyId?: string) => api.patch<RoleDefinition>(`${rolesPath(companyId)}/${encodeURIComponent(key)}`, body),
   setRolePermissions: (key: string, permissions: string[], companyId?: string) => api.put<RoleDefinition>(`${rolesPath(companyId)}/${encodeURIComponent(key)}/permissions`, { permissions }),
+  /** A copy of a role as a new custom role of that set: how a company changes a shared built-in role. */
+  cloneRole: (key: string, body: { key: string; label?: string }, companyId?: string) => api.post<RoleDefinition>(`${rolesPath(companyId)}/${encodeURIComponent(key)}/clone`, body),
   deleteRole: (key: string, companyId?: string) => api.delete(`${rolesPath(companyId)}/${encodeURIComponent(key)}`),
   permissions: () => api.get<PermissionDefinition[]>("permissions"),
 };

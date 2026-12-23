@@ -142,6 +142,10 @@ export function describeApiError(reason: unknown, fallback = "Something went wro
       return "You don't have permission to do that.";
     case "NOT_FOUND":
       return "That record was not found.";
+    case "ROLE_PROTECTED":
+      return "Built-in roles can't be deleted.";
+    case "IN_USE":
+      return reason.message || "This record is still in use, so it can't be removed.";
     case "RATE_LIMITED":
       return "Too many requests. Wait a moment and try again.";
     case "NETWORK":
