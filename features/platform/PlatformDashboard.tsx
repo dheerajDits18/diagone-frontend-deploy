@@ -32,6 +32,8 @@ export function PlatformDashboard() {
   const [invite, setInvite] = React.useState<InvitationResult | null>(null);
   const o = overview.data;
 
+  if (!o && overview.status !== "error") return <LoadingState />;
+
   return (
     <div>
       <PageHeader
@@ -45,9 +47,7 @@ export function PlatformDashboard() {
       <PageBody>
         {overview.status === "error" ? (
           <ErrorState message={describeCompanyError(overview.error)} onRetry={overview.reload} />
-        ) : !o ? (
-          <LoadingState />
-        ) : o.companies.total === 0 ? (
+        ) : !o ? null : o.companies.total === 0 ? (
           <EmptyState
             icon={Building2}
             title="No companies yet"

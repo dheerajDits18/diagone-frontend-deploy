@@ -81,6 +81,9 @@ export function OrdersList() {
     else navigate(`order-${o.id}`);
   };
 
+  // First load: shimmer the whole screen, header included, so nothing sits there un-loaded.
+  if (live.status === "loading") return <LoadingState />;
+
   return (
     <div>
       <PageHeader
@@ -94,7 +97,6 @@ export function OrdersList() {
         }
       />
       <PageBody>
-        {live.status === "loading" && <LoadingState />}
         {live.status === "error" && <ErrorState message={live.error ?? "The orders could not be loaded."} onRetry={live.reload} />}
         {live.status === "ready" && (
         <>
