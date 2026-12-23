@@ -14,6 +14,7 @@ Next.js 16.5 (App Router), React 19, strict TypeScript, Tailwind 4, Radix with s
 | Build, run built app | `npm run build`, `npm run start` |
 | Lint | `npm run lint` |
 | Type check | `npm run typecheck` |
+| Format changed files | `npx prettier --write <files>` (`npm run format` does the whole repo; ask first) |
 
 There is no test framework and no CI yet. Ask before choosing one.
 
