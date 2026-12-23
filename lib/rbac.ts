@@ -41,7 +41,6 @@ const P = (
   module,
   label,
   description,
-  builtIn: true,
   appliesTo: PERMISSION_APPLIES_TO[key] ?? "company",
 });
 

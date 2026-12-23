@@ -21,10 +21,7 @@ const u = (
   phone: `(512) 555-${(1000 + id.length * 97 + first.length * 13).toString().slice(-4)}`,
   officePhone: "(512) 555-0140",
   officeExt: String(100 + first.length * 7),
-  // Job role and groups are gone from the API (D3, D5); the types drop them with the contract sync.
-  role: "Operator",
   title,
-  groupIds: [],
   state: city === "Oklahoma City" ? "OK" : "TX",
   city,
   locationIds,

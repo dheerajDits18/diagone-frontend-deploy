@@ -22,7 +22,13 @@ import { StepDocuments } from "./wizard/StepDocuments";
 import { StepReview } from "./wizard/StepReview";
 import { useAvailability } from "./useAvailability";
 
-const STEPS = ["Find or add a patient", "Order information", "Appointment information", "Upload documents", "Review patient order"];
+const STEPS = [
+  "Find or add a patient",
+  "Order information",
+  "Appointment information",
+  "Upload documents",
+  "Review patient order",
+];
 const LAST_STEP = STEPS.length - 1;
 
 /**
@@ -32,21 +38,45 @@ const LAST_STEP = STEPS.length - 1;
 export function NewOrderWizard({ draftId }: { draftId?: string }) {
   const catalog = useCatalog();
   const draft = useOrder(draftId);
-  const notDraft = draft.status === "ready" && draft.order !== null && draft.order.status !== "draft";
+  const notDraft =
+    draft.status === "ready" &&
+    draft.order !== null &&
+    draft.order.status !== "draft";
 
   React.useEffect(() => {
     if (notDraft && draft.order) navigateTo(`order-${draft.order.id}`);
   }, [notDraft, draft.order]);
 
   let gate: React.ReactNode = null;
-  if (catalog.status === "error") gate = <ErrorState message={catalog.error ?? "The order data could not be loaded."} onRetry={catalog.reload} />;
+  if (catalog.status === "error")
+    gate = (
+      <ErrorState
+        message={catalog.error ?? "The order data could not be loaded."}
+        onRetry={catalog.reload}
+      />
+    );
   else if (catalog.status !== "ready") gate = <LoadingState />;
-  else if (draftId && draft.status === "error") gate = <ErrorState message={draft.error ?? "The draft could not be loaded."} onRetry={draft.reload} />;
-  else if (draftId && draft.status === "notfound") gate = <ErrorState message="This draft was not found, or you do not have access to it." />;
-  else if (draftId && (draft.status !== "ready" || notDraft)) gate = <LoadingState />;
+  else if (draftId && draft.status === "error")
+    gate = (
+      <ErrorState
+        message={draft.error ?? "The draft could not be loaded."}
+        onRetry={draft.reload}
+      />
+    );
+  else if (draftId && draft.status === "notfound")
+    gate = (
+      <ErrorState message="This draft was not found, or you do not have access to it." />
+    );
+  else if (draftId && (draft.status !== "ready" || notDraft))
+    gate = <LoadingState />;
   if (gate) return <div className="min-h-screen bg-canvas">{gate}</div>;
 
-  return <WizardForm key={draft.order?.id ?? "new"} initial={draft.order ?? undefined} />;
+  return (
+    <WizardForm
+      key={draft.order?.id ?? "new"}
+      initial={draft.order ?? undefined}
+    />
+  );
 }
 
 function WizardForm({ initial }: { initial?: ApiOrder }) {
@@ -55,58 +85,119 @@ function WizardForm({ initial }: { initial?: ApiOrder }) {
   const clinicSide = role === "clinic" || role === "doctor";
 
   const [step, setStep] = React.useState(0);
-  const [practiceId, setPracticeId] = React.useState(initial?.practiceId ?? (clinicSide ? (catalog.practices[0]?.id ?? def.persona.scopeId ?? "") : ""));
+  const [practiceId, setPracticeId] = React.useState(
+    initial?.practiceId ??
+      (clinicSide
+        ? (catalog.practices[0]?.id ?? def.persona.scopeId ?? "")
+        : ""),
+  );
   const [patientId, setPatientId] = React.useState(initial?.patientId ?? "");
-  const [providerId, setProviderId] = React.useState(initial?.referringProviderId ?? (role === "doctor" ? (def.persona.referringProviderId ?? "") : ""));
-  const [locPick, setLocPick] = React.useState(initial?.practiceLocationId ?? "");
+  const [providerId, setProviderId] = React.useState(
+    initial?.referringProviderId ??
+      (role === "doctor" ? (def.persona.referringProviderId ?? "") : ""),
+  );
+  const [locPick, setLocPick] = React.useState(
+    initial?.practiceLocationId ?? "",
+  );
   const [testIds, setTestIds] = React.useState<string[]>(() => {
     if (initial) return initial.tests.map((t) => t.testId);
     const practice = clinicSide ? catalog.practices[0] : undefined;
-    return practice?.customPanel.filter((c) => c.defaultSelected && c.inPanel).map((c) => c.testId) ?? [];
+    return (
+      practice?.customPanel
+        .filter((c) => c.defaultSelected && c.inPanel)
+        .map((c) => c.testId) ?? []
+    );
   });
-  const [codes, setCodes] = React.useState<Icd10Code[]>(initial?.diagnosisCodes ?? []);
-  const [diagonePick, setDiagonePick] = React.useState(initial?.diagoneLocationId ?? "");
-  const [datePick, setDatePick] = React.useState<ISODate | "">(initial?.appointment?.date ?? "");
-  const [windowId, setWindowId] = React.useState(initial?.appointment?.windowId ?? "");
+  const [codes, setCodes] = React.useState<Icd10Code[]>(
+    initial?.diagnosisCodes ?? [],
+  );
+  const [diagonePick, setDiagonePick] = React.useState(
+    initial?.diagoneLocationId ?? "",
+  );
+  const [datePick, setDatePick] = React.useState<ISODate | "">(
+    initial?.appointment?.date ?? "",
+  );
+  const [windowId, setWindowId] = React.useState(
+    initial?.appointment?.windowId ?? "",
+  );
   const [note, setNote] = React.useState(initial?.clinicalNote ?? "");
   const [tried, setTried] = React.useState(false);
   const [cancelOpen, setCancelOpen] = React.useState(false);
   const [busy, setBusy] = React.useState<null | "draft" | "submit">(null);
   const [serverError, setServerError] = React.useState<string | null>(null);
-  const [savedId, setSavedId] = React.useState<string | null>(initial?.id ?? null);
-  const [documents, setDocuments] = React.useState<OrderDocument[]>(initial?.documents ?? []);
+  const [savedId, setSavedId] = React.useState<string | null>(
+    initial?.id ?? null,
+  );
+  const [documents, setDocuments] = React.useState<OrderDocument[]>(
+    initial?.documents ?? [],
+  );
   const [docBusy, setDocBusy] = React.useState(false);
   const busyRef = React.useRef(false);
   // The saved draft's id and version. A ref, so a second click can never create a second order.
-  const savedRef = React.useRef<{ id: string; version: number } | null>(initial ? { id: initial.id, version: initial.version } : null);
+  const savedRef = React.useRef<{ id: string; version: number } | null>(
+    initial ? { id: initial.id, version: initial.version } : null,
+  );
 
   const practice = catalog.practice(practiceId);
   const patient = catalog.patient(patientId);
   const provider = catalog.provider(providerId);
-  const practiceLocationId = locPick && practice?.locations.some((l) => l.id === locPick) ? locPick : (practice?.locations[0]?.id ?? "");
+  const practiceLocationId =
+    locPick && practice?.locations.some((l) => l.id === locPick)
+      ? locPick
+      : (practice?.locations[0]?.id ?? "");
   const selfPay = !!patient && !patient.insurance;
 
   /* ------- locations and free times, both from the API ------- */
-  const [suggested, setSuggested] = React.useState<{ forLocation: string; items: LocationSuggestions["items"]; error: string | null }>({ forLocation: "", items: [], error: null });
+  const [suggested, setSuggested] = React.useState<{
+    forLocation: string;
+    items: LocationSuggestions["items"];
+    error: string | null;
+  }>({ forLocation: "", items: [], error: null });
   React.useEffect(() => {
     if (!practiceLocationId) return;
     let active = true;
     api
-      .get<LocationSuggestions>("scheduling/suggestions", { practiceLocationId, limit: 10 })
-      .then((r) => active && setSuggested({ forLocation: practiceLocationId, items: r.items, error: null }))
-      .catch((reason: unknown) => active && setSuggested({ forLocation: practiceLocationId, items: [], error: describeApiError(reason, "Locations could not be loaded.") }));
+      .get<LocationSuggestions>("scheduling/suggestions", {
+        practiceLocationId,
+        limit: 10,
+      })
+      .then(
+        (r) =>
+          active &&
+          setSuggested({
+            forLocation: practiceLocationId,
+            items: r.items,
+            error: null,
+          }),
+      )
+      .catch(
+        (reason: unknown) =>
+          active &&
+          setSuggested({
+            forLocation: practiceLocationId,
+            items: [],
+            error: describeApiError(reason, "Locations could not be loaded."),
+          }),
+      );
     return () => {
       active = false;
     };
   }, [practiceLocationId]);
-  const suggestions = suggested.forLocation === practiceLocationId ? suggested.items : [];
+  const suggestions =
+    suggested.forLocation === practiceLocationId ? suggested.items : [];
   const diagoneLocationId = diagonePick || suggestions[0]?.location.id || "";
 
   const availability = useAvailability(diagoneLocationId, testIds);
-  const openDates = availability.days.filter((d) => !d.tooSoon && d.windows.some((w) => w.available)).map((d) => d.date);
+  const openDates = availability.days
+    .filter((d) => !d.tooSoon && d.windows.some((w) => w.available))
+    .map((d) => d.date);
   // Until the user picks, the first free date is preselected.
-  const date: ISODate | "" = datePick || (step >= 2 && availability.status === "ready" ? (openDates[0] ?? "") : "");
-  const chosenWindow = availability.days.find((d) => d.date === date)?.windows.find((w) => w.windowId === windowId);
+  const date: ISODate | "" =
+    datePick ||
+    (step >= 2 && availability.status === "ready" ? (openDates[0] ?? "") : "");
+  const chosenWindow = availability.days
+    .find((d) => d.date === date)
+    ?.windows.find((w) => w.windowId === windowId);
 
   /* ------- validation, named per step ------- */
   const stepErrors = (s: number): string[] => {
@@ -123,7 +214,8 @@ function WizardForm({ initial }: { initial?: ApiOrder }) {
     if (s === 2) {
       if (!diagoneLocationId) e.push("Select a location.");
       if (!date || !windowId) e.push("Select a date and time.");
-      else if (availability.status === "ready" && !chosenWindow?.available) e.push("That time is no longer available. Pick another.");
+      else if (availability.status === "ready" && !chosenWindow?.available)
+        e.push("That time is no longer available. Pick another.");
     }
     return e;
   };
@@ -174,10 +266,22 @@ function WizardForm({ initial }: { initial?: ApiOrder }) {
     try {
       await work();
     } catch (reason) {
-      const message = describeApiError(reason, kind === "submit" ? "The order could not be submitted." : "The draft could not be saved.");
+      const message = describeApiError(
+        reason,
+        kind === "submit"
+          ? "The order could not be submitted."
+          : "The draft could not be saved.",
+      );
       setServerError(message);
-      toast.error(kind === "submit" ? "Order not submitted" : "Draft not saved", { description: message });
-      if (reason instanceof ApiError && (reason.code === "SLOT_UNAVAILABLE" || reason.code === "WINDOW_TOO_SOON")) {
+      toast.error(
+        kind === "submit" ? "Order not submitted" : "Draft not saved",
+        { description: message },
+      );
+      if (
+        reason instanceof ApiError &&
+        (reason.code === "SLOT_UNAVAILABLE" ||
+          reason.code === "WINDOW_TOO_SOON")
+      ) {
         // The time has gone: show fresh times and ask for another.
         setWindowId("");
         setDatePick("");
@@ -196,10 +300,15 @@ function WizardForm({ initial }: { initial?: ApiOrder }) {
     if (!providerId) missing.push("who requested the order");
     if (!testIds.length) missing.push("at least one test");
     if (!diagoneLocationId) missing.push("a location");
-    if (missing.length) return toast.error("Not enough to save a draft", { description: `Choose ${missing.join(", ")} first.` });
+    if (missing.length)
+      return toast.error("Not enough to save a draft", {
+        description: `Choose ${missing.join(", ")} first.`,
+      });
     void run("draft", async () => {
       const order = await persist();
-      toast.success("Saved as draft", { description: `${order.id} is in your orders list.` });
+      toast.success("Saved as draft", {
+        description: `${order.orderNumber} is in your orders list.`,
+      });
       navigateTo("orders");
     });
   };
@@ -216,7 +325,9 @@ function WizardForm({ initial }: { initial?: ApiOrder }) {
     void run("submit", async () => {
       const saved = await persist();
       const order = await orderApi.submit(saved.id);
-      toast.success("Order submitted", { description: `${order.id}: the time is held while Diagone verifies insurance.` });
+      toast.success("Order submitted", {
+        description: `${order.orderNumber}: the time is held while Diagone verifies insurance.`,
+      });
       navigateTo(`order-${order.id}`);
     });
   };
@@ -237,8 +348,12 @@ function WizardForm({ initial }: { initial?: ApiOrder }) {
     else submit();
   };
 
-  const tests = testIds.map((id) => catalog.test(id)).filter((t): t is NonNullable<typeof t> => !!t);
-  const locationName = suggestions.find((s) => s.location.id === diagoneLocationId)?.location.name ?? catalog.location(diagoneLocationId)?.name;
+  const tests = testIds
+    .map((id) => catalog.test(id))
+    .filter((t): t is NonNullable<typeof t> => !!t);
+  const locationName =
+    suggestions.find((s) => s.location.id === diagoneLocationId)?.location
+      .name ?? catalog.location(diagoneLocationId)?.name;
   const exit = () => navigateTo("orders");
   const disabled = busy !== null || docBusy;
 
@@ -246,35 +361,65 @@ function WizardForm({ initial }: { initial?: ApiOrder }) {
     <div className="min-h-screen bg-canvas">
       <header className="sticky top-0 z-20 border-b border-hairline bg-surface">
         <div className="flex h-14 items-center gap-3 px-4">
-          <Button size="icon-sm" variant="ghost" aria-label="Close" onClick={() => setCancelOpen(true)}>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label="Close"
+            onClick={() => setCancelOpen(true)}
+          >
             <X />
           </Button>
           <div className="mx-auto min-w-0 text-center">
-            <p className="truncate text-[14px] font-semibold">Create patient order{patient ? `: ${patient.firstName} ${patient.lastName}` : ""}</p>
+            <p className="truncate text-[14px] font-semibold">
+              Create patient order
+              {patient ? `: ${patient.firstName} ${patient.lastName}` : ""}
+            </p>
             <p className="text-[11.5px] text-subtle">
               Step {step + 1}: {STEPS[step]}
             </p>
           </div>
           <div className="flex shrink-0 gap-2">
-            <Button variant="outline" disabled={disabled} onClick={() => (step === 0 ? setCancelOpen(true) : setStep(step - 1))}>
+            <Button
+              variant="outline"
+              disabled={disabled}
+              onClick={() =>
+                step === 0 ? setCancelOpen(true) : setStep(step - 1)
+              }
+            >
               {step === 0 ? "Cancel" : "Back"}
             </Button>
-            <Button variant="outline" className="hidden sm:inline-flex" disabled={disabled} onClick={saveDraft}>
+            <Button
+              variant="outline"
+              className="hidden sm:inline-flex"
+              disabled={disabled}
+              onClick={saveDraft}
+            >
               {busy === "draft" ? "Saving…" : "Save as Draft"}
             </Button>
             <Button onClick={goNext} disabled={disabled}>
-              {busy === "submit" ? "Submitting…" : step === 3 ? "Review order" : step === LAST_STEP ? "Submit order" : "Next"}
+              {busy === "submit"
+                ? "Submitting…"
+                : step === 3
+                  ? "Review order"
+                  : step === LAST_STEP
+                    ? "Submit order"
+                    : "Next"}
             </Button>
           </div>
         </div>
         <div className="h-1 bg-hairline">
-          <div className="h-1 bg-primary transition-all" style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
+          <div
+            className="h-1 bg-primary transition-all"
+            style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
+          />
         </div>
       </header>
 
       <div className={cn("mx-auto w-full max-w-5xl space-y-5 p-4 md:p-6")}>
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">Step {step + 1}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">
+            Step {step + 1}
+          </p>
           <h1 className="text-xl font-semibold">{STEPS[step]}</h1>
           <p className="text-[12.5px] text-subtle">
             {
@@ -289,7 +434,12 @@ function WizardForm({ initial }: { initial?: ApiOrder }) {
           </p>
         </div>
         {serverError && (
-          <Banner tone="danger" title={busy === null ? "The last action did not go through" : "Working…"}>
+          <Banner
+            tone="danger"
+            title={
+              busy === null ? "The last action did not go through" : "Working…"
+            }
+          >
             {serverError}
           </Banner>
         )}
@@ -302,14 +452,36 @@ function WizardForm({ initial }: { initial?: ApiOrder }) {
             </ul>
           </Banner>
         )}
-        {step === 0 && <StepPatient practiceId={practiceId} setPracticeId={setPracticeId} lockPractice={clinicSide} patientId={patientId} setPatientId={setPatientId} />}
+        {step === 0 && (
+          <StepPatient
+            practiceId={practiceId}
+            setPracticeId={setPracticeId}
+            lockPractice={clinicSide}
+            patientId={patientId}
+            setPatientId={setPatientId}
+          />
+        )}
         {step === 1 && practice && (
-          <StepOrder practiceId={practiceId} providerId={providerId} setProviderId={setProviderId} practiceLocationId={practiceLocationId} setPracticeLocationId={setLocPick} testIds={testIds} setTestIds={setTestIds} codes={codes} setCodes={setCodes} />
+          <StepOrder
+            practiceId={practiceId}
+            providerId={providerId}
+            setProviderId={setProviderId}
+            practiceLocationId={practiceLocationId}
+            setPracticeLocationId={setLocPick}
+            testIds={testIds}
+            setTestIds={setTestIds}
+            codes={codes}
+            setCodes={setCodes}
+          />
         )}
         {step === 2 && (
           <StepAppointment
             suggestions={suggestions}
-            suggestionsError={suggested.forLocation === practiceLocationId ? suggested.error : null}
+            suggestionsError={
+              suggested.forLocation === practiceLocationId
+                ? suggested.error
+                : null
+            }
             locationId={diagoneLocationId}
             setLocationId={(v) => {
               setDiagonePick(v);
@@ -339,7 +511,18 @@ function WizardForm({ initial }: { initial?: ApiOrder }) {
           />
         )}
         {step === 4 && patient && (
-          <StepReview patient={patient} provider={provider} locationName={locationName} date={date} window={chosenWindow} tests={tests} codes={codes} note={note} setNote={setNote} onEdit={setStep} />
+          <StepReview
+            patient={patient}
+            provider={provider}
+            locationName={locationName}
+            date={date}
+            window={chosenWindow}
+            tests={tests}
+            codes={codes}
+            note={note}
+            setNote={setNote}
+            onEdit={setStep}
+          />
         )}
       </div>
 
@@ -352,7 +535,11 @@ function WizardForm({ initial }: { initial?: ApiOrder }) {
               <Button variant="outline" onClick={() => setCancelOpen(false)}>
                 Keep editing
               </Button>
-              <Button variant="outline-primary" disabled={disabled} onClick={saveDraft}>
+              <Button
+                variant="outline-primary"
+                disabled={disabled}
+                onClick={saveDraft}
+              >
                 Save as Draft
               </Button>
               <Button variant="destructive" disabled={disabled} onClick={exit}>
@@ -361,7 +548,11 @@ function WizardForm({ initial }: { initial?: ApiOrder }) {
             </>
           }
         >
-          <p className="text-[12.5px] text-muted">{savedId ? `${savedId} stays in your orders as a draft, as last saved.` : "Nothing has been sent to Diagone yet."}</p>
+          <p className="text-[12.5px] text-muted">
+            {savedId
+              ? `${savedId} stays in your orders as a draft, as last saved.`
+              : "Nothing has been sent to Diagone yet."}
+          </p>
         </DialogContent>
       </Dialog>
     </div>

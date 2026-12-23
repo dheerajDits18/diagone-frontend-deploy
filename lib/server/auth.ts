@@ -765,7 +765,7 @@ const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
     method: "GET",
     pattern: /^orders\/[\w-]+\/tests\/[\w-]+\/result-files\/[\w-]+\/download$/,
   },
-  // Super admin (the API answers 404 to anyone else) and roles. Keys may hold a colon (permissions).
+  // Super admin (the API answers 404 to anyone else) and roles.
   { method: "GET", pattern: /^admin\/overview$/ },
   { method: "GET", pattern: /^admin\/companies(\/[\w-]+)?$/ },
   { method: "POST", pattern: /^admin\/companies$/ },
@@ -783,10 +783,8 @@ const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
     pattern: /^(admin\/companies\/[\w-]+\/)?roles\/[\w-]+\/permissions$/,
   },
   { method: "DELETE", pattern: /^(admin\/companies\/[\w-]+\/)?roles\/[\w-]+$/ },
+  // The permission catalog is fixed in the API's code: it can be read, not changed.
   { method: "GET", pattern: /^permissions$/ },
-  { method: "POST", pattern: /^permissions$/ },
-  { method: "PATCH", pattern: /^permissions\/[\w-]+(:|%3A)[\w-]+$/i },
-  { method: "DELETE", pattern: /^permissions\/[\w-]+(:|%3A)[\w-]+$/i },
 ];
 
 /** A result upload is capped here so a large file gets a clear answer instead of a platform error. */

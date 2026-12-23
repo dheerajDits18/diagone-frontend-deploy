@@ -198,6 +198,8 @@ export function describeApiError(
       return "You don't have permission to do that.";
     case "NOT_FOUND":
       return "That record was not found.";
+    case "CONFLICT_UNIQUE":
+      return "A record with these details already exists.";
     case "ROLE_PROTECTED":
       return "Built-in roles can't be deleted.";
     case "IN_USE":

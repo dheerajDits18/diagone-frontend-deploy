@@ -1,9 +1,19 @@
 "use client";
 import { navigateTo, RouteLink } from "@/context/Router";
 
-
 import * as React from "react";
-import { CalendarDays, CalendarX, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, MapPin, Plus, Upload, User } from "lucide-react";
+import {
+  CalendarDays,
+  CalendarX,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  MapPin,
+  Plus,
+  Upload,
+  User,
+} from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { toast } from "sonner";
 import type { ISODate, Order } from "@/types/domain";
@@ -15,7 +25,13 @@ import { OrderStatusPill, Pill } from "@/components/shared/StatusPill";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tooltip } from "@/components/ui/tooltip";
 import { BulkUploadDialog } from "@/features/practices/forms";
 import { diagoneLocations, technicians } from "@/mockData";
@@ -24,7 +40,15 @@ import { patientName, scopeOrders } from "@/lib/selectors";
 import { TIME_WINDOWS, windowById } from "@/lib/scheduling";
 import { addDays, DEMO_TODAY, fmtLong, fmtTime } from "@/lib/dates";
 import { cn, uid } from "@/lib/utils";
-import { ALL_LOCATION_IDS, makeOccupancy, monthWeeks, MONTH_NAMES, summarizeDay, weekOf, type DaySummary } from "./scheduleData";
+import {
+  ALL_LOCATION_IDS,
+  makeOccupancy,
+  monthWeeks,
+  MONTH_NAMES,
+  summarizeDay,
+  weekOf,
+  type DaySummary,
+} from "./scheduleData";
 
 export function Schedule() {
   const { role } = useAuth();
@@ -62,16 +86,37 @@ function OpsSchedule() {
   const [locFilter, setLocFilter] = React.useState("all");
   const [stateFilter, setStateFilter] = React.useState("all");
   const [practiceFilter, setPracticeFilter] = React.useState("all");
-  const [applied, setApplied] = React.useState({ loc: "all", state: "all", practice: "all" });
+  const [applied, setApplied] = React.useState({
+    loc: "all",
+    state: "all",
+    practice: "all",
+  });
   const [slotOpen, setSlotOpen] = React.useState(false);
   const [bulk, setBulk] = React.useState(false);
 
   const occ = React.useMemo(() => makeOccupancy(data.orders), [data.orders]);
-  const locationIds = ALL_LOCATION_IDS.filter((id) => (applied.loc === "all" || id === applied.loc) && (applied.state === "all" || diagoneLocations.find((l) => l.id === id)!.address.state === applied.state));
-  const orders = applied.practice === "all" ? data.orders : data.orders.filter((o) => o.practiceId === applied.practice);
-  const summary = React.useCallback((d: ISODate) => summarizeDay(d, orders, data.slotConfigs, occ, locationIds), [orders, data.slotConfigs, occ, locationIds]);
+  const locationIds = ALL_LOCATION_IDS.filter(
+    (id) =>
+      (applied.loc === "all" || id === applied.loc) &&
+      (applied.state === "all" ||
+        diagoneLocations.find((l) => l.id === id)!.address.state ===
+          applied.state),
+  );
+  const orders =
+    applied.practice === "all"
+      ? data.orders
+      : data.orders.filter((o) => o.practiceId === applied.practice);
+  const summary = React.useCallback(
+    (d: ISODate) => summarizeDay(d, orders, data.slotConfigs, occ, locationIds),
+    [orders, data.slotConfigs, occ, locationIds],
+  );
 
-  const weeks = view === "month" ? monthWeeks(nav.y, nav.m) : view === "week" ? [weekOf(selected)] : [];
+  const weeks =
+    view === "month"
+      ? monthWeeks(nav.y, nav.m)
+      : view === "week"
+        ? [weekOf(selected)]
+        : [];
   const day = summary(selected);
 
   const shift = (n: number) => {
@@ -82,11 +127,21 @@ function OpsSchedule() {
       nav.setCursor(next);
     }
   };
-  const title = view === "month" ? `${MONTH_NAMES[nav.m]} ${nav.y}` : view === "week" ? `${fmtLong(weekOf(selected)[0])} – ${fmtLong(weekOf(selected)[4])}` : fmtLong(selected);
+  const title =
+    view === "month"
+      ? `${MONTH_NAMES[nav.m]} ${nav.y}`
+      : view === "week"
+        ? `${fmtLong(weekOf(selected)[0])} – ${fmtLong(weekOf(selected)[4])}`
+        : fmtLong(selected);
 
   const search = () => {
     if (!q.trim()) return;
-    const hit = data.orders.find((o) => o.appointment && (o.id.toLowerCase().includes(q.toLowerCase()) || patientName(L.patientOf(o)).toLowerCase().includes(q.toLowerCase())));
+    const hit = data.orders.find(
+      (o) =>
+        o.appointment &&
+        (o.orderNumber.toLowerCase().includes(q.toLowerCase()) ||
+          patientName(L.patientOf(o)).toLowerCase().includes(q.toLowerCase())),
+    );
     if (!hit) return toast.error("No appointment found", { description: q });
     setSelected(hit.appointment!.date);
     nav.setCursor(hit.appointment!.date);
@@ -98,8 +153,29 @@ function OpsSchedule() {
     <div>
       <PageHeader title="Schedule" />
       <div className="flex flex-wrap items-end gap-2 border-b border-hairline bg-surface px-4 py-3 md:px-5">
-        <FilterSelect label="Practices" value={practiceFilter} onChange={setPracticeFilter} options={[{ value: "all", label: "All" }, ...data.practices.filter((p) => p.status === "active").map((p) => ({ value: p.id, label: p.name }))]} />
-        <FilterSelect label="Location" value={locFilter} onChange={setLocFilter} options={[{ value: "all", label: "All" }, ...diagoneLocations.map((l) => ({ value: l.id, label: l.name.replace("Diagone ", "") }))]} />
+        <FilterSelect
+          label="Practices"
+          value={practiceFilter}
+          onChange={setPracticeFilter}
+          options={[
+            { value: "all", label: "All" },
+            ...data.practices
+              .filter((p) => p.status === "active")
+              .map((p) => ({ value: p.id, label: p.name })),
+          ]}
+        />
+        <FilterSelect
+          label="Location"
+          value={locFilter}
+          onChange={setLocFilter}
+          options={[
+            { value: "all", label: "All" },
+            ...diagoneLocations.map((l) => ({
+              value: l.id,
+              label: l.name.replace("Diagone ", ""),
+            })),
+          ]}
+        />
         <FilterSelect
           label="State"
           value={stateFilter}
@@ -110,7 +186,17 @@ function OpsSchedule() {
             { value: "OK", label: "Oklahoma" },
           ]}
         />
-        <Button onClick={() => setApplied({ loc: locFilter, state: stateFilter, practice: practiceFilter })}>Apply</Button>
+        <Button
+          onClick={() =>
+            setApplied({
+              loc: locFilter,
+              state: stateFilter,
+              practice: practiceFilter,
+            })
+          }
+        >
+          Apply
+        </Button>
         <Button
           variant="outline"
           onClick={() => {
@@ -136,11 +222,23 @@ function OpsSchedule() {
             </SelectContent>
           </Select>
           <div className="flex items-center gap-1">
-            <Button size="icon-sm" variant="ghost" aria-label="Previous" onClick={() => shift(-1)}>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label="Previous"
+              onClick={() => shift(-1)}
+            >
               <ChevronLeft />
             </Button>
-            <h2 className="min-w-44 text-center text-[14px] font-semibold">{title}</h2>
-            <Button size="icon-sm" variant="ghost" aria-label="Next" onClick={() => shift(1)}>
+            <h2 className="min-w-44 text-center text-[14px] font-semibold">
+              {title}
+            </h2>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label="Next"
+              onClick={() => shift(1)}
+            >
               <ChevronRight />
             </Button>
           </div>
@@ -161,7 +259,12 @@ function OpsSchedule() {
               search();
             }}
           >
-            <SearchInput value={q} onChange={setQ} placeholder="Search appointment" className="w-56" />
+            <SearchInput
+              value={q}
+              onChange={setQ}
+              placeholder="Search appointment"
+              className="w-56"
+            />
           </form>
           <Button onClick={() => setSlotOpen(true)}>
             <Plus /> Create slot
@@ -179,9 +282,21 @@ function OpsSchedule() {
             </div>
             <div className="min-w-[720px]">
               {weeks.map((w) => (
-                <div key={w[0]} className="grid grid-cols-5 divide-x divide-hairline border-b border-hairline last:border-b-0">
+                <div
+                  key={w[0]}
+                  className="grid grid-cols-5 divide-x divide-hairline border-b border-hairline last:border-b-0"
+                >
                   {w.map((d) => (
-                    <DayCell key={d} s={summary(d)} inMonth={view !== "month" || Number(d.slice(5, 7)) - 1 === nav.m} active={d === selected} onClick={() => setSelected(d)} tall={view === "week"} />
+                    <DayCell
+                      key={d}
+                      s={summary(d)}
+                      inMonth={
+                        view !== "month" || Number(d.slice(5, 7)) - 1 === nav.m
+                      }
+                      active={d === selected}
+                      onClick={() => setSelected(d)}
+                      tall={view === "week"}
+                    />
                   ))}
                 </div>
               ))}
@@ -203,32 +318,82 @@ function OpsSchedule() {
               {day.booked} of {day.total} slot utilized
             </span>
             <div className="ml-auto flex items-center gap-2">
-              <div role="tablist" className="inline-flex rounded-md border border-hairline p-0.5">
+              <div
+                role="tablist"
+                className="inline-flex rounded-md border border-hairline p-0.5"
+              >
                 {(["open", "scheduled"] as const).map((m) => (
-                  <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={cn("rounded px-3 py-1 text-[12px] font-medium capitalize", mode === m ? "bg-primary text-white" : "text-subtle hover:text-ink")}>
+                  <button
+                    key={m}
+                    type="button"
+                    role="tab"
+                    aria-selected={mode === m}
+                    onClick={() => setMode(m)}
+                    className={cn(
+                      "rounded px-3 py-1 text-[12px] font-medium capitalize",
+                      mode === m
+                        ? "bg-primary text-white"
+                        : "text-subtle hover:text-ink",
+                    )}
+                  >
                     {m}
                   </button>
                 ))}
               </div>
-              <Button size="icon-sm" variant="ghost" aria-label={collapsed ? "Expand" : "Collapse"} onClick={() => setCollapsed(!collapsed)}>
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label={collapsed ? "Expand" : "Collapse"}
+                onClick={() => setCollapsed(!collapsed)}
+              >
                 {collapsed ? <ChevronDown /> : <ChevronUp />}
               </Button>
             </div>
           </div>
           {!collapsed && (
             <div className="divide-y divide-hairline">
-              {day.locations.length === 0 && <EmptyState compact icon={CalendarX} title="No open slots this day" body="No times are published for this date." />}
+              {day.locations.length === 0 && (
+                <EmptyState
+                  compact
+                  icon={CalendarX}
+                  title="No open slots this day"
+                  body="No times are published for this date."
+                />
+              )}
               {day.locations.map((ld, i) => {
-                const loc = diagoneLocations.find((l) => l.id === ld.locationId)!;
-                const color = ["#2563eb", "#16a34a", "#f97316", "#a855f7", "#0ea5e9"][i % 5];
+                const loc = diagoneLocations.find(
+                  (l) => l.id === ld.locationId,
+                )!;
+                const color = [
+                  "#2563eb",
+                  "#16a34a",
+                  "#f97316",
+                  "#a855f7",
+                  "#0ea5e9",
+                ][i % 5];
                 return (
-                  <div key={ld.locationId} className="flex flex-col gap-3 px-4 py-3 md:flex-row md:items-center">
+                  <div
+                    key={ld.locationId}
+                    className="flex flex-col gap-3 px-4 py-3 md:flex-row md:items-center"
+                  >
                     <div className="flex w-64 shrink-0 items-start gap-2">
-                      <span className="mt-0.5 h-9 w-1 rounded" style={{ background: color }} />
+                      <span
+                        className="mt-0.5 h-9 w-1 rounded"
+                        style={{ background: color }}
+                      />
                       <div>
-                        <p className="text-[12.5px] font-semibold">{loc.name}</p>
-                        <Tooltip content={`${loc.address.line1}, ${loc.address.city}`}>
-                          <a href={`https://maps.google.com/?q=${encodeURIComponent(loc.address.line1 + " " + loc.address.city)}`} target="_blank" rel="noreferrer" className="text-[11.5px] text-primary hover:underline">
+                        <p className="text-[12.5px] font-semibold">
+                          {loc.name}
+                        </p>
+                        <Tooltip
+                          content={`${loc.address.line1}, ${loc.address.city}`}
+                        >
+                          <a
+                            href={`https://maps.google.com/?q=${encodeURIComponent(loc.address.line1 + " " + loc.address.city)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[11.5px] text-primary hover:underline"
+                          >
                             Show direction
                           </a>
                         </Tooltip>
@@ -240,11 +405,41 @@ function OpsSchedule() {
                           const tw = windowById(w.windowId)!;
                           const full = w.free === 0;
                           return (
-                            <Tooltip key={w.windowId} content={full ? "Fully booked" : `${w.free} of ${w.capacity} technicians free`}>
-                              <span className={cn("num inline-flex items-center gap-1.5 rounded border border-dashed px-2 py-1 text-[12px]", full ? "text-slate-400 line-through" : "")} style={{ borderColor: full ? "#d0d5dd" : color, color: full ? undefined : color }}>
-                                {fmtTime(tw.start).toLowerCase().replace(" ", "")}
-                                {!full && <span className="rounded bg-slate-100 px-1 text-[10.5px] text-ink no-underline">{w.free}</span>}
-                                {w.isNew && <Pill tone="emerald" dot={false} className="no-underline">New</Pill>}
+                            <Tooltip
+                              key={w.windowId}
+                              content={
+                                full
+                                  ? "Fully booked"
+                                  : `${w.free} of ${w.capacity} technicians free`
+                              }
+                            >
+                              <span
+                                className={cn(
+                                  "num inline-flex items-center gap-1.5 rounded border border-dashed px-2 py-1 text-[12px]",
+                                  full ? "text-slate-400 line-through" : "",
+                                )}
+                                style={{
+                                  borderColor: full ? "#d0d5dd" : color,
+                                  color: full ? undefined : color,
+                                }}
+                              >
+                                {fmtTime(tw.start)
+                                  .toLowerCase()
+                                  .replace(" ", "")}
+                                {!full && (
+                                  <span className="rounded bg-slate-100 px-1 text-[10.5px] text-ink no-underline">
+                                    {w.free}
+                                  </span>
+                                )}
+                                {w.isNew && (
+                                  <Pill
+                                    tone="emerald"
+                                    dot={false}
+                                    className="no-underline"
+                                  >
+                                    New
+                                  </Pill>
+                                )}
                               </span>
                             </Tooltip>
                           );
@@ -260,7 +455,11 @@ function OpsSchedule() {
           )}
         </section>
       </PageBody>
-      <GenerateSlotDialog open={slotOpen} onOpenChange={setSlotOpen} onBulk={() => setBulk(true)} />
+      <GenerateSlotDialog
+        open={slotOpen}
+        onOpenChange={setSlotOpen}
+        onBulk={() => setBulk(true)}
+      />
       <BulkUploadDialog what="open slots" open={bulk} onOpenChange={setBulk} />
     </div>
   );
@@ -268,15 +467,28 @@ function OpsSchedule() {
 
 function ScheduledList({ orders }: { orders: Order[] }) {
   const L = useLookups();
-  if (!orders.length) return <p className="text-[12px] text-subtle">No portal appointments. Other sessions are booked by phone and fax referrals.</p>;
+  if (!orders.length)
+    return (
+      <p className="text-[12px] text-subtle">
+        No portal appointments. Other sessions are booked by phone and fax
+        referrals.
+      </p>
+    );
   return (
     <ul className="flex flex-1 flex-wrap gap-x-6 gap-y-2">
       {[...orders]
-        .sort((a, b) => a.appointment!.windowId.localeCompare(b.appointment!.windowId))
+        .sort((a, b) =>
+          a.appointment!.windowId.localeCompare(b.appointment!.windowId),
+        )
         .map((o) => (
           <li key={o.id} className="flex items-center gap-2 text-[12.5px]">
-            <span className="num text-subtle">{fmtTime(windowById(o.appointment!.windowId)!.start)}</span>
-            <RouteLink to={`order-${o.id}`} className="font-medium hover:text-primary hover:underline">
+            <span className="num text-subtle">
+              {fmtTime(windowById(o.appointment!.windowId)!.start)}
+            </span>
+            <RouteLink
+              to={`order-${o.id}`}
+              className="font-medium hover:text-primary hover:underline"
+            >
               {patientName(L.patientOf(o))}
             </RouteLink>
             <OrderStatusPill order={o} />
@@ -286,20 +498,48 @@ function ScheduledList({ orders }: { orders: Order[] }) {
   );
 }
 
-function DayCell({ s, inMonth, active, onClick, tall }: { s: DaySummary; inMonth: boolean; active: boolean; onClick: () => void; tall?: boolean }) {
+function DayCell({
+  s,
+  inMonth,
+  active,
+  onClick,
+  tall,
+}: {
+  s: DaySummary;
+  inMonth: boolean;
+  active: boolean;
+  onClick: () => void;
+  tall?: boolean;
+}) {
   const pct = s.total ? Math.round((s.booked / s.total) * 100) : 0;
   const today = s.date === DEMO_TODAY;
   return (
     <button
       type="button"
       onClick={onClick}
-      className={cn("relative flex flex-col gap-1.5 p-2.5 text-left transition hover:bg-slate-50", tall ? "min-h-36" : "min-h-28", !inMonth && "bg-slate-50/60 text-slate-400", active && "z-10 outline outline-2 -outline-offset-2 outline-primary")}
+      className={cn(
+        "relative flex flex-col gap-1.5 p-2.5 text-left transition hover:bg-slate-50",
+        tall ? "min-h-36" : "min-h-28",
+        !inMonth && "bg-slate-50/60 text-slate-400",
+        active && "z-10 outline outline-2 -outline-offset-2 outline-primary",
+      )}
       aria-pressed={active}
       aria-label={`${fmtLong(s.date)}: ${s.open} open, ${s.appointments} appointments`}
     >
       <div className="flex items-center justify-between">
-        <span className={cn("num grid size-6 place-items-center rounded-full text-[12px] font-semibold", today && "bg-primary text-white")}>{Number(s.date.slice(8))}</span>
-        {s.issues > 0 && inMonth && <span className="num rounded-full bg-accent px-1.5 text-[10.5px] font-semibold text-white">{s.issues}</span>}
+        <span
+          className={cn(
+            "num grid size-6 place-items-center rounded-full text-[12px] font-semibold",
+            today && "bg-primary text-white",
+          )}
+        >
+          {Number(s.date.slice(8))}
+        </span>
+        {s.issues > 0 && inMonth && (
+          <span className="num rounded-full bg-accent px-1.5 text-[10.5px] font-semibold text-white">
+            {s.issues}
+          </span>
+        )}
       </div>
       {s.total > 0 ? (
         <>
@@ -311,12 +551,23 @@ function DayCell({ s, inMonth, active, onClick, tall }: { s: DaySummary; inMonth
               <CalendarDays className="size-3" /> {s.open} open
             </p>
             <p className="flex items-center gap-1">
-              <User className="size-3" /> {s.appointments} {s.appointments === 1 ? "appt" : "appts"}
+              <User className="size-3" /> {s.appointments}{" "}
+              {s.appointments === 1 ? "appt" : "appts"}
             </p>
           </div>
           <div className="mt-auto flex items-center gap-1.5">
             <div className="h-1.5 flex-1 rounded-full bg-slate-100">
-              <div className={cn("h-1.5 rounded-full", pct > 85 ? "bg-accent" : pct > 60 ? "bg-amber-500" : "bg-emerald-500")} style={{ width: `${pct}%` }} />
+              <div
+                className={cn(
+                  "h-1.5 rounded-full",
+                  pct > 85
+                    ? "bg-accent"
+                    : pct > 60
+                      ? "bg-amber-500"
+                      : "bg-emerald-500",
+                )}
+                style={{ width: `${pct}%` }}
+              />
             </div>
             <span className="num text-[10.5px] text-subtle">{pct}%</span>
           </div>
@@ -330,20 +581,50 @@ function DayCell({ s, inMonth, active, onClick, tall }: { s: DaySummary; inMonth
 
 /* ------------------------------------------------------------------------ */
 
-const SLOT_RANGES = TIME_WINDOWS.map((w) => ({ value: w.id, label: `${fmtTime(w.start)} - ${fmtTime(w.end)}` }));
+const SLOT_RANGES = TIME_WINDOWS.map((w) => ({
+  value: w.id,
+  label: `${fmtTime(w.start)} - ${fmtTime(w.end)}`,
+}));
 
-function GenerateSlotDialog({ open, onOpenChange, onBulk }: { open: boolean; onOpenChange: (v: boolean) => void; onBulk: () => void }) {
+function GenerateSlotDialog({
+  open,
+  onOpenChange,
+  onBulk,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  onBulk: () => void;
+}) {
   const data = useData();
   const [loc, setLoc] = React.useState("dl_austin_s");
-  const [occurrence, setOccurrence] = React.useState<"Weekly" | "Monthly" | "Daily">("Weekly");
+  const [occurrence, setOccurrence] = React.useState<
+    "Weekly" | "Monthly" | "Daily"
+  >("Weekly");
   const [start, setStart] = React.useState("2027-01-04");
   const [end, setEnd] = React.useState("2027-03-31");
-  const [slots, setSlots] = React.useState<string[]>(["w1", "w2", "w3", "w4", "w5"]);
+  const [slots, setSlots] = React.useState<string[]>([
+    "w1",
+    "w2",
+    "w3",
+    "w4",
+    "w5",
+  ]);
   const [tried, setTried] = React.useState(false);
   const errors = {
-    start: !start ? "Pick a start date." : start < DEMO_TODAY ? "Start date can't be in the past." : null,
-    end: !end ? "Pick an end date." : end <= start ? "End date must be after the start date." : null,
-    slots: slots.filter((s) => s !== "off").length === 0 ? "Turn on at least one time slot." : null,
+    start: !start
+      ? "Pick a start date."
+      : start < DEMO_TODAY
+        ? "Start date can't be in the past."
+        : null,
+    end: !end
+      ? "Pick an end date."
+      : end <= start
+        ? "End date must be after the start date."
+        : null,
+    slots:
+      slots.filter((s) => s !== "off").length === 0
+        ? "Turn on at least one time slot."
+        : null,
   };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -359,9 +640,21 @@ function GenerateSlotDialog({ open, onOpenChange, onBulk }: { open: boolean; onO
               onClick={() => {
                 setTried(true);
                 if (Object.values(errors).some(Boolean)) return;
-                const windows = Array.from(new Set(slots.filter((s) => s !== "off")));
-                data.addSlotConfig({ id: uid("sc"), locationId: loc, occurrence, startDate: start, endDate: end, windows, createdAt: "2026-12-15T09:30:00" });
-                toast.success("Open slots generated", { description: `${diagoneLocations.find((l) => l.id === loc)?.name}: ${windows.length} slots a day from ${fmtLong(start)}.` });
+                const windows = Array.from(
+                  new Set(slots.filter((s) => s !== "off")),
+                );
+                data.addSlotConfig({
+                  id: uid("sc"),
+                  locationId: loc,
+                  occurrence,
+                  startDate: start,
+                  endDate: end,
+                  windows,
+                  createdAt: "2026-12-15T09:30:00",
+                });
+                toast.success("Open slots generated", {
+                  description: `${diagoneLocations.find((l) => l.id === loc)?.name}: ${windows.length} slots a day from ${fmtLong(start)}.`,
+                });
                 onOpenChange(false);
                 setTried(false);
               }}
@@ -373,7 +666,9 @@ function GenerateSlotDialog({ open, onOpenChange, onBulk }: { open: boolean; onO
       >
         <div className="space-y-5">
           <div className="flex items-center justify-between">
-            <p className="text-[13px] font-semibold">Location Schedule Information</p>
+            <p className="text-[13px] font-semibold">
+              Location Schedule Information
+            </p>
             <Button
               size="sm"
               variant="outline"
@@ -386,7 +681,9 @@ function GenerateSlotDialog({ open, onOpenChange, onBulk }: { open: boolean; onO
             </Button>
           </div>
           <fieldset className="space-y-3">
-            <legend className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-subtle">Location information</legend>
+            <legend className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-subtle">
+              Location information
+            </legend>
             <Field label="Location">
               <Select value={loc} onValueChange={setLoc}>
                 <SelectTrigger>
@@ -401,12 +698,21 @@ function GenerateSlotDialog({ open, onOpenChange, onBulk }: { open: boolean; onO
                 </SelectContent>
               </Select>
             </Field>
-            <p className="text-[11.5px] text-subtle">{technicians.filter((t) => t.locationId === loc).length} technicians work here. Each slot can take one patient per free technician.</p>
+            <p className="text-[11.5px] text-subtle">
+              {technicians.filter((t) => t.locationId === loc).length}{" "}
+              technicians work here. Each slot can take one patient per free
+              technician.
+            </p>
           </fieldset>
           <fieldset className="space-y-3">
-            <legend className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-subtle">Slot information</legend>
+            <legend className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-subtle">
+              Slot information
+            </legend>
             <Field label="Occurrence">
-              <Select value={occurrence} onValueChange={(v) => setOccurrence(v as typeof occurrence)}>
+              <Select
+                value={occurrence}
+                onValueChange={(v) => setOccurrence(v as typeof occurrence)}
+              >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -421,16 +727,31 @@ function GenerateSlotDialog({ open, onOpenChange, onBulk }: { open: boolean; onO
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Start date" error={tried ? errors.start : null}>
-                <Input type="date" value={start} min={DEMO_TODAY} onChange={(e) => setStart(e.target.value)} />
+                <Input
+                  type="date"
+                  value={start}
+                  min={DEMO_TODAY}
+                  onChange={(e) => setStart(e.target.value)}
+                />
               </Field>
               <Field label="End date" error={tried ? errors.end : null}>
-                <Input type="date" value={end} min={start} onChange={(e) => setEnd(e.target.value)} />
+                <Input
+                  type="date"
+                  value={end}
+                  min={start}
+                  onChange={(e) => setEnd(e.target.value)}
+                />
               </Field>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               {slots.map((s, i) => (
                 <Field key={i} label={`Time Slot ${i + 1}`}>
-                  <Select value={s} onValueChange={(v) => setSlots(slots.map((x, j) => (j === i ? v : x)))}>
+                  <Select
+                    value={s}
+                    onValueChange={(v) =>
+                      setSlots(slots.map((x, j) => (j === i ? v : x)))
+                    }
+                  >
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
@@ -446,7 +767,9 @@ function GenerateSlotDialog({ open, onOpenChange, onBulk }: { open: boolean; onO
                 </Field>
               ))}
             </div>
-            {tried && errors.slots && <p className="text-[12px] text-rose-600">{errors.slots}</p>}
+            {tried && errors.slots && (
+              <p className="text-[12px] text-rose-600">{errors.slots}</p>
+            )}
           </fieldset>
         </div>
       </DialogContent>
@@ -463,20 +786,39 @@ function ClinicSchedule() {
   const data = useData();
   const L = useLookups();
   const nav = useMonthNav(DEMO_TODAY);
-  const mine = scopeOrders(data.orders, role, def).filter((o) => o.appointment && !["cancelled", "draft"].includes(o.status));
+  const mine = scopeOrders(data.orders, role, def).filter(
+    (o) => o.appointment && !["cancelled", "draft"].includes(o.status),
+  );
   const weeks = monthWeeks(nav.y, nav.m);
   return (
     <div>
-      <PageHeader title="Schedule" actions={<Button onClick={() => (navigateTo("new-order"))}>Create patient order</Button>} />
+      <PageHeader
+        title="Schedule"
+        actions={
+          <Button onClick={() => navigateTo("new-order")}>
+            Create patient order
+          </Button>
+        }
+      />
       <PageBody>
         <div className="flex items-center gap-2">
-          <Button size="icon-sm" variant="ghost" aria-label="Previous month" onClick={() => nav.shiftMonth(-1)}>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label="Previous month"
+            onClick={() => nav.shiftMonth(-1)}
+          >
             <ChevronLeft />
           </Button>
           <h2 className="min-w-40 text-center text-[14px] font-semibold">
             {MONTH_NAMES[nav.m]} {nav.y}
           </h2>
-          <Button size="icon-sm" variant="ghost" aria-label="Next month" onClick={() => nav.shiftMonth(1)}>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label="Next month"
+            onClick={() => nav.shiftMonth(1)}
+          >
             <ChevronRight />
           </Button>
           <div className="ml-auto flex items-center gap-4 text-[11.5px] text-subtle">
@@ -484,7 +826,8 @@ function ClinicSchedule() {
               <span className="size-2 rounded-full bg-primary" /> Booked
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="size-2 rounded-full border border-primary" /> Requested
+              <span className="size-2 rounded-full border border-primary" />{" "}
+              Requested
             </span>
           </div>
         </div>
@@ -497,20 +840,58 @@ function ClinicSchedule() {
             ))}
           </div>
           {weeks.map((w) => (
-            <div key={w[0]} className="grid min-w-[720px] grid-cols-5 divide-x divide-hairline border-b border-hairline last:border-b-0">
+            <div
+              key={w[0]}
+              className="grid min-w-[720px] grid-cols-5 divide-x divide-hairline border-b border-hairline last:border-b-0"
+            >
               {w.map((d) => {
-                const appts = mine.filter((o) => o.appointment!.date === d).sort((a, b) => a.appointment!.windowId.localeCompare(b.appointment!.windowId));
+                const appts = mine
+                  .filter((o) => o.appointment!.date === d)
+                  .sort((a, b) =>
+                    a.appointment!.windowId.localeCompare(
+                      b.appointment!.windowId,
+                    ),
+                  );
                 const inMonth = Number(d.slice(5, 7)) - 1 === nav.m;
                 return (
-                  <div key={d} className={cn("min-h-28 space-y-1 p-2", !inMonth && "bg-slate-50/60")}>
-                    <span className={cn("num grid size-6 place-items-center rounded-full text-[12px] font-semibold", d === DEMO_TODAY && "bg-primary text-white", !inMonth && "text-slate-400")}>{Number(d.slice(8))}</span>
+                  <div
+                    key={d}
+                    className={cn(
+                      "min-h-28 space-y-1 p-2",
+                      !inMonth && "bg-slate-50/60",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "num grid size-6 place-items-center rounded-full text-[12px] font-semibold",
+                        d === DEMO_TODAY && "bg-primary text-white",
+                        !inMonth && "text-slate-400",
+                      )}
+                    >
+                      {Number(d.slice(8))}
+                    </span>
                     {appts.map((o) => {
                       const booked = o.appointment!.status !== "requested";
                       return (
-                        <RouteLink key={o.id} to={`order-${o.id}`} className="flex items-center gap-1.5 rounded px-1 py-0.5 text-[11.5px] hover:bg-slate-50">
-                          <span className={cn("size-2 shrink-0 rounded-full", booked ? "bg-primary" : "border border-primary")} />
-                          <span className="num text-subtle">{fmtTime(windowById(o.appointment!.windowId)!.start).toLowerCase().replace(" ", "")}</span>
-                          <span className="truncate font-medium">{patientName(L.patientOf(o))}</span>
+                        <RouteLink
+                          key={o.id}
+                          to={`order-${o.id}`}
+                          className="flex items-center gap-1.5 rounded px-1 py-0.5 text-[11.5px] hover:bg-slate-50"
+                        >
+                          <span
+                            className={cn(
+                              "size-2 shrink-0 rounded-full",
+                              booked ? "bg-primary" : "border border-primary",
+                            )}
+                          />
+                          <span className="num text-subtle">
+                            {fmtTime(windowById(o.appointment!.windowId)!.start)
+                              .toLowerCase()
+                              .replace(" ", "")}
+                          </span>
+                          <span className="truncate font-medium">
+                            {patientName(L.patientOf(o))}
+                          </span>
                         </RouteLink>
                       );
                     })}
@@ -538,42 +919,99 @@ function TechSchedule() {
   const [anchor, setAnchor] = React.useState(DEMO_TODAY);
   const [practice, setPractice] = React.useState("all");
   const week = weekOf(anchor);
-  const mine = scopeOrders(data.orders, role, def).filter((o) => o.appointment && week.includes(o.appointment.date) && o.status !== "cancelled" && (practice === "all" || o.practiceId === practice));
-  const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
+  const mine = scopeOrders(data.orders, role, def).filter(
+    (o) =>
+      o.appointment &&
+      week.includes(o.appointment.date) &&
+      o.status !== "cancelled" &&
+      (practice === "all" || o.practiceId === practice),
+  );
+  const toMin = (hhmm: string) =>
+    Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
   const ROW = 44;
   return (
     <div>
       <PageHeader title="Schedule" />
       <PageBody>
         <div className="flex flex-wrap items-center gap-2">
-          <FilterSelect label="Practice" value={practice} onChange={setPractice} options={[{ value: "all", label: "All" }, ...data.practices.filter((p) => p.status === "active").map((p) => ({ value: p.id, label: p.name }))]} />
-          <FilterSelect label="Location" value="mine" onChange={() => undefined} options={[{ value: "mine", label: L.location(def.persona.scopeId)?.name ?? "" }]} />
+          <FilterSelect
+            label="Practice"
+            value={practice}
+            onChange={setPractice}
+            options={[
+              { value: "all", label: "All" },
+              ...data.practices
+                .filter((p) => p.status === "active")
+                .map((p) => ({ value: p.id, label: p.name })),
+            ]}
+          />
+          <FilterSelect
+            label="Location"
+            value="mine"
+            onChange={() => undefined}
+            options={[
+              {
+                value: "mine",
+                label: L.location(def.persona.scopeId)?.name ?? "",
+              },
+            ]}
+          />
           <div className="ml-auto flex items-center gap-1">
-            <Button size="icon-sm" variant="ghost" aria-label="Previous week" onClick={() => setAnchor(addDays(anchor, -7))}>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label="Previous week"
+              onClick={() => setAnchor(addDays(anchor, -7))}
+            >
               <ChevronLeft />
             </Button>
             <span className="min-w-52 text-center text-[13px] font-semibold">
               {fmtLong(week[0])} – {fmtLong(week[4])}
             </span>
-            <Button size="icon-sm" variant="ghost" aria-label="Next week" onClick={() => setAnchor(addDays(anchor, 7))}>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label="Next week"
+              onClick={() => setAnchor(addDays(anchor, 7))}
+            >
               <ChevronRight />
             </Button>
-            <Button size="sm" variant="outline" onClick={() => setAnchor(DEMO_TODAY)}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setAnchor(DEMO_TODAY)}
+            >
               This week
             </Button>
           </div>
         </div>
         <section className="overflow-x-auto rounded-md border border-hairline bg-surface">
-          <div className="grid min-w-[760px]" style={{ gridTemplateColumns: "56px repeat(5, 1fr)" }}>
+          <div
+            className="grid min-w-[760px]"
+            style={{ gridTemplateColumns: "56px repeat(5, 1fr)" }}
+          >
             <div className="border-b border-hairline bg-[#f9fafb]" />
             {week.map((d) => (
-              <div key={d} className={cn("border-b border-l border-hairline bg-[#f9fafb] px-2 py-2 text-[12px] font-medium", d === DEMO_TODAY && "text-primary")}>
-                {new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { weekday: "short" })} <span className="num">{Number(d.slice(8))}</span>
+              <div
+                key={d}
+                className={cn(
+                  "border-b border-l border-hairline bg-[#f9fafb] px-2 py-2 text-[12px] font-medium",
+                  d === DEMO_TODAY && "text-primary",
+                )}
+              >
+                {new Date(`${d}T12:00:00`).toLocaleDateString("en-US", {
+                  weekday: "short",
+                })}{" "}
+                <span className="num">{Number(d.slice(8))}</span>
               </div>
             ))}
             <div>
               {HOURS.map((h) => (
-                <div key={h} className="num border-b border-hairline pr-2 pt-1 text-right text-[10.5px] text-subtle" style={{ height: ROW }}>
+                <div
+                  key={h}
+                  className="num border-b border-hairline pr-2 pt-1 text-right text-[10.5px] text-subtle"
+                  style={{ height: ROW }}
+                >
                   {h > 12 ? h - 12 : h} {h >= 12 ? "PM" : "AM"}
                 </div>
               ))}
@@ -581,23 +1019,35 @@ function TechSchedule() {
             {week.map((d) => (
               <div key={d} className="relative border-l border-hairline">
                 {HOURS.map((h) => (
-                  <div key={h} className="border-b border-hairline" style={{ height: ROW }} />
+                  <div
+                    key={h}
+                    className="border-b border-hairline"
+                    style={{ height: ROW }}
+                  />
                 ))}
                 {mine
                   .filter((o) => o.appointment!.date === d)
                   .map((o) => {
                     const w = windowById(o.appointment!.windowId)!;
                     const top = ((toMin(w.start) - 7 * 60) / 60) * ROW;
-                    const height = ((toMin(w.end) - toMin(w.start)) / 60) * ROW - 3;
+                    const height =
+                      ((toMin(w.end) - toMin(w.start)) / 60) * ROW - 3;
                     const p = L.practice(o.practiceId);
                     return (
                       <RouteLink
                         key={o.id}
                         to={`order-${o.id}`}
                         className="absolute inset-x-1 overflow-hidden rounded border-l-4 px-2 py-1 text-[11px] shadow-xs hover:brightness-95"
-                        style={{ top, height, borderColor: p?.color, background: `${p?.color}1a` }}
+                        style={{
+                          top,
+                          height,
+                          borderColor: p?.color,
+                          background: `${p?.color}1a`,
+                        }}
                       >
-                        <p className="truncate font-semibold">{patientName(L.patientOf(o))}</p>
+                        <p className="truncate font-semibold">
+                          {patientName(L.patientOf(o))}
+                        </p>
                         <p className="truncate text-muted">{p?.name}</p>
                         <p className="num truncate text-subtle">
                           {fmtTime(w.start)} · {o.tests.length} tests
