@@ -50,12 +50,12 @@ export function LineTabs<T extends string>({
             onClick={() => onChange(t.value)}
             className={cn(
               "relative inline-flex h-10 shrink-0 items-center gap-1 whitespace-nowrap text-[13px] font-medium transition disabled:cursor-not-allowed disabled:opacity-40",
-              active ? "text-accent" : "text-subtle hover:text-ink",
+              active ? "text-primary" : "text-subtle hover:text-ink",
             )}
           >
             {t.label}
             {t.done && <span className="text-subtle">✓</span>}
-            {active && <span className="absolute inset-x-0 bottom-0 h-0.5 rounded bg-accent" />}
+            {active && <span className="absolute inset-x-0 bottom-0 h-0.5 rounded bg-primary" />}
           </button>
         );
       })}
