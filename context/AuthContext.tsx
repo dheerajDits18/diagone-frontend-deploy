@@ -38,7 +38,8 @@ interface AuthState {
   apiAuthenticated: boolean;
   isImpersonating: boolean;
   signIn: (email: string, password: string) => Promise<string>;
-  forgotPassword: (email: string) => Promise<void>;
+  /** Resolves to the API's message, which says whether a reset email is on its way. */
+  forgotPassword: (email: string) => Promise<string | undefined>;
   resetPassword: (token: string, newPassword: string) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   impersonate: (userId: string) => Promise<void>;

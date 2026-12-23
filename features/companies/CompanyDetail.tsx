@@ -30,6 +30,16 @@ export function CompanyDetail({ id }: { id: string }) {
   const [confirming, setConfirming] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const c = company.data;
+  // Fetches the company again and swaps it in place. A full reload would show the loading state and
+  // unmount the tabs, losing a one-time link on screen or what the user typed.
+  const { mutate } = company;
+  const refresh = React.useCallback(async () => {
+    try {
+      mutate(await adminApi.company(id));
+    } catch {
+      // Keep what is on screen; the next action reports any error.
+    }
+  }, [id, mutate]);
 
   if (company.status === "error") {
     return (
@@ -53,7 +63,7 @@ export function CompanyDetail({ id }: { id: string }) {
       toast.error(describeCompanyError(reason));
       if (reason instanceof ApiError && reason.code === "VERSION_CONFLICT") {
         setConfirming(false);
-        company.reload();
+        void refresh();
       }
     } finally {
       setBusy(false);
@@ -84,8 +94,8 @@ export function CompanyDetail({ id }: { id: string }) {
         }
       />
       <PageBody>
-        {tab === "overview" && <Overview company={c} onSaved={company.mutate} onConflict={company.reload} />}
-        {tab === "owner" && <Owner company={c} onInvited={company.reload} />}
+        {tab === "overview" && <Overview company={c} onSaved={company.mutate} onConflict={refresh} />}
+        {tab === "owner" && <Owner company={c} onInvited={refresh} />}
         {tab === "roles" && <Roles companyId={c.id} />}
       </PageBody>
 
@@ -114,7 +124,7 @@ export function CompanyDetail({ id }: { id: string }) {
   );
 }
 
-function Overview({ company, onSaved, onConflict }: { company: Company; onSaved: (c: Company) => void; onConflict: () => void }) {
+function Overview({ company, onSaved, onConflict }: { company: Company; onSaved: (c: Company) => void; onConflict: () => Promise<void> }) {
   const [name, setName] = React.useState(company.name);
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -130,7 +140,7 @@ function Overview({ company, onSaved, onConflict }: { company: Company; onSaved:
       toast.success("Company renamed.");
     } catch (reason) {
       setError(describeCompanyError(reason));
-      if (reason instanceof ApiError && reason.code === "VERSION_CONFLICT") onConflict();
+      if (reason instanceof ApiError && reason.code === "VERSION_CONFLICT") void onConflict();
     } finally {
       setBusy(false);
     }
@@ -157,7 +167,7 @@ function Overview({ company, onSaved, onConflict }: { company: Company; onSaved:
   );
 }
 
-function Owner({ company, onInvited }: { company: Company; onInvited: () => void }) {
+function Owner({ company, onInvited }: { company: Company; onInvited: () => Promise<void> }) {
   const [busy, setBusy] = React.useState(false);
   const [invite, setInvite] = React.useState<InvitationResult | null>(null);
   const owner = company.owner;
@@ -167,7 +177,7 @@ function Owner({ company, onInvited }: { company: Company; onInvited: () => void
     setBusy(true);
     try {
       setInvite(await adminApi.inviteOwner(company.id));
-      onInvited();
+      void onInvited();
     } catch (reason) {
       toast.error(describeCompanyError(reason));
     } finally {
@@ -192,7 +202,7 @@ function Owner({ company, onInvited }: { company: Company; onInvited: () => void
           <Button onClick={newLink} disabled={busy}>
             <KeyRound /> {busy ? "Creating…" : "Create new link"}
           </Button>
-          <p className="text-[12px] text-subtle">A new link replaces the earlier one, which stops working. No email is sent.</p>
+          <p className="text-[12px] text-subtle">A new link replaces the earlier one, which stops working. We email it to the owner when email is set up, and show it to you once.</p>
         </div>
       )}
       <InviteLinkDialog invitation={invite} replaced onClose={() => setInvite(null)} />
