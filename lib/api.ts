@@ -30,18 +30,28 @@ type Query = Record<string, string | number | undefined | null>;
 const RACE_RETRY_DELAY_MS = 400;
 
 function asRecord(value: unknown): Record<string, unknown> {
-  return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+  return typeof value === "object" && value !== null
+    ? (value as Record<string, unknown>)
+    : {};
 }
 
 function withQuery(path: string, query?: Query): string {
   if (!query) return `/api/data/${path}`;
   const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(query)) if (value !== undefined && value !== null && value !== "") params.set(key, String(value));
+  for (const [key, value] of Object.entries(query))
+    if (value !== undefined && value !== null && value !== "")
+      params.set(key, String(value));
   const text = params.toString();
   return `/api/data/${path}${text ? `?${text}` : ""}`;
 }
 
-async function request(method: string, path: string, body?: unknown, query?: Query, retried = false): Promise<{ data: unknown; meta?: Record<string, unknown> }> {
+async function request(
+  method: string,
+  path: string,
+  body?: unknown,
+  query?: Query,
+  retried = false,
+): Promise<{ data: unknown; meta?: Record<string, unknown> }> {
   let response: Response;
   try {
     response = await fetch(withQuery(path, query), {
@@ -49,11 +59,20 @@ async function request(method: string, path: string, body?: unknown, query?: Que
       cache: "no-store",
       credentials: "same-origin",
       // A FormData body (an upload) gets its multipart header from the browser.
-      headers: body === undefined || body instanceof FormData ? undefined : { "Content-Type": "application/json" },
-      body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
+      headers:
+        body === undefined || body instanceof FormData
+          ? undefined
+          : { "Content-Type": "application/json" },
+      body:
+        body === undefined
+          ? undefined
+          : body instanceof FormData
+            ? body
+            : JSON.stringify(body),
     });
   } catch {
-    const offline = "Could not reach the server. Check your connection and try again.";
+    const offline =
+      "Could not reach the server. Check your connection and try again.";
     if (method !== "GET") notifyFailure(offline, 0, "NETWORK");
     throw new ApiError(offline, 0, "NETWORK");
   }
@@ -66,13 +85,31 @@ async function request(method: string, path: string, body?: unknown, query?: Que
       await new Promise((resolve) => setTimeout(resolve, RACE_RETRY_DELAY_MS));
       return request(method, path, body, query, true);
     }
-    const message = safeMessage(typeof payload.message === "string" ? payload.message : typeof error.message === "string" ? error.message : undefined, response.status);
+    const message = safeMessage(
+      typeof payload.message === "string"
+        ? payload.message
+        : typeof error.message === "string"
+          ? error.message
+          : undefined,
+      response.status,
+    );
     // Reads show their own error state; only a change the user asked for gets a toast.
-    const failure = new ApiError(message, response.status, code, asRecord(error.details));
-    if (method !== "GET") notifyFailure(describeApiError(failure), response.status, code);
+    const failure = new ApiError(
+      message,
+      response.status,
+      code,
+      asRecord(error.details),
+    );
+    if (method !== "GET")
+      notifyFailure(describeApiError(failure), response.status, code);
     throw failure;
   }
-  if (method !== "GET" && typeof payload.message === "string" && payload.message.trim()) notifySuccess(payload.message);
+  if (
+    method !== "GET" &&
+    typeof payload.message === "string" &&
+    payload.message.trim()
+  )
+    notifySuccess(payload.message);
   return { data: payload.data, meta: asRecord(payload.meta) };
 }
 
@@ -83,7 +120,12 @@ export const api = {
   async list<T>(path: string, query?: Query): Promise<Paged<T>> {
     const { data, meta } = await request("GET", path, undefined, query);
     const items = Array.isArray(data) ? (data as T[]) : [];
-    return { items, total: Number(meta?.total ?? items.length), limit: Number(meta?.limit ?? items.length), offset: Number(meta?.offset ?? 0) };
+    return {
+      items,
+      total: Number(meta?.total ?? items.length),
+      limit: Number(meta?.limit ?? items.length),
+      offset: Number(meta?.offset ?? 0),
+    };
   },
   async post<T>(path: string, body?: unknown): Promise<T> {
     return (await request("POST", path, body ?? undefined)).data as T;
@@ -98,7 +140,11 @@ export const api = {
     return (await request("DELETE", path)).data as T;
   },
   /** Sends one file as multipart form data, with any extra text fields. */
-  async upload<T>(path: string, file: File, fields: Record<string, string> = {}): Promise<T> {
+  async upload<T>(
+    path: string,
+    file: File,
+    fields: Record<string, string> = {},
+  ): Promise<T> {
     const form = new FormData();
     for (const [key, value] of Object.entries(fields)) form.append(key, value);
     form.append("file", file);
@@ -107,7 +153,11 @@ export const api = {
 };
 
 /** Loads every page of a list, up to `max` rows. */
-export async function listAll<T>(path: string, query: Query = {}, max = 1000): Promise<T[]> {
+export async function listAll<T>(
+  path: string,
+  query: Query = {},
+  max = 1000,
+): Promise<T[]> {
   const limit = 200;
   const out: T[] = [];
   for (let offset = 0; offset < max; offset += limit) {
@@ -119,8 +169,12 @@ export async function listAll<T>(path: string, query: Query = {}, max = 1000): P
 }
 
 /** A plain message for each error code. Falls back to the API's own message. */
-export function describeApiError(reason: unknown, fallback = "Something went wrong. Try again."): string {
-  if (!(reason instanceof ApiError)) return reason instanceof Error ? reason.message : fallback;
+export function describeApiError(
+  reason: unknown,
+  fallback = "Something went wrong. Try again.",
+): string {
+  if (!(reason instanceof ApiError))
+    return reason instanceof Error ? reason.message : fallback;
   switch (reason.code) {
     case "SLOT_UNAVAILABLE":
       return "That time has just been taken. Pick another time from the list.";
@@ -135,7 +189,9 @@ export function describeApiError(reason: unknown, fallback = "Something went wro
     case "VERSION_CONFLICT":
       return "Someone else changed this order. It has been reloaded; check it and try again.";
     case "ORDER_INVALID_STATE":
-      return reason.message || "This order can't be changed in its current state.";
+      return (
+        reason.message || "This order can't be changed in its current state."
+      );
     case "UNAUTHENTICATED":
       return "Your session has ended. Sign in again.";
     case "FORBIDDEN":
@@ -145,12 +201,16 @@ export function describeApiError(reason: unknown, fallback = "Something went wro
     case "ROLE_PROTECTED":
       return "Built-in roles can't be deleted.";
     case "IN_USE":
-      return reason.message || "This record is still in use, so it can't be removed.";
+      return (
+        reason.message || "This record is still in use, so it can't be removed."
+      );
     case "RATE_LIMITED":
       return "Too many requests. Wait a moment and try again.";
     case "NETWORK":
       return reason.message;
     default:
-      return reason.status >= 500 ? "The server had a problem. Try again in a moment." : reason.message || fallback;
+      return reason.status >= 500
+        ? "The server had a problem. Try again in a moment."
+        : reason.message || fallback;
   }
 }

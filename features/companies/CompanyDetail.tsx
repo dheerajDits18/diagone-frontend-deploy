@@ -19,7 +19,12 @@ import { useLoad } from "@/lib/use-load";
 import type { InvitationResult } from "@/types/auth";
 import type { Company } from "@/types/domain";
 import { InviteLinkDialog } from "./InviteLinkDialog";
-import { CompanyStatusPill, InvitationPill, describeCompanyError, ownerName } from "./company-ui";
+import {
+  CompanyStatusPill,
+  InvitationPill,
+  describeCompanyError,
+  ownerName,
+} from "./company-ui";
 
 type Tab = "overview" | "owner" | "roles";
 
@@ -44,8 +49,18 @@ export function CompanyDetail({ id }: { id: string }) {
   if (company.status === "error") {
     return (
       <div>
-        <PageHeader title="Company" crumbs={[{ label: "Companies", to: "companies" }]} />
-        <ErrorState message={describeCompanyError(company.error)} onRetry={company.error instanceof ApiError && company.error.status === 404 ? undefined : company.reload} />
+        <PageHeader
+          title="Company"
+          crumbs={[{ label: "Companies", to: "companies" }]}
+        />
+        <ErrorState
+          message={describeCompanyError(company.error)}
+          onRetry={
+            company.error instanceof ApiError && company.error.status === 404
+              ? undefined
+              : company.reload
+          }
+        />
       </div>
     );
   }
@@ -55,10 +70,17 @@ export function CompanyDetail({ id }: { id: string }) {
   const changeStatus = async () => {
     setBusy(true);
     try {
-      const next = await adminApi.updateCompany(c.id, { status: suspending ? "suspended" : "active", version: c.version });
+      const next = await adminApi.updateCompany(c.id, {
+        status: suspending ? "suspended" : "active",
+        version: c.version,
+      });
       company.mutate(next);
       setConfirming(false);
-      toast.success(suspending ? "Company suspended. Its users have been signed out." : "Company reactivated. Its users can sign in again.");
+      toast.success(
+        suspending
+          ? "Company suspended. Its users have been signed out."
+          : "Company reactivated. Its users can sign in again.",
+      );
     } catch (reason) {
       // The API client has already toasted the failure.
       if (reason instanceof ApiError && reason.code === "VERSION_CONFLICT") {
@@ -77,7 +99,10 @@ export function CompanyDetail({ id }: { id: string }) {
         crumbs={[{ label: "Companies", to: "companies" }, { label: c.name }]}
         meta={<CompanyStatusPill status={c.status} />}
         actions={
-          <Button variant={suspending ? "destructive-outline" : "outline-primary"} onClick={() => setConfirming(true)}>
+          <Button
+            variant={suspending ? "destructive-outline" : "outline-primary"}
+            onClick={() => setConfirming(true)}
+          >
             {suspending ? "Suspend" : "Reactivate"}
           </Button>
         }
@@ -94,21 +119,40 @@ export function CompanyDetail({ id }: { id: string }) {
         }
       />
       <PageBody>
-        {tab === "overview" && <Overview company={c} onSaved={company.mutate} onConflict={refresh} />}
+        {tab === "overview" && (
+          <Overview company={c} onSaved={company.mutate} onConflict={refresh} />
+        )}
         {tab === "owner" && <Owner company={c} onInvited={refresh} />}
         {tab === "roles" && <Roles companyId={c.id} />}
       </PageBody>
 
-      <Dialog open={confirming} onOpenChange={(open) => !busy && setConfirming(open)}>
+      <Dialog
+        open={confirming}
+        onOpenChange={(open) => !busy && setConfirming(open)}
+      >
         <DialogContent
           title={suspending ? `Suspend ${c.name}?` : `Reactivate ${c.name}?`}
           footer={
             <>
-              <Button variant="outline" onClick={() => setConfirming(false)} disabled={busy}>
+              <Button
+                variant="outline"
+                onClick={() => setConfirming(false)}
+                disabled={busy}
+              >
                 Cancel
               </Button>
-              <Button variant={suspending ? "destructive" : "default"} onClick={changeStatus} disabled={busy}>
-                {busy ? (suspending ? "Suspending…" : "Reactivating…") : suspending ? "Suspend" : "Reactivate"}
+              <Button
+                variant={suspending ? "destructive" : "default"}
+                onClick={changeStatus}
+                disabled={busy}
+              >
+                {busy
+                  ? suspending
+                    ? "Suspending…"
+                    : "Reactivating…"
+                  : suspending
+                    ? "Suspend"
+                    : "Reactivate"}
               </Button>
             </>
           }
@@ -124,7 +168,15 @@ export function CompanyDetail({ id }: { id: string }) {
   );
 }
 
-function Overview({ company, onSaved, onConflict }: { company: Company; onSaved: (c: Company) => void; onConflict: () => Promise<void> }) {
+function Overview({
+  company,
+  onSaved,
+  onConflict,
+}: {
+  company: Company;
+  onSaved: (c: Company) => void;
+  onConflict: () => Promise<void>;
+}) {
   const [name, setName] = React.useState(company.name);
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -136,11 +188,17 @@ function Overview({ company, onSaved, onConflict }: { company: Company; onSaved:
     setBusy(true);
     setError(null);
     try {
-      onSaved(await adminApi.updateCompany(company.id, { name: name.trim(), version: company.version }));
+      onSaved(
+        await adminApi.updateCompany(company.id, {
+          name: name.trim(),
+          version: company.version,
+        }),
+      );
       toast.success("Company renamed.");
     } catch (reason) {
       setError(describeCompanyError(reason));
-      if (reason instanceof ApiError && reason.code === "VERSION_CONFLICT") void onConflict();
+      if (reason instanceof ApiError && reason.code === "VERSION_CONFLICT")
+        void onConflict();
     } finally {
       setBusy(false);
     }
@@ -149,29 +207,66 @@ function Overview({ company, onSaved, onConflict }: { company: Company; onSaved:
   return (
     <section className="max-w-xl space-y-4 rounded-md border border-hairline bg-surface p-4">
       <form onSubmit={save} className="flex items-end gap-2">
-        <Field label="Company name" htmlFor="company-name" error={error} className="flex-1">
-          <Input id="company-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={160} />
+        <Field
+          label="Company name"
+          htmlFor="company-name"
+          error={error}
+          className="flex-1"
+        >
+          <Input
+            id="company-name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={160}
+          />
         </Field>
-        <Button type="submit" disabled={!changed || busy} className={error ? "mb-8" : undefined}>
+        <Button
+          type="submit"
+          disabled={!changed || busy}
+          className={error ? "mb-8" : undefined}
+        >
           {busy ? "Saving…" : "Save"}
         </Button>
       </form>
       <InfoRows
         rows={[
           ["Created", fmtStamp(company.createdAt)],
-          ["Users", <span key="u" className="num">{company.userCount}</span>],
-          ["Company ID", <span key="id" className="font-mono text-[12px]">{company.id}</span>],
+          [
+            "Users",
+            <span key="u" className="num">
+              {company.userCount}
+            </span>,
+          ],
+          [
+            "Company ID",
+            <span key="id" className="font-mono text-[12px]">
+              {company.id}
+            </span>,
+          ],
         ]}
       />
     </section>
   );
 }
 
-function Owner({ company, onInvited }: { company: Company; onInvited: () => Promise<void> }) {
+function Owner({
+  company,
+  onInvited,
+}: {
+  company: Company;
+  onInvited: () => Promise<void>;
+}) {
   const [busy, setBusy] = React.useState(false);
   const [invite, setInvite] = React.useState<InvitationResult | null>(null);
   const owner = company.owner;
-  if (!owner) return <EmptyState icon={KeyRound} title="No owner" body="This company has no user with the owner role." />;
+  if (!owner)
+    return (
+      <EmptyState
+        icon={KeyRound}
+        title="No owner"
+        body="This company has no user with the owner role."
+      />
+    );
 
   const newLink = async () => {
     setBusy(true);
@@ -192,29 +287,53 @@ function Owner({ company, onInvited }: { company: Company; onInvited: () => Prom
           ["Name", ownerName(company)],
           ["Email", owner.email],
           ["Invitation", <InvitationPill key="i" state={owner.invitation} />],
-          ...(owner.invitation === "pending" && owner.invitationExpiresAt ? ([["Link expires", fmtStamp(owner.invitationExpiresAt)]] as [string, string][]) : []),
+          ...(owner.invitation === "pending" && owner.invitationExpiresAt
+            ? ([["Link expires", fmtStamp(owner.invitationExpiresAt)]] as [
+                string,
+                string,
+              ][])
+            : []),
         ]}
       />
       {owner.invitation === "accepted" ? (
-        <p className="text-[12.5px] text-muted">The owner has set a password. If they lose it, they can use Forgot password on the sign-in page.</p>
+        <p className="text-[12.5px] text-muted">
+          The owner has set a password. If they lose it, they can use Forgot
+          password on the sign-in page.
+        </p>
       ) : (
         <div className="space-y-2">
           <Button onClick={newLink} disabled={busy}>
             <KeyRound /> {busy ? "Creating…" : "Create new link"}
           </Button>
-          <p className="text-[12px] text-subtle">A new link replaces the earlier one, which stops working. We email it to the owner when email is set up, and show it to you once.</p>
+          <p className="text-[12px] text-subtle">
+            A new link replaces the earlier one, which stops working. We email
+            it to the owner when email is set up, and show it to you once.
+          </p>
         </div>
       )}
-      <InviteLinkDialog invitation={invite} replaced onClose={() => setInvite(null)} />
+      <InviteLinkDialog
+        invitation={invite}
+        replaced
+        onClose={() => setInvite(null)}
+      />
     </section>
   );
 }
 
 function Roles({ companyId }: { companyId: string }) {
-  const roles = useLoad(`company-roles:${companyId}`, () => adminApi.roles(companyId));
-  if (roles.status === "error") return <ErrorState message={describeCompanyError(roles.error)} onRetry={roles.reload} />;
+  const roles = useLoad(`company-roles:${companyId}`, () =>
+    adminApi.roles(companyId),
+  );
+  if (roles.status === "error")
+    return (
+      <ErrorState
+        message={describeCompanyError(roles.error)}
+        onRetry={roles.reload}
+      />
+    );
   if (!roles.data) return <LoadingState />;
-  if (!roles.data.length) return <EmptyState icon={ShieldCheck} title="No roles" />;
+  if (!roles.data.length)
+    return <EmptyState icon={ShieldCheck} title="No roles" />;
   return (
     <section className="rounded-md border border-hairline bg-surface">
       <Table>
@@ -231,7 +350,14 @@ function Roles({ companyId }: { companyId: string }) {
             <TR key={r.key}>
               <TD className="font-medium">
                 {r.label}{" "}
-                <span className="ml-1 text-[11px] text-subtle" title={r.shared ? "Shared by every company. Only a Super Admin edits it; the company clones it to change it." : undefined}>
+                <span
+                  className="ml-1 text-[11px] text-subtle"
+                  title={
+                    r.shared
+                      ? "Shared by every company. Only a Super Admin edits it; the company clones it to change it."
+                      : undefined
+                  }
+                >
                   {r.shared ? "Shared" : "Custom"}
                 </span>
               </TD>
@@ -242,7 +368,10 @@ function Roles({ companyId }: { companyId: string }) {
           ))}
         </TBody>
       </Table>
-      <p className="border-t border-hairline px-3 py-2.5 text-[12px] text-subtle">Each company has its own copy of the role templates, made when it was created. The owner manages these roles.</p>
+      <p className="border-t border-hairline px-3 py-2.5 text-[12px] text-subtle">
+        Each company has its own copy of the role templates, made when it was
+        created. The owner manages these roles.
+      </p>
     </section>
   );
 }

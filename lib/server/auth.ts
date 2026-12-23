@@ -11,12 +11,19 @@ const COOKIE = {
 } as const;
 
 /** Expiry times are ISO strings from the API; they set the cookies' lifetimes when present. */
-type TokenPair = { accessToken: string; refreshToken: string; accessTokenExpiresAt?: string; refreshTokenExpiresAt?: string };
+type TokenPair = {
+  accessToken: string;
+  refreshToken: string;
+  accessTokenExpiresAt?: string;
+  refreshTokenExpiresAt?: string;
+};
 type RecordValue = Record<string, unknown>;
 type UpstreamResult = { response: Response; body: unknown };
 
 function asRecord(value: unknown): RecordValue {
-  return typeof value === "object" && value !== null ? value as RecordValue : {};
+  return typeof value === "object" && value !== null
+    ? (value as RecordValue)
+    : {};
 }
 
 function jsonResponse(body: unknown, status = 200) {
@@ -41,7 +48,8 @@ function retryAfterSeconds(headers: Headers): number | undefined {
   headers.forEach((value, key) => {
     if (key !== "retry-after" && !key.startsWith("retry-after-")) return;
     const seconds = Number(value);
-    if (Number.isFinite(seconds) && seconds > 0) longest = Math.max(longest ?? 0, Math.ceil(seconds));
+    if (Number.isFinite(seconds) && seconds > 0)
+      longest = Math.max(longest ?? 0, Math.ceil(seconds));
   });
   return longest;
 }
@@ -70,9 +78,16 @@ function isSameOrigin(request: Request): boolean {
   if (!origin) return true;
   try {
     const requestUrl = new URL(request.url);
-    const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0].trim();
-    const host = forwardedHost || request.headers.get("host") || requestUrl.host;
-    const forwardedProtocol = request.headers.get("x-forwarded-proto")?.split(",")[0].trim();
+    const forwardedHost = request.headers
+      .get("x-forwarded-host")
+      ?.split(",")[0]
+      .trim();
+    const host =
+      forwardedHost || request.headers.get("host") || requestUrl.host;
+    const forwardedProtocol = request.headers
+      .get("x-forwarded-proto")
+      ?.split(",")[0]
+      .trim();
     const protocol = forwardedProtocol || requestUrl.protocol.slice(0, -1);
     return new URL(origin).origin === `${protocol}://${host}`;
   } catch {
@@ -107,16 +122,28 @@ async function proxyHeaders(): Promise<Record<string, string>> {
   let clientIp: string | undefined;
   try {
     const incoming = await headers();
-    clientIp = incoming.get("x-real-ip")?.trim() || incoming.get("x-forwarded-for")?.split(",")[0].trim() || undefined;
+    clientIp =
+      incoming.get("x-real-ip")?.trim() ||
+      incoming.get("x-forwarded-for")?.split(",")[0].trim() ||
+      undefined;
   } catch {
     // Outside a request there is no browser to report.
   }
-  return { "X-Diagone-Proxy-Secret": secret, ...(clientIp ? { "X-Diagone-Client-IP": clientIp } : {}) };
+  return {
+    "X-Diagone-Proxy-Secret": secret,
+    ...(clientIp ? { "X-Diagone-Client-IP": clientIp } : {}),
+  };
 }
 
-async function callApi(path: string, method: string, body?: unknown, accessToken?: string): Promise<UpstreamResult> {
+async function callApi(
+  path: string,
+  method: string,
+  body?: unknown,
+  accessToken?: string,
+): Promise<UpstreamResult> {
   const baseUrl = apiBaseUrl();
-  if (!baseUrl) throw new Error("API_BASE_URL is not configured on the Next.js server.");
+  if (!baseUrl)
+    throw new Error("API_BASE_URL is not configured on the Next.js server.");
 
   // A FormData body (a file upload) sets its own multipart header.
   const isForm = typeof FormData !== "undefined" && body instanceof FormData;
@@ -124,14 +151,22 @@ async function callApi(path: string, method: string, body?: unknown, accessToken
     method,
     cache: "no-store",
     headers: {
-      ...(body === undefined || isForm ? {} : { "Content-Type": "application/json" }),
+      ...(body === undefined || isForm
+        ? {}
+        : { "Content-Type": "application/json" }),
       ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       ...(await proxyHeaders()),
     },
-    ...(body === undefined ? {} : { body: isForm ? (body as FormData) : JSON.stringify(body) }),
+    ...(body === undefined
+      ? {}
+      : { body: isForm ? (body as FormData) : JSON.stringify(body) }),
   });
   // A file download is not JSON: keep its bytes as they are.
-  if (response.ok && response.status !== 204 && !(response.headers.get("content-type") ?? "").includes("json")) {
+  if (
+    response.ok &&
+    response.status !== 204 &&
+    !(response.headers.get("content-type") ?? "").includes("json")
+  ) {
     return { response, body: await response.arrayBuffer() };
   }
   return { response, body: await readJson(response) };
@@ -140,14 +175,30 @@ async function callApi(path: string, method: string, body?: unknown, accessToken
 function tokenPairFrom(body: unknown): TokenPair | null {
   const outer = asRecord(body);
   const data = asRecord(outer.data);
-  const candidates = [data, asRecord(data.session), asRecord(outer.session), outer];
+  const candidates = [
+    data,
+    asRecord(data.session),
+    asRecord(outer.session),
+    outer,
+  ];
   for (const candidate of candidates) {
     const accessToken = candidate.accessToken ?? candidate.access_token;
     const refreshToken = candidate.refreshToken ?? candidate.refresh_token;
     if (typeof accessToken === "string" && typeof refreshToken === "string") {
-      const accessTokenExpiresAt = typeof candidate.accessTokenExpiresAt === "string" ? candidate.accessTokenExpiresAt : undefined;
-      const refreshTokenExpiresAt = typeof candidate.refreshTokenExpiresAt === "string" ? candidate.refreshTokenExpiresAt : undefined;
-      return { accessToken, refreshToken, accessTokenExpiresAt, refreshTokenExpiresAt };
+      const accessTokenExpiresAt =
+        typeof candidate.accessTokenExpiresAt === "string"
+          ? candidate.accessTokenExpiresAt
+          : undefined;
+      const refreshTokenExpiresAt =
+        typeof candidate.refreshTokenExpiresAt === "string"
+          ? candidate.refreshTokenExpiresAt
+          : undefined;
+      return {
+        accessToken,
+        refreshToken,
+        accessTokenExpiresAt,
+        refreshTokenExpiresAt,
+      };
     }
   }
   return null;
@@ -157,8 +208,17 @@ function accessTokenFrom(body: unknown): string | null {
   const outer = asRecord(body);
   const data = asRecord(outer.data);
   const session = asRecord(data.session);
-  const values = [data.accessToken, data.access_token, data.token, session.accessToken, outer.accessToken, outer.token];
-  return values.find((value): value is string => typeof value === "string") ?? null;
+  const values = [
+    data.accessToken,
+    data.access_token,
+    data.token,
+    session.accessToken,
+    outer.accessToken,
+    outer.token,
+  ];
+  return (
+    values.find((value): value is string => typeof value === "string") ?? null
+  );
 }
 
 function cookieOptions(path = "/") {
@@ -177,8 +237,17 @@ function secondsUntil(iso: string | undefined): number | undefined {
   return Number.isFinite(seconds) && seconds > 0 ? seconds : undefined;
 }
 
-function setCookie(response: NextResponse, name: string, value: string, path = "/", maxAge?: number) {
-  response.cookies.set(name, value, { ...cookieOptions(path), ...(maxAge ? { maxAge } : {}) });
+function setCookie(
+  response: NextResponse,
+  name: string,
+  value: string,
+  path = "/",
+  maxAge?: number,
+) {
+  response.cookies.set(name, value, {
+    ...cookieOptions(path),
+    ...(maxAge ? { maxAge } : {}),
+  });
 }
 
 function clearCookie(response: NextResponse, name: string, path = "/") {
@@ -187,8 +256,20 @@ function clearCookie(response: NextResponse, name: string, path = "/") {
 
 /** Each cookie lives as long as its token, so an expired token is not sent at all (F-5). */
 function setTokens(response: NextResponse, tokens: TokenPair) {
-  setCookie(response, COOKIE.access, tokens.accessToken, "/", secondsUntil(tokens.accessTokenExpiresAt));
-  setCookie(response, COOKIE.refresh, tokens.refreshToken, "/", secondsUntil(tokens.refreshTokenExpiresAt));
+  setCookie(
+    response,
+    COOKIE.access,
+    tokens.accessToken,
+    "/",
+    secondsUntil(tokens.accessTokenExpiresAt),
+  );
+  setCookie(
+    response,
+    COOKIE.refresh,
+    tokens.refreshToken,
+    "/",
+    secondsUntil(tokens.refreshTokenExpiresAt),
+  );
 }
 
 function clearAuthCookies(response: NextResponse) {
@@ -218,11 +299,14 @@ function errorCodeOf(body: unknown): string | undefined {
  * - null only when the API refused the token (400 or 401): the session is over.
  * Callers clear cookies only on null.
  */
-async function refreshTokens(refreshToken: string): Promise<TokenPair | typeof REFRESH_RACE | RefreshUnavailable | null> {
+async function refreshTokens(
+  refreshToken: string,
+): Promise<TokenPair | typeof REFRESH_RACE | RefreshUnavailable | null> {
   const result = await callApi("/auth/refresh", "POST", { refreshToken });
   if (result.response.ok) return tokenPairFrom(result.body);
   if (errorCodeOf(result.body) === "REFRESH_RACE") return REFRESH_RACE;
-  if (result.response.status === 400 || result.response.status === 401) return null;
+  if (result.response.status === 400 || result.response.status === 401)
+    return null;
   return { unavailable: result };
 }
 
@@ -232,7 +316,12 @@ function isUnavailable(value: unknown): value is RefreshUnavailable {
 
 function raceResponse() {
   return jsonResponse(
-    { success: false, data: null, message: "Your session was just refreshed. Try again.", error: { code: "REFRESH_RACE" } },
+    {
+      success: false,
+      data: null,
+      message: "Your session was just refreshed. Try again.",
+      error: { code: "REFRESH_RACE" },
+    },
     401,
   );
 }
@@ -241,7 +330,12 @@ function raceResponse() {
 function unavailableResponse(result: UpstreamResult) {
   if (result.response.status === 429) return upstreamError(result);
   return jsonResponse(
-    { success: false, data: null, message: "Diagone can't be reached right now. Try again in a minute.", error: { code: "SERVICE_UNAVAILABLE" } },
+    {
+      success: false,
+      data: null,
+      message: "Diagone can't be reached right now. Try again in a minute.",
+      error: { code: "SERVICE_UNAVAILABLE" },
+    },
     503,
   );
 }
@@ -252,7 +346,12 @@ async function protectedCall(
   body: unknown,
   accessToken: string,
   refreshToken?: string,
-): Promise<{ result: UpstreamResult; tokens?: TokenPair; race?: boolean; unavailable?: UpstreamResult }> {
+): Promise<{
+  result: UpstreamResult;
+  tokens?: TokenPair;
+  race?: boolean;
+  unavailable?: UpstreamResult;
+}> {
   let result = await callApi(path, method, body, accessToken);
   if (result.response.status !== 401 || !refreshToken) return { result };
 
@@ -274,7 +373,10 @@ function addSessionState(body: unknown, impersonating: boolean): unknown {
 async function login(request: Request) {
   const body = await request.json().catch(() => null);
   const credentials = asRecord(body);
-  if (typeof credentials.email !== "string" || typeof credentials.password !== "string") {
+  if (
+    typeof credentials.email !== "string" ||
+    typeof credentials.password !== "string"
+  ) {
     return errorResponse("Email and password are required.", 400);
   }
 
@@ -285,12 +387,20 @@ async function login(request: Request) {
   if (!result.response.ok) return upstreamError(result);
 
   const tokens = tokenPairFrom(result.body);
-  if (!tokens) return errorResponse("The hosted API did not return an access and refresh token.", 502);
+  if (!tokens)
+    return errorResponse(
+      "The hosted API did not return an access and refresh token.",
+      502,
+    );
 
   // The sign-in reply carries the profile, so no second call is needed (F-8). Tokens never reach the browser.
   const profile = asRecord(asRecord(result.body).data).profile;
-  if (typeof profile !== "object" || profile === null) return errorResponse("The hosted API did not return a profile.", 502);
-  const response = jsonResponse({ success: true, data: { ...(profile as RecordValue), isImpersonating: false } });
+  if (typeof profile !== "object" || profile === null)
+    return errorResponse("The hosted API did not return a profile.", 502);
+  const response = jsonResponse({
+    success: true,
+    data: { ...(profile as RecordValue), isImpersonating: false },
+  });
   setTokens(response, tokens);
   return response;
 }
@@ -306,7 +416,8 @@ async function currentUser() {
   if (!accessToken && refreshToken) {
     const refreshed = await refreshTokens(refreshToken);
     if (refreshed === REFRESH_RACE) return raceResponse();
-    if (isUnavailable(refreshed)) return unavailableResponse(refreshed.unavailable);
+    if (isUnavailable(refreshed))
+      return unavailableResponse(refreshed.unavailable);
     if (refreshed) {
       tokens = refreshed;
       accessToken = refreshed.accessToken;
@@ -319,20 +430,38 @@ async function currentUser() {
     return response;
   }
 
-  const activeCall = await protectedCall("/auth/me", "GET", undefined, accessToken, refreshToken);
+  const activeCall = await protectedCall(
+    "/auth/me",
+    "GET",
+    undefined,
+    accessToken,
+    refreshToken,
+  );
   if (activeCall.race) return raceResponse();
-  if (activeCall.unavailable) return unavailableResponse(activeCall.unavailable);
+  if (activeCall.unavailable)
+    return unavailableResponse(activeCall.unavailable);
   let result = activeCall.result;
   tokens = activeCall.tokens ?? tokens;
 
   if (!result.response.ok && originalAccess) {
-    const restored = await protectedCall("/auth/me", "GET", undefined, originalAccess, originalRefresh);
+    const restored = await protectedCall(
+      "/auth/me",
+      "GET",
+      undefined,
+      originalAccess,
+      originalRefresh,
+    );
     result = restored.result;
-    tokens = restored.tokens ?? (originalRefresh ? { accessToken: originalAccess, refreshToken: originalRefresh } : undefined);
+    tokens =
+      restored.tokens ??
+      (originalRefresh
+        ? { accessToken: originalAccess, refreshToken: originalRefresh }
+        : undefined);
     if (result.response.ok) {
       const response = jsonResponse(addSessionState(result.body, false));
       setCookie(response, COOKIE.access, tokens?.accessToken ?? originalAccess);
-      if (tokens?.refreshToken) setCookie(response, COOKIE.refresh, tokens.refreshToken);
+      if (tokens?.refreshToken)
+        setCookie(response, COOKIE.refresh, tokens.refreshToken);
       else clearCookie(response, COOKIE.refresh);
       clearCookie(response, COOKIE.originalAccess, "/api/auth");
       clearCookie(response, COOKIE.originalRefresh, "/api/auth");
@@ -342,7 +471,8 @@ async function currentUser() {
 
   if (!result.response.ok) {
     const response = jsonResponse(result.body, result.response.status);
-    if (result.response.status === 401 && !originalAccess) clearAuthCookies(response);
+    if (result.response.status === 401 && !originalAccess)
+      clearAuthCookies(response);
     return response;
   }
 
@@ -355,13 +485,17 @@ async function currentUser() {
 async function explicitRefresh() {
   const store = await cookies();
   const refreshToken = store.get(COOKIE.refresh)?.value;
-  if (!refreshToken) return errorResponse("Refresh token is not available.", 401);
+  if (!refreshToken)
+    return errorResponse("Refresh token is not available.", 401);
 
   const tokens = await refreshTokens(refreshToken);
   if (tokens === REFRESH_RACE) return raceResponse();
   if (isUnavailable(tokens)) return unavailableResponse(tokens.unavailable);
   if (!tokens) {
-    const response = errorResponse("Your session has expired. Please sign in again.", 401);
+    const response = errorResponse(
+      "Your session has expired. Please sign in again.",
+      401,
+    );
     clearAuthCookies(response);
     return response;
   }
@@ -389,14 +523,24 @@ async function logout(request: Request) {
     if (!accessToken && refreshToken) {
       const refreshed = await refreshTokens(refreshToken);
       if (refreshed === REFRESH_RACE && !force) return raceResponse();
-      if (refreshed && refreshed !== REFRESH_RACE && !isUnavailable(refreshed)) {
+      if (
+        refreshed &&
+        refreshed !== REFRESH_RACE &&
+        !isUnavailable(refreshed)
+      ) {
         accessToken = refreshed.accessToken;
         refreshToken = refreshed.refreshToken;
       }
     }
     if (accessToken) {
       // Naming the refresh token ends this session only; other devices stay signed in.
-      const { race } = await protectedCall("/auth/logout", "POST", refreshToken ? { refreshToken } : undefined, accessToken, refreshToken);
+      const { race } = await protectedCall(
+        "/auth/logout",
+        "POST",
+        refreshToken ? { refreshToken } : undefined,
+        accessToken,
+        refreshToken,
+      );
       if (race && !force) return raceResponse();
     }
   } catch {
@@ -425,20 +569,31 @@ async function changePasswordAction(request: Request) {
   const refreshToken = store.get(COOKIE.refresh)?.value;
   if (!accessToken) return errorResponse("Unauthorized", 401);
 
-  const { result, tokens, race, unavailable } = await protectedCall("/auth/change-password", "POST", body, accessToken, refreshToken);
+  const { result, tokens, race, unavailable } = await protectedCall(
+    "/auth/change-password",
+    "POST",
+    body,
+    accessToken,
+    refreshToken,
+  );
   if (race) return raceResponse();
   if (unavailable) return unavailableResponse(unavailable);
   if (!result.response.ok) {
     const response = jsonResponse(result.body, result.response.status);
     if (tokens) setTokens(response, tokens);
     // A wrong current password is a 400, so only a 401 ends the session.
-    if (result.response.status === 401 && !store.get(COOKIE.originalAccess)) clearAuthCookies(response);
+    if (result.response.status === 401 && !store.get(COOKIE.originalAccess))
+      clearAuthCookies(response);
     return response;
   }
 
   const issued = tokenPairFrom(result.body);
   const outer = asRecord(result.body);
-  const response = jsonResponse({ success: true, data: null, message: typeof outer.message === "string" ? outer.message : undefined });
+  const response = jsonResponse({
+    success: true,
+    data: null,
+    message: typeof outer.message === "string" ? outer.message : undefined,
+  });
   const next = issued ?? tokens;
   if (next) setTokens(response, next);
   return response;
@@ -464,15 +619,30 @@ async function impersonate(userId: string) {
   }
 
   const impersonationAccess = accessTokenFrom(result.body);
-  if (!impersonationAccess) return errorResponse("The API did not return an impersonation access token.", 502);
+  if (!impersonationAccess)
+    return errorResponse(
+      "The API did not return an impersonation access token.",
+      502,
+    );
   const impersonationRefresh = tokenPairFrom(result.body)?.refreshToken;
   const response = jsonResponse({ success: true, data: null });
-  setCookie(response, COOKIE.originalAccess, refreshedTokens?.accessToken ?? accessToken, "/api/auth");
+  setCookie(
+    response,
+    COOKIE.originalAccess,
+    refreshedTokens?.accessToken ?? accessToken,
+    "/api/auth",
+  );
   if (refreshedTokens?.refreshToken ?? refreshToken) {
-    setCookie(response, COOKIE.originalRefresh, refreshedTokens?.refreshToken ?? refreshToken!, "/api/auth");
+    setCookie(
+      response,
+      COOKIE.originalRefresh,
+      refreshedTokens?.refreshToken ?? refreshToken!,
+      "/api/auth",
+    );
   }
   setCookie(response, COOKIE.access, impersonationAccess);
-  if (impersonationRefresh) setCookie(response, COOKIE.refresh, impersonationRefresh);
+  if (impersonationRefresh)
+    setCookie(response, COOKIE.refresh, impersonationRefresh);
   else clearCookie(response, COOKIE.refresh);
   return response;
 }
@@ -481,7 +651,11 @@ async function stopImpersonating() {
   const store = await cookies();
   const originalAccess = store.get(COOKIE.originalAccess)?.value;
   const originalRefresh = store.get(COOKIE.originalRefresh)?.value;
-  if (!originalAccess) return errorResponse("No administrator session is available to restore.", 401);
+  if (!originalAccess)
+    return errorResponse(
+      "No administrator session is available to restore.",
+      401,
+    );
 
   const response = jsonResponse({ success: true, data: null });
   setCookie(response, COOKIE.access, originalAccess);
@@ -493,26 +667,54 @@ async function stopImpersonating() {
 }
 
 export async function handleAuthRequest(request: Request, segments: string[]) {
-  if (request.method !== "GET" && !isSameOrigin(request)) return errorResponse("Cross-origin request rejected.", 403);
+  if (request.method !== "GET" && !isSameOrigin(request))
+    return errorResponse("Cross-origin request rejected.", 403);
 
   try {
-    if (request.method === "POST" && segments.length === 1 && segments[0] === "logout") return logout(request);
-    if (request.method === "POST" && segments.length === 1 && segments[0] === "stop-impersonating") return stopImpersonating();
-    if (!apiBaseUrl()) return errorResponse("API_BASE_URL is not configured on the Next.js server.", 503);
-    if (request.method === "GET" && segments.length === 1 && segments[0] === "me") return currentUser();
-    if (request.method !== "POST") return errorResponse("Method not allowed.", 405);
+    if (
+      request.method === "POST" &&
+      segments.length === 1 &&
+      segments[0] === "logout"
+    )
+      return logout(request);
+    if (
+      request.method === "POST" &&
+      segments.length === 1 &&
+      segments[0] === "stop-impersonating"
+    )
+      return stopImpersonating();
+    if (!apiBaseUrl())
+      return errorResponse(
+        "API_BASE_URL is not configured on the Next.js server.",
+        503,
+      );
+    if (
+      request.method === "GET" &&
+      segments.length === 1 &&
+      segments[0] === "me"
+    )
+      return currentUser();
+    if (request.method !== "POST")
+      return errorResponse("Method not allowed.", 405);
 
     if (segments.length === 1 && segments[0] === "login") return login(request);
-    if (segments.length === 1 && segments[0] === "refresh") return explicitRefresh();
-    if (segments.length === 1 && segments[0] === "forgot-password") return forwardPublicAction("/auth/forgot-password", request);
-    if (segments.length === 1 && segments[0] === "reset-password") return forwardPublicAction("/auth/reset-password", request);
+    if (segments.length === 1 && segments[0] === "refresh")
+      return explicitRefresh();
+    if (segments.length === 1 && segments[0] === "forgot-password")
+      return forwardPublicAction("/auth/forgot-password", request);
+    if (segments.length === 1 && segments[0] === "reset-password")
+      return forwardPublicAction("/auth/reset-password", request);
     if (segments.length === 1 && segments[0] === "change-password") {
       return changePasswordAction(request);
     }
-    if (segments.length === 2 && segments[0] === "impersonate" && segments[1]) return impersonate(segments[1]);
+    if (segments.length === 2 && segments[0] === "impersonate" && segments[1])
+      return impersonate(segments[1]);
     return errorResponse("Not found.", 404);
   } catch {
-    return errorResponse("Authentication service is temporarily unavailable.", 502);
+    return errorResponse(
+      "Authentication service is temporarily unavailable.",
+      502,
+    );
   }
 }
 
@@ -543,11 +745,26 @@ const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
   { method: "PUT", pattern: /^orders\/[\w-]+\/report$/ },
   { method: "POST", pattern: /^orders\/[\w-]+\/report\/finalize$/ },
   // Result upload (technician): start, no-show, history, signatures, outcomes, result files, submit.
-  { method: "POST", pattern: /^orders\/[\w-]+\/(start|no-show|submit-results)$/ },
-  { method: "PUT", pattern: /^orders\/[\w-]+\/(medical-history|testing-signatures)$/ },
-  { method: "POST", pattern: /^orders\/[\w-]+\/tests\/[\w-]+\/(outcome|result-files)$/ },
-  { method: "DELETE", pattern: /^orders\/[\w-]+\/tests\/[\w-]+\/result-files\/[\w-]+$/ },
-  { method: "GET", pattern: /^orders\/[\w-]+\/tests\/[\w-]+\/result-files\/[\w-]+\/download$/ },
+  {
+    method: "POST",
+    pattern: /^orders\/[\w-]+\/(start|no-show|submit-results)$/,
+  },
+  {
+    method: "PUT",
+    pattern: /^orders\/[\w-]+\/(medical-history|testing-signatures)$/,
+  },
+  {
+    method: "POST",
+    pattern: /^orders\/[\w-]+\/tests\/[\w-]+\/(outcome|result-files)$/,
+  },
+  {
+    method: "DELETE",
+    pattern: /^orders\/[\w-]+\/tests\/[\w-]+\/result-files\/[\w-]+$/,
+  },
+  {
+    method: "GET",
+    pattern: /^orders\/[\w-]+\/tests\/[\w-]+\/result-files\/[\w-]+\/download$/,
+  },
   // Super admin (the API answers 404 to anyone else) and roles. Keys may hold a colon (permissions).
   { method: "GET", pattern: /^admin\/overview$/ },
   { method: "GET", pattern: /^admin\/companies(\/[\w-]+)?$/ },
@@ -556,9 +773,15 @@ const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
   { method: "POST", pattern: /^admin\/companies\/[\w-]+\/owner\/invitation$/ },
   { method: "GET", pattern: /^(admin\/companies\/[\w-]+\/)?roles(\/[\w-]+)?$/ },
   { method: "POST", pattern: /^(admin\/companies\/[\w-]+\/)?roles$/ },
-  { method: "POST", pattern: /^(admin\/companies\/[\w-]+\/)?roles\/[\w-]+\/clone$/ },
+  {
+    method: "POST",
+    pattern: /^(admin\/companies\/[\w-]+\/)?roles\/[\w-]+\/clone$/,
+  },
   { method: "PATCH", pattern: /^(admin\/companies\/[\w-]+\/)?roles\/[\w-]+$/ },
-  { method: "PUT", pattern: /^(admin\/companies\/[\w-]+\/)?roles\/[\w-]+\/permissions$/ },
+  {
+    method: "PUT",
+    pattern: /^(admin\/companies\/[\w-]+\/)?roles\/[\w-]+\/permissions$/,
+  },
   { method: "DELETE", pattern: /^(admin\/companies\/[\w-]+\/)?roles\/[\w-]+$/ },
   { method: "GET", pattern: /^permissions$/ },
   { method: "POST", pattern: /^permissions$/ },
@@ -575,10 +798,20 @@ const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
  */
 export async function handleDataRequest(request: Request, segments: string[]) {
   const method = request.method;
-  if (method !== "GET" && !isSameOrigin(request)) return errorResponse("Cross-origin request rejected.", 403);
+  if (method !== "GET" && !isSameOrigin(request))
+    return errorResponse("Cross-origin request rejected.", 403);
   const path = segments.join("/");
-  if (!DATA_ROUTES.some((route) => route.method === method && route.pattern.test(path))) return errorResponse("Not found.", 404);
-  if (!apiBaseUrl()) return errorResponse("API_BASE_URL is not configured on the Next.js server.", 503);
+  if (
+    !DATA_ROUTES.some(
+      (route) => route.method === method && route.pattern.test(path),
+    )
+  )
+    return errorResponse("Not found.", 404);
+  if (!apiBaseUrl())
+    return errorResponse(
+      "API_BASE_URL is not configured on the Next.js server.",
+      503,
+    );
 
   try {
     const store = await cookies();
@@ -588,7 +821,8 @@ export async function handleDataRequest(request: Request, segments: string[]) {
     if (!accessToken && refreshToken) {
       const refreshed = await refreshTokens(refreshToken);
       if (refreshed === REFRESH_RACE) return raceResponse();
-      if (isUnavailable(refreshed)) return unavailableResponse(refreshed.unavailable);
+      if (isUnavailable(refreshed))
+        return unavailableResponse(refreshed.unavailable);
       if (refreshed) {
         rotated = refreshed;
         accessToken = refreshed.accessToken;
@@ -599,15 +833,30 @@ export async function handleDataRequest(request: Request, segments: string[]) {
 
     let body: unknown;
     if (method === "GET" || method === "DELETE") body = undefined;
-    else if ((request.headers.get("content-type") ?? "").startsWith("multipart/form-data")) {
+    else if (
+      (request.headers.get("content-type") ?? "").startsWith(
+        "multipart/form-data",
+      )
+    ) {
       const form = await request.formData().catch(() => null);
       const file = form?.get("file");
-      if (!form || !(file instanceof File)) return errorResponse("Choose a file to upload.", 400);
-      if (file.size > MAX_UPLOAD_BYTES) return errorResponse("This file is larger than 4 MB. Choose a smaller PDF.", 413);
+      if (!form || !(file instanceof File))
+        return errorResponse("Choose a file to upload.", 400);
+      if (file.size > MAX_UPLOAD_BYTES)
+        return errorResponse(
+          "This file is larger than 4 MB. Choose a smaller PDF.",
+          413,
+        );
       body = form;
     } else body = await request.json().catch(() => undefined);
     const query = new URL(request.url).search;
-    const { result, tokens, race, unavailable } = await protectedCall(`/${path}${query}`, method, body, accessToken, refreshToken);
+    const { result, tokens, race, unavailable } = await protectedCall(
+      `/${path}${query}`,
+      method,
+      body,
+      accessToken,
+      refreshToken,
+    );
     if (race) return raceResponse();
     if (unavailable) return unavailableResponse(unavailable);
     let response: NextResponse;
@@ -615,16 +864,25 @@ export async function handleDataRequest(request: Request, segments: string[]) {
       response = new NextResponse(result.body, {
         status: 200,
         headers: {
-          "Content-Type": result.response.headers.get("content-type") ?? "application/octet-stream",
-          "Content-Disposition": result.response.headers.get("content-disposition") ?? "attachment",
+          "Content-Type":
+            result.response.headers.get("content-type") ??
+            "application/octet-stream",
+          "Content-Disposition":
+            result.response.headers.get("content-disposition") ?? "attachment",
           "Cache-Control": "no-store, private",
         },
       });
-    } else response = result.response.ok ? jsonResponse(result.body, result.response.status) : upstreamError(result);
+    } else
+      response = result.response.ok
+        ? jsonResponse(result.body, result.response.status)
+        : upstreamError(result);
     const next = tokens ?? rotated;
     if (next) setTokens(response, next);
     return response;
   } catch {
-    return errorResponse("The service is temporarily unavailable. Try again.", 502);
+    return errorResponse(
+      "The service is temporarily unavailable. Try again.",
+      502,
+    );
   }
 }
