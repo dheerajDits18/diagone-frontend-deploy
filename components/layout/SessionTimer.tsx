@@ -1,21 +1,21 @@
 "use client";
 
 import * as React from "react";
-import { ArrowLeft, Clock, Loader2 } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock, KeyRound, Link2 as LinkIcon, Loader2, Mail, UserRoundCheck } from "lucide-react";
 import { useAuth, SESSION_WARNING_MS } from "@/context/AuthContext";
 import { useRouter } from "@/context/Router";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tooltip } from "@/components/ui/tooltip";
-import { AUTH_INPUT_CLASS, PasswordField } from "@/components/auth/PasswordField";
+import { PasswordField } from "@/components/auth/PasswordField";
 import { PasswordRules } from "@/components/auth/PasswordRules";
 import { cn } from "@/lib/utils";
 import { AuthApiError } from "@/lib/auth-api";
 import { FieldError } from "@/components/shared/Form";
 import { forgotPasswordSchema, resetPasswordSchema, signInSchema, validate, type FieldErrors } from "@/lib/validation";
-import { LogoMark } from "./Logo";
+import { AuthHeading, AuthShell } from "@/components/auth/AuthShell";
+import { AuthInput } from "@/components/auth/AuthInput";
 
 /** Final stretch of the warning when screen readers hear the countdown once more. */
 const FINAL_NOTICE_MS = 30_000;
@@ -78,7 +78,7 @@ export function SessionTimer() {
 /** Text links on the auth screens: 14 px, at least 44 px tall to tap, with a visible focus ring. */
 const AUTH_LINK_CLASS =
   "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
-const AUTH_BUTTON_CLASS = "mt-6 h-11 w-full text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
+const AUTH_BUTTON_CLASS = "mt-6 h-11 w-full rounded-lg bg-gradient-to-b from-primary to-primary-hover text-sm shadow-sm shadow-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
 
 export function SignInScreen() {
   const { locked, signIn, forgotPassword, resetPassword, lockReason, pendingLink, clearPendingLink } = useAuth();
@@ -165,127 +165,120 @@ export function SignInScreen() {
       : step === "forgot" ? "Enter your account email to request a reset link." : link.invite ? "You have been invited to Diagone. Choose a password to finish setting up your account." : "Choose a new password for your account.";
   const busyLabel = step === "password" ? "Signing in…" : step === "forgot" ? "Requesting…" : "Saving…";
 
+  const HeadingIcon = linkInvalid ? LinkIcon : step === "password" ? UserRoundCheck : step === "forgot" ? Mail : KeyRound;
+
   return (
-    <div className="fixed inset-0 z-[70] grid overflow-y-auto bg-surface md:grid-cols-2">
-      <div className="flex flex-col px-6 py-8 md:px-16">
-        <div className="flex flex-col items-center">
-          <LogoMark tone="brand" className="size-12" />
-          <span className="mt-1 text-lg font-bold tracking-[0.2em] text-accent">DIAGONE</span>
-        </div>
-        <form className="mx-auto mt-12 w-full max-w-sm" onSubmit={submit} noValidate>
-          {(step === "forgot" || step === "reset") && (
-            <button type="button" onClick={backToSignIn} className={cn(AUTH_LINK_CLASS, "mb-4")}>
-              <ArrowLeft className="size-4" aria-hidden />
-              Back to sign in
-            </button>
-          )}
-          <h1 className="text-center text-xl font-semibold text-ink">{heading}</h1>
-          <p className="mt-1 text-center text-sm text-muted">{subtitle}</p>
+    <AuthShell>
+      <form onSubmit={submit} noValidate>
+        {(step === "forgot" || step === "reset") && (
+          <button type="button" onClick={backToSignIn} className={cn(AUTH_LINK_CLASS, "-mt-2 mb-3")}>
+            <ArrowLeft className="size-4" aria-hidden />
+            Back to sign in
+          </button>
+        )}
+        <AuthHeading icon={HeadingIcon} title={heading} subtitle={subtitle} />
 
-          {(step === "password" || step === "forgot") && (
-            <div className="mt-8 space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="si-email">Email</Label>
-                <Input
-                  id="si-email"
-                  name="email"
-                  type="email"
-                  autoComplete="username"
-                  className={AUTH_INPUT_CLASS}
-                  value={email}
-                  onChange={(event) => { setEmail(event.target.value); if (fields.email) setFields((f) => ({ ...f, email: undefined })); }}
-                  invalid={!!fields.email}
-                  aria-describedby={fields.email ? "si-email-error" : undefined}
-                />
-                <FieldError id="si-email-error">{fields.email}</FieldError>
-              </div>
-              {step === "password" && (
-                <div className="space-y-1.5">
-                  <Label htmlFor="si-pass">Password</Label>
-                  <PasswordField
-                    id="si-pass"
-                    name="password"
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(event) => { setPassword(event.target.value); if (fields.password) setFields((f) => ({ ...f, password: undefined })); }}
-                    invalid={!!fields.password}
-                    aria-describedby={fields.password ? "si-pass-error" : undefined}
-                  />
-                  <FieldError id="si-pass-error">{fields.password}</FieldError>
-                </div>
-              )}
+        {(step === "password" || step === "forgot") && (
+          <div className="mt-8 space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="si-email">Email</Label>
+              <AuthInput
+                id="si-email"
+                name="email"
+                type="email"
+                icon={Mail}
+                placeholder="name@company.com"
+                autoComplete="username"
+                value={email}
+                onChange={(event) => { setEmail(event.target.value); if (fields.email) setFields((f) => ({ ...f, email: undefined })); }}
+                invalid={!!fields.email}
+                aria-describedby={fields.email ? "si-email-error" : undefined}
+              />
+              <FieldError id="si-email-error">{fields.email}</FieldError>
             </div>
-          )}
+            {step === "password" && (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="si-pass">Password</Label>
+                  <button type="button" onClick={() => { setStep("forgot"); setFields({}); setNotice(null); }} className="cursor-pointer rounded text-[13px] font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                    Forgot password?
+                  </button>
+                </div>
+                <PasswordField
+                  id="si-pass"
+                  name="password"
+                  leadingIcon
+                  placeholder="Enter your password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(event) => { setPassword(event.target.value); if (fields.password) setFields((f) => ({ ...f, password: undefined })); }}
+                  invalid={!!fields.password}
+                  aria-describedby={fields.password ? "si-pass-error" : undefined}
+                />
+                <FieldError id="si-pass-error">{fields.password}</FieldError>
+              </div>
+            )}
+          </div>
+        )}
 
-          {step === "reset" && !linkInvalid && (
-            <div className="mt-8 space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="si-new-password">New password</Label>
-                <PasswordField
-                  id="si-new-password"
-                  name="new-password"
-                  autoComplete="new-password"
-                  autoFocus
-                  value={newPassword}
-                  onChange={(event) => { setNewPassword(event.target.value); if (fields.newPassword) setFields((f) => ({ ...f, newPassword: undefined })); }}
-                  invalid={!!fields.newPassword}
-                  aria-describedby={fields.newPassword ? "si-new-password-error si-password-rules" : "si-password-rules"}
-                />
-                <FieldError id="si-new-password-error">{fields.newPassword}</FieldError>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="si-confirm-password">Confirm new password</Label>
-                <PasswordField
-                  id="si-confirm-password"
-                  name="confirm-password"
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  onChange={(event) => { setConfirmPassword(event.target.value); if (fields.confirmPassword) setFields((f) => ({ ...f, confirmPassword: undefined })); }}
-                  invalid={!!fields.confirmPassword}
-                  aria-describedby={fields.confirmPassword ? "si-confirm-error" : undefined}
-                />
-                <FieldError id="si-confirm-error">{fields.confirmPassword}</FieldError>
-              </div>
+        {step === "reset" && !linkInvalid && (
+          <div className="mt-8 space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="si-new-password">New password</Label>
+              <PasswordField
+                id="si-new-password"
+                name="new-password"
+                leadingIcon
+                autoComplete="new-password"
+                autoFocus
+                value={newPassword}
+                onChange={(event) => { setNewPassword(event.target.value); if (fields.newPassword) setFields((f) => ({ ...f, newPassword: undefined })); }}
+                invalid={!!fields.newPassword}
+                aria-describedby={fields.newPassword ? "si-new-password-error si-password-rules" : "si-password-rules"}
+              />
+              <FieldError id="si-new-password-error">{fields.newPassword}</FieldError>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="si-confirm-password">Confirm new password</Label>
+              <PasswordField
+                id="si-confirm-password"
+                name="confirm-password"
+                leadingIcon
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(event) => { setConfirmPassword(event.target.value); if (fields.confirmPassword) setFields((f) => ({ ...f, confirmPassword: undefined })); }}
+                invalid={!!fields.confirmPassword}
+                aria-describedby={fields.confirmPassword ? "si-confirm-error" : undefined}
+              />
+              <FieldError id="si-confirm-error">{fields.confirmPassword}</FieldError>
+            </div>
+            <div className="rounded-lg border border-hairline bg-slate-50/70 px-3.5 py-3">
               <PasswordRules id="si-password-rules" password={newPassword} />
             </div>
-          )}
-          {notice && <p className="mt-3 text-sm text-emerald-700" role="status">{notice}</p>}
-          {linkInvalid ? (
-            link.invite ? (
-              <Button type="button" className={AUTH_BUTTON_CLASS} onClick={backToSignIn}>Back to sign in</Button>
-            ) : (
-              <Button type="button" className={AUTH_BUTTON_CLASS} onClick={() => { setLinkInvalid(false); setStep("forgot"); }}>
-                Request a new link
-              </Button>
-            )
+          </div>
+        )}
+
+        {notice && (
+          <p className="animate-fade-in mt-5 flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-3 text-sm text-emerald-800" role="status">
+            <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden />
+            {notice}
+          </p>
+        )}
+        {linkInvalid ? (
+          link.invite ? (
+            <Button type="button" className={AUTH_BUTTON_CLASS} onClick={backToSignIn}>Back to sign in</Button>
           ) : (
-            <Button type="submit" className={AUTH_BUTTON_CLASS} disabled={submitting} aria-busy={submitting || undefined}>
-              {submitting && <Loader2 className="motion-safe:animate-spin" aria-hidden />}
-              {submitting ? busyLabel : step === "password" ? "Sign in" : step === "forgot" ? "Request reset link" : link.invite ? "Set password" : "Update password"}
+            <Button type="button" className={AUTH_BUTTON_CLASS} onClick={() => { setLinkInvalid(false); setStep("forgot"); }}>
+              Request a new link
             </Button>
-          )}
-          {step === "password" && (
-            <div className="mt-2 text-center">
-              <button type="button" onClick={() => { setStep("forgot"); setFields({}); setNotice(null); }} className={AUTH_LINK_CLASS}>
-                Forgot password?
-              </button>
-            </div>
-          )}
-        </form>
-      </div>
-      <div className="relative hidden overflow-hidden bg-navy md:block" aria-hidden>
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,#0f5d86_0,transparent_45%),radial-gradient(circle_at_80%_70%,#0b6a9a_0,transparent_40%)]" />
-        <svg viewBox="0 0 400 400" className="absolute inset-0 m-auto w-[80%] opacity-90">
-          <circle cx="200" cy="200" r="150" fill="none" stroke="#ffffff22" strokeWidth="2" />
-          <circle cx="200" cy="200" r="110" fill="none" stroke="#ffffff33" strokeWidth="2" />
-          <circle cx="200" cy="200" r="70" fill="none" stroke="#ffffff44" strokeWidth="2" />
-          <path d="M40 210h70l25-60 40 120 25-60h160" fill="none" stroke="#7dd3fc" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        <div className="absolute bottom-10 left-10 right-10 text-white">
-          <p className="text-2xl font-semibold">Balance and hearing diagnostics, from referral to report.</p>
-          <p className="mt-2 text-sm text-white/70">Orders, scheduling, testing and diagnosis in one secure workspace.</p>
-        </div>
-      </div>
-    </div>
+          )
+        ) : (
+          <Button type="submit" className={AUTH_BUTTON_CLASS} disabled={submitting} aria-busy={submitting || undefined}>
+            {submitting && <Loader2 className="motion-safe:animate-spin" aria-hidden />}
+            {submitting ? busyLabel : step === "password" ? "Sign in" : step === "forgot" ? "Request reset link" : link.invite ? "Set password" : "Update password"}
+          </Button>
+        )}
+      </form>
+    </AuthShell>
   );
 }
