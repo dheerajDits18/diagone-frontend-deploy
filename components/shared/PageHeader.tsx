@@ -30,7 +30,7 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <div className={cn("border-b border-hairline bg-surface px-4 md:px-5", tabs ? "pt-2.5" : "py-3", className)}>
+    <div className={cn("border-b border-hairline bg-surface px-4 md:px-5", tabs ? "pt-3" : "py-3", className)}>
       {crumbs && crumbs.length > 0 && (
         <nav aria-label="Breadcrumb" className="mb-1 flex flex-wrap items-center gap-1 text-[11px]">
           {crumbs.map((c, i) => (
@@ -53,9 +53,9 @@ export function PageHeader({
           {meta}
           {tools && <div className="flex items-center gap-1 border-l border-hairline pl-2.5">{tools}</div>}
         </div>
-        {tabs && <div className="order-last w-full md:order-none md:mx-auto md:w-auto">{tabs}</div>}
         {actions && <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
+      {tabs && <div className="mt-1.5 -mb-px">{tabs}</div>}
     </div>
   );
 }
