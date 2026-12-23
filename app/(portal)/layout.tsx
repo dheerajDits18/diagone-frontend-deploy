@@ -3,7 +3,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { matchRoute } from "@/lib/routes";
 
 /** Paths the shell opens itself that are not in the route table. */
-const SHELL_PATHS = new Set(["", "login"]);
+const SHELL_PATHS = new Set(["", "login", "reset-password"]);
 
 export default async function PortalLayout({ params }: { params: Promise<{ path?: string[] }> }) {
   const { path } = await params;
