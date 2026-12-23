@@ -119,7 +119,9 @@ export function RoleEditor({ roleKey }: { roleKey?: string }) {
         permissions: f.permissions,
         home: "dashboard",
         persona: personaForCustomRole(label, f.scope, f.permissions),
+        kind: f.scope === "practice" ? "practice" : "operator",
         isSuperAdmin: false,
+        shared: false,
         builtIn: false,
       };
       data.createRole(role);

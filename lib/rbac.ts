@@ -1,17 +1,19 @@
-import type {
-  BuiltInRoleKey,
-  KnownPermission,
-  Permission,
-  PermissionDefinition,
-  RoleDefinition,
-  RoleKey,
-  RoleScope,
+import {
+  kindMayHold,
+  PERMISSION_APPLIES_TO,
+  type BuiltInRoleKey,
+  type KnownPermission,
+  type Permission,
+  type PermissionDefinition,
+  type RoleDefinition,
+  type RoleKey,
+  type RoleScope,
 } from "@/types/rbac";
 
 /**
- * Built-in roles and permissions. These are the seed values only: at runtime
- * roles and permissions live in the data store (and in the API's database), so a
- * Super Admin can add roles and permission keys without a code change.
+ * Built-in roles and permissions: sample values for the screens that still run on sample data.
+ * The API is the source: its permission catalog is fixed in code, and its built-in roles are shared
+ * by every company (a company clones one to change it).
  */
 
 /**
@@ -34,7 +36,14 @@ const P = (
   module: string,
   label: string,
   description: string,
-): PermissionDefinition => ({ key, module, label, description, builtIn: true });
+): PermissionDefinition => ({
+  key,
+  module,
+  label,
+  description,
+  builtIn: true,
+  appliesTo: PERMISSION_APPLIES_TO[key] ?? "company",
+});
 
 /** Same catalog the API seeds (`permission` table). */
 export const BUILT_IN_PERMISSION_DEFS: PermissionDefinition[] = [
@@ -177,30 +186,55 @@ export const BUILT_IN_PERMISSION_DEFS: PermissionDefinition[] = [
     "Manage roles & permissions",
     "Create custom roles, clone built-in ones and choose their permissions.",
   ),
+  P(
+    "company:manage",
+    "Platform",
+    "Manage companies",
+    "Create, rename, suspend and reactivate companies, and invite their owners.",
+  ),
+  P(
+    "catalog:manage",
+    "Platform",
+    "Manage the shared catalog",
+    "Edit the tests, question sets and settings every company uses.",
+  ),
+  P(
+    "user:impersonate",
+    "Platform",
+    "Act as another user",
+    "Sign in as another platform account for 30 minutes. Every action is audited.",
+  ),
 ];
 
+/** A built-in role: shared by every company, and the Super Admin role is the platform kind. */
 const R = (
-  d: Omit<RoleDefinition, "builtIn" | "isSuperAdmin"> & {
-    isSuperAdmin?: boolean;
-  },
-): RoleDefinition => ({ isSuperAdmin: false, builtIn: true, ...d });
+  d: Omit<RoleDefinition, "builtIn" | "isSuperAdmin" | "shared">,
+): RoleDefinition => ({
+  ...d,
+  isSuperAdmin: d.kind === "platform",
+  shared: true,
+  builtIn: true,
+});
 
 export const BUILT_IN_ROLES: Record<BuiltInRoleKey, RoleDefinition> = {
   superadmin: R({
     key: "superadmin",
     label: "Super Admin",
     shortLabel: "Super Admin",
-    description: "Full access to everything. Creates roles and permissions.",
+    description:
+      "Runs the platform: companies, the shared catalog and the built-in roles. Sees no company's patients or orders.",
     persona: {
       name: "Morgan Hale",
       title: "Platform administrator",
       org: "Diagone HQ",
       scopeId: "dl_austin_s",
     },
-    permissions: [],
+    permissions: BUILT_IN_PERMISSION_DEFS.filter((p) =>
+      kindMayHold("platform", p.appliesTo),
+    ).map((p) => p.key),
     home: "dashboard",
     scope: "all",
-    isSuperAdmin: true,
+    kind: "platform",
   }),
   clinic: R({
     key: "clinic",
@@ -227,6 +261,7 @@ export const BUILT_IN_ROLES: Record<BuiltInRoleKey, RoleDefinition> = {
     ],
     home: "dashboard",
     scope: "practice",
+    kind: "practice",
   }),
   doctor: R({
     key: "doctor",
@@ -251,6 +286,7 @@ export const BUILT_IN_ROLES: Record<BuiltInRoleKey, RoleDefinition> = {
     ],
     home: "dashboard",
     scope: "practice",
+    kind: "practice",
   }),
   technician: R({
     key: "technician",
@@ -273,6 +309,7 @@ export const BUILT_IN_ROLES: Record<BuiltInRoleKey, RoleDefinition> = {
     ],
     home: "dashboard",
     scope: "assigned",
+    kind: "operator",
   }),
   operations: R({
     key: "operations",
@@ -308,6 +345,7 @@ export const BUILT_IN_ROLES: Record<BuiltInRoleKey, RoleDefinition> = {
     ],
     home: "dashboard",
     scope: "all",
+    kind: "operator",
   }),
   company_owner: R({
     key: "company_owner",
@@ -324,6 +362,7 @@ export const BUILT_IN_ROLES: Record<BuiltInRoleKey, RoleDefinition> = {
     permissions: [],
     home: "dashboard",
     scope: "all",
+    kind: "operator",
   }),
 };
 
@@ -342,9 +381,9 @@ export function seedRoles(): RoleDefinition[] {
   return BUILT_IN_ROLE_ORDER.map((k) => structuredClone(BUILT_IN_ROLES[k]));
 }
 
-/** Super Admin passes every check, including permissions created later. */
+/** A role holds exactly its listed permissions. Super Admin too: it has no bypass (U3). */
 export function can(def: RoleDefinition, permission: Permission): boolean {
-  return def.isSuperAdmin || def.permissions.includes(permission);
+  return def.permissions.includes(permission);
 }
 
 export function canAny(

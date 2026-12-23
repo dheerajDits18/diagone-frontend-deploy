@@ -1,11 +1,20 @@
 "use client";
 import { replaceTo } from "@/context/Router";
 
-
 import * as React from "react";
-import type { Permission, RoleDefinition, RoleKey, RoleScope } from "@/types/rbac";
+import {
+  ROLE_KINDS,
+  type Permission,
+  type RoleDefinition,
+  type RoleKey,
+  type RoleScope,
+} from "@/types/rbac";
 import { can as canFn, viewOf, type ViewKey } from "@/lib/rbac";
-import { openSessionSync, type SessionMessage, type SessionSync } from "@/lib/session-sync";
+import {
+  openSessionSync,
+  type SessionMessage,
+  type SessionSync,
+} from "@/lib/session-sync";
 import { useData } from "@/context/DataStore";
 import {
   changePassword as changePasswordWithApi,
@@ -41,7 +50,10 @@ interface AuthState {
   /** Resolves to the API's message, which says whether a reset email is on its way. */
   forgotPassword: (email: string) => Promise<string | undefined>;
   resetPassword: (token: string, newPassword: string) => Promise<void>;
-  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  changePassword: (
+    currentPassword: string,
+    newPassword: string,
+  ) => Promise<void>;
   impersonate: (userId: string) => Promise<void>;
   stopImpersonating: () => Promise<void>;
   /** Live permission check: reads the role from the data store, so edits apply at once. */
@@ -81,13 +93,22 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** True when the error says nothing about the session: a lost refresh race, a rate limit or an unreachable API. */
 function sessionMayBeAlive(reason: unknown): boolean {
-  if (reason instanceof AuthApiError) return reason.code === "REFRESH_RACE" || reason.status === 429 || reason.status >= 500;
+  if (reason instanceof AuthApiError)
+    return (
+      reason.code === "REFRESH_RACE" ||
+      reason.status === 429 ||
+      reason.status >= 500
+    );
   return reason instanceof TypeError; // fetch failed: network down
 }
 
 /** Reads a reset or invitation link from the address. Only /reset-password links count. */
 function readPendingLink(): PendingLink | null {
-  if (typeof window === "undefined" || window.location.pathname !== "/reset-password") return null;
+  if (
+    typeof window === "undefined" ||
+    window.location.pathname !== "/reset-password"
+  )
+    return null;
   const params = new URLSearchParams(window.location.search);
   const token = params.get("token");
   return token ? { token, invite: params.get("invite") === "1" } : null;
@@ -99,7 +120,8 @@ async function restoreWithRetry(): Promise<AuthProfile> {
     try {
       return await restoreApiSession();
     } catch (reason) {
-      const race = reason instanceof AuthApiError && reason.code === "REFRESH_RACE";
+      const race =
+        reason instanceof AuthApiError && reason.code === "REFRESH_RACE";
       if (!race || attempt >= RESTORE_RACE_DELAYS_MS.length) throw reason;
       await sleep(RESTORE_RACE_DELAYS_MS[attempt]);
     }
@@ -109,7 +131,9 @@ async function restoreWithRetry(): Promise<AuthProfile> {
 const AuthCtx = React.createContext<AuthState | null>(null);
 
 function record(value: unknown): Record<string, unknown> {
-  return typeof value === "object" && value !== null ? value as Record<string, unknown> : {};
+  return typeof value === "object" && value !== null
+    ? (value as Record<string, unknown>)
+    : {};
 }
 
 function text(value: unknown): string | undefined {
@@ -124,7 +148,12 @@ export class MissingRoleError extends Error {
   }
 }
 
-const SCOPES: readonly RoleScope[] = ["practice", "assigned", "location", "all"];
+const SCOPES: readonly RoleScope[] = [
+  "practice",
+  "assigned",
+  "location",
+  "all",
+];
 
 /**
  * The role exactly as the API sends it (F-6). Permissions, home page and the Super Admin flag come
@@ -136,10 +165,13 @@ function roleFromProfile(profile: AuthProfile): RoleDefinition {
   const key = text(role.key);
   const home = text(role.home);
   const scope = SCOPES.find((value) => value === role.scope);
-  if (!key || !home || !scope || !Array.isArray(role.permissions)) throw new MissingRoleError();
+  if (!key || !home || !scope || !Array.isArray(role.permissions))
+    throw new MissingRoleError();
 
   const persona = record(role.persona);
-  const userName = [text(user.firstName), text(user.lastName)].filter(Boolean).join(" ");
+  const userName = [text(user.firstName), text(user.lastName)]
+    .filter(Boolean)
+    .join(" ");
   return {
     key,
     label: text(role.label) ?? key,
@@ -153,10 +185,16 @@ function roleFromProfile(profile: AuthProfile): RoleDefinition {
       referringProviderId: text(persona.referringProviderId),
       technicianId: text(persona.technicianId),
     },
-    permissions: role.permissions.filter((permission): permission is string => typeof permission === "string") as Permission[],
+    permissions: role.permissions.filter(
+      (permission): permission is string => typeof permission === "string",
+    ) as Permission[],
     home,
     scope,
+    kind:
+      ROLE_KINDS.find((value) => value === role.kind) ??
+      (role.isSuperAdmin === true ? "platform" : "operator"),
     isSuperAdmin: role.isSuperAdmin === true,
+    shared: role.shared === true,
     builtIn: role.builtIn === true,
   };
 }
@@ -171,7 +209,9 @@ const SIGNED_OUT_ROLE: RoleDefinition = {
   permissions: [],
   home: "dashboard",
   scope: "practice",
+  kind: "practice",
   isSuperAdmin: false,
+  shared: false,
   builtIn: false,
 };
 
@@ -182,11 +222,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [apiAuthenticated, setApiAuthenticated] = React.useState(false);
   const [isImpersonating, setIsImpersonating] = React.useState(false);
   const [authReady, setAuthReady] = React.useState(false);
-  const [expiresAt, setExpiresAt] = React.useState(() => Date.now() + SESSION_TIMEOUT_MS);
+  const [expiresAt, setExpiresAt] = React.useState(
+    () => Date.now() + SESSION_TIMEOUT_MS,
+  );
   const [locked, setLocked] = React.useState(true);
   const [lockReason, setLockReason] = React.useState<LockReason>("signout");
   // Read once on load. The effect below takes the token out of the address bar.
-  const [pendingLink, setPendingLink] = React.useState<PendingLink | null>(readPendingLink);
+  const [pendingLink, setPendingLink] = React.useState<PendingLink | null>(
+    readPendingLink,
+  );
   const clearPendingLink = React.useCallback(() => setPendingLink(null), []);
   React.useEffect(() => {
     if (pendingLink) window.history.replaceState(null, "", "/login");
@@ -196,16 +240,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const def = apiRole ?? SIGNED_OUT_ROLE;
   const role = viewOf(def);
 
-  const applyApiProfile = React.useCallback((profile: AuthProfile, impersonating = false): string => {
-    const nextRole = roleFromProfile(profile);
-    setApiRole(nextRole);
-    setCompany(companyFromProfile(profile));
-    setApiAuthenticated(true);
-    setIsImpersonating(impersonating);
-    setLocked(false);
-    setExpiresAt(Date.now() + SESSION_TIMEOUT_MS);
-    return nextRole.home;
-  }, []);
+  const applyApiProfile = React.useCallback(
+    (profile: AuthProfile, impersonating = false): string => {
+      const nextRole = roleFromProfile(profile);
+      setApiRole(nextRole);
+      setCompany(companyFromProfile(profile));
+      setApiAuthenticated(true);
+      setIsImpersonating(impersonating);
+      setLocked(false);
+      setExpiresAt(Date.now() + SESSION_TIMEOUT_MS);
+      return nextRole.home;
+    },
+    [],
+  );
 
   React.useEffect(() => {
     let active = true;
@@ -227,7 +274,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .finally(() => {
         if (active) setAuthReady(true);
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [applyApiProfile]);
 
   // Keep the data store's actor in sync for audit attribution.
@@ -237,7 +286,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Tabs share activity and sign-outs (FE-3): the session ends only when every tab has been idle.
   const syncRef = React.useRef<SessionSync | null>(null);
-  const onSyncRef = React.useRef<(message: SessionMessage) => void>(() => undefined);
+  const onSyncRef = React.useRef<(message: SessionMessage) => void>(
+    () => undefined,
+  );
   React.useEffect(() => {
     const sync = openSessionSync((message) => onSyncRef.current(message));
     syncRef.current = sync;
@@ -246,7 +297,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       syncRef.current = null;
     };
   }, []);
-  const shareActivity = React.useCallback((at: number) => syncRef.current?.post({ type: "activity", at }), []);
+  const shareActivity = React.useCallback(
+    (at: number) => syncRef.current?.post({ type: "activity", at }),
+    [],
+  );
 
   /** Shows the sign-in screen in this tab only. The API and the other tabs are handled by the caller. */
   const lockHere = React.useCallback((reason: LockReason) => {
@@ -261,13 +315,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     onSyncRef.current = (message) => {
       if (message.type === "activity") {
-        if (!locked) setExpiresAt((current) => Math.max(current, message.at + SESSION_TIMEOUT_MS));
+        if (!locked)
+          setExpiresAt((current) =>
+            Math.max(current, message.at + SESSION_TIMEOUT_MS),
+          );
       } else if (message.type === "signout") {
         // Another tab ended the session and already told the API.
         if (!locked) lockHere(message.reason);
       } else if (locked && !pendingLink) {
         // Another tab signed in: the cookies are shared, so this tab can pick up the same session.
-        void restoreApiSession().then((profile) => applyApiProfile(profile, profile.isImpersonating === true)).catch(() => undefined);
+        void restoreApiSession()
+          .then((profile) =>
+            applyApiProfile(profile, profile.isImpersonating === true),
+          )
+          .catch(() => undefined);
       }
     };
   }, [applyApiProfile, lockHere, locked, pendingLink]);
@@ -277,7 +338,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setExpiresAt(now + SESSION_TIMEOUT_MS);
     shareActivity(now);
     if (apiAuthenticated) {
-      const sessionCheck = isImpersonating ? restoreApiSession() : refreshApiSession();
+      const sessionCheck = isImpersonating
+        ? restoreApiSession()
+        : refreshApiSession();
       void sessionCheck.catch((reason: unknown) => {
         // A lost refresh race, a rate limit or an unreachable API is not a sign-out; the next check can succeed.
         if (sessionMayBeAlive(reason)) return;
@@ -291,27 +354,53 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [apiAuthenticated, isImpersonating, shareActivity]);
 
-  const signIn = React.useCallback(async (email: string, password: string) => {
-    const profile = await signInWithApi(email, password);
-    const home = applyApiProfile(profile);
-    syncRef.current?.post({ type: "signin" });
-    data.log("session", "Signed in", "Authenticated with the Diagone API.");
-    return home;
-  }, [applyApiProfile, data]);
+  const signIn = React.useCallback(
+    async (email: string, password: string) => {
+      const profile = await signInWithApi(email, password);
+      const home = applyApiProfile(profile);
+      syncRef.current?.post({ type: "signin" });
+      data.log("session", "Signed in", "Authenticated with the Diagone API.");
+      return home;
+    },
+    [applyApiProfile, data],
+  );
 
-  const forgotPassword = React.useCallback((email: string) => requestPasswordReset(email), []);
-  const resetPassword = React.useCallback((token: string, newPassword: string) => resetPasswordWithApi(token, newPassword), []);
-  const changePassword = React.useCallback((currentPassword: string, newPassword: string) => changePasswordWithApi(currentPassword, newPassword), []);
-  const impersonate = React.useCallback(async (userId: string) => {
-    if (!def.isSuperAdmin) throw new Error("Only a Super Admin can impersonate another user.");
-    const profile = await impersonateUser(userId);
-    applyApiProfile(profile, true);
-    data.log("session", "Impersonation started", `Acting as ${roleFromProfile(profile).persona.name}.`);
-  }, [applyApiProfile, data, def.isSuperAdmin]);
+  const forgotPassword = React.useCallback(
+    (email: string) => requestPasswordReset(email),
+    [],
+  );
+  const resetPassword = React.useCallback(
+    (token: string, newPassword: string) =>
+      resetPasswordWithApi(token, newPassword),
+    [],
+  );
+  const changePassword = React.useCallback(
+    (currentPassword: string, newPassword: string) =>
+      changePasswordWithApi(currentPassword, newPassword),
+    [],
+  );
+  const impersonate = React.useCallback(
+    async (userId: string) => {
+      if (!def.isSuperAdmin)
+        throw new Error("Only a Super Admin can impersonate another user.");
+      const profile = await impersonateUser(userId);
+      applyApiProfile(profile, true);
+      data.log(
+        "session",
+        "Impersonation started",
+        `Acting as ${roleFromProfile(profile).persona.name}.`,
+      );
+    },
+    [applyApiProfile, data, def.isSuperAdmin],
+  );
   const stopImpersonating = React.useCallback(async () => {
     const profile = await stopImpersonatingWithApi();
     applyApiProfile(profile);
-    data.log("session", "Impersonation ended", "Returned to the administrator session.");
+    data.log(
+      "session",
+      "Impersonation ended",
+      "Returned to the administrator session.",
+    );
   }, [applyApiProfile, data]);
 
   // Any user activity resets the idle timer (throttled).
@@ -327,8 +416,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     };
     const events = ["mousedown", "keydown", "scroll", "touchstart"];
-    events.forEach((e) => window.addEventListener(e, onActivity, { passive: true }));
-    return () => events.forEach((e) => window.removeEventListener(e, onActivity));
+    events.forEach((e) =>
+      window.addEventListener(e, onActivity, { passive: true }),
+    );
+    return () =>
+      events.forEach((e) => window.removeEventListener(e, onActivity));
   }, [locked, shareActivity]);
 
   React.useEffect(() => {
@@ -339,7 +431,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (apiAuthenticated) void signOutFromApi().catch(() => undefined);
         lockHere("timeout");
         syncRef.current?.post({ type: "signout", reason: "timeout" });
-        data.log("session", "Session timed out", "Automatic logoff after 15 minutes idle.");
+        data.log(
+          "session",
+          "Session timed out",
+          "Automatic logoff after 15 minutes idle.",
+        );
       }
     }, 1000);
     return () => window.clearInterval(id);

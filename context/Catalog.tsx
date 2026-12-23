@@ -1,7 +1,16 @@
 "use client";
 
 import * as React from "react";
-import type { DiagoneLocation, Order, Patient, Practice, ReferringProvider, Technician, TestType, TimeWindow } from "@/types/domain";
+import type {
+  DiagoneLocation,
+  Order,
+  Patient,
+  Practice,
+  ReferringProvider,
+  Technician,
+  TestType,
+  TimeWindow,
+} from "@/types/domain";
 import { useAuth } from "@/context/AuthContext";
 import { api, describeApiError, listAll } from "@/lib/api";
 import { useLoad, type LoadStatus } from "@/lib/use-load";
@@ -48,15 +57,26 @@ interface Loaded {
 }
 
 export function CatalogProvider({ children }: { children: React.ReactNode }) {
-  const { apiAuthenticated, roleKey, isImpersonating } = useAuth();
+  const { apiAuthenticated, roleKey, isImpersonating, isSuperAdmin } =
+    useAuth();
   // The key changes with the signed-in user, so one user's patients never show for the next.
-  const load = useLoad<Loaded>(apiAuthenticated ? `catalog:${roleKey}:${isImpersonating}` : null, async () => {
-    // The reference call goes first: if the token has expired it is refreshed once here,
-    // and the other calls then reuse the new token without racing each other.
-    const reference = await api.get<Reference>("reference");
-    const [practices, providers, patients] = await Promise.all([api.get<Practice[]>("practices"), api.get<ReferringProvider[]>("providers"), listAll<Patient>("patients")]);
-    return { reference, practices, providers, patients };
-  });
+  // A Super Admin sees no company's data (the API answers 403), so the platform view loads none of it.
+  const load = useLoad<Loaded>(
+    apiAuthenticated && !isSuperAdmin
+      ? `catalog:${roleKey}:${isImpersonating}`
+      : null,
+    async () => {
+      // The reference call goes first: if the token has expired it is refreshed once here,
+      // and the other calls then reuse the new token without racing each other.
+      const reference = await api.get<Reference>("reference");
+      const [practices, providers, patients] = await Promise.all([
+        api.get<Practice[]>("practices"),
+        api.get<ReferringProvider[]>("providers"),
+        listAll<Patient>("patients"),
+      ]);
+      return { reference, practices, providers, patients };
+    },
+  );
   const { data, mutate } = load;
 
   const value = React.useMemo<Catalog>(() => {
@@ -64,13 +84,24 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
     const patients = data?.patients ?? [];
     return {
       status: load.status,
-      error: load.status === "error" ? describeApiError(load.error, "The order data could not be loaded.") : null,
+      error:
+        load.status === "error"
+          ? describeApiError(load.error, "The order data could not be loaded.")
+          : null,
       reference: ref,
       practices: data?.practices ?? [],
       providers: data?.providers ?? [],
       patients,
       reload: load.reload,
-      addPatient: (patient) => data && mutate({ ...data, patients: [patient, ...data.patients.filter((p) => p.id !== patient.id)] }),
+      addPatient: (patient) =>
+        data &&
+        mutate({
+          ...data,
+          patients: [
+            patient,
+            ...data.patients.filter((p) => p.id !== patient.id),
+          ],
+        }),
       practice: (id) => data?.practices.find((p) => p.id === id),
       provider: (id) => data?.providers.find((p) => p.id === id),
       patient: (id) => patients.find((p) => p.id === id),

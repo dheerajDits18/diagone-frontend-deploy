@@ -60,9 +60,9 @@ function RolesTable() {
   return (
     <>
       <p className="max-w-3xl text-[12.5px] text-subtle">
-        A role decides what a user can see and do. Super Admin always has every
-        permission. Built-in roles can be edited but not deleted. Switch to any
-        role from the top bar to try it.
+        A role decides what a user can see and do. Super Admin holds only the
+        platform permissions. Built-in roles can be edited but not deleted.
+        Switch to any role from the top bar to try it.
       </p>
       <div className="flex items-center gap-2">
         <SearchInput
@@ -108,11 +108,7 @@ function RolesTable() {
                 </TD>
                 <TD>{VIEW_LABEL[viewOf(r)]}</TD>
                 <TD>{SCOPE_INFO[r.scope].label}</TD>
-                <TD>
-                  {r.isSuperAdmin
-                    ? "All, always"
-                    : `${r.permissions.length} of ${total}`}
-                </TD>
+                <TD>{`${r.permissions.length} of ${total}`}</TD>
                 <TD>
                   {r.isSuperAdmin ? (
                     <Pill tone="violet">Super Admin</Pill>
@@ -144,7 +140,7 @@ function PermissionsTable() {
   );
   const modules = [...new Set(rows.map((p) => p.module))];
   const holders = (key: string) =>
-    data.roles.filter((r) => r.isSuperAdmin || r.permissions.includes(key));
+    data.roles.filter((r) => r.permissions.includes(key));
   return (
     <>
       <p className="max-w-3xl text-[12.5px] text-subtle">
