@@ -302,7 +302,13 @@ export interface BookingHold {
   releaseAt: ISODateTime;
 }
 
-export type AppointmentStatus = "requested" | "scheduled" | "in_progress" | "completed" | "no_show" | "cancelled";
+export type AppointmentStatus =
+  | "requested"
+  | "scheduled"
+  | "in_progress"
+  | "completed"
+  | "no_show"
+  | "cancelled";
 
 export interface Appointment {
   id: string;
@@ -396,7 +402,8 @@ export interface AppointmentRecord {
   locationId: string;
   assignedTests: number;
   scheduledOn: ISODate;
-  status: "new" | "confirmed" | "rescheduled" | "done" | "cancelled" | "no_show";
+  status:
+    "new" | "confirmed" | "rescheduled" | "done" | "cancelled" | "no_show";
   editedAt: ISODateTime;
   editor: string;
 }
@@ -452,7 +459,8 @@ export interface Order {
  * ------------------------------------------------------------------------- */
 
 export type IntakeChannel = "fax" | "email";
-export type IntakeStatus = "new" | "in_review" | "needs_information" | "converted" | "deleted";
+export type IntakeStatus =
+  "new" | "in_review" | "needs_information" | "converted" | "deleted";
 
 export interface IntakeItem {
   id: string;
@@ -496,7 +504,18 @@ export interface Invoice {
   settledNote?: string;
 }
 
-export type AuditCategory = "order" | "booking" | "insurance" | "testing" | "signature" | "report" | "phi_access" | "intake" | "billing" | "session" | "admin";
+export type AuditCategory =
+  | "order"
+  | "booking"
+  | "insurance"
+  | "testing"
+  | "signature"
+  | "report"
+  | "phi_access"
+  | "intake"
+  | "billing"
+  | "session"
+  | "admin";
 
 export interface AuditEvent {
   id: string;

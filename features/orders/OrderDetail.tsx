@@ -1,7 +1,17 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, CalendarClock, ChevronDown, ChevronUp, FileText, History, Info, MapPin, UserCheck } from "lucide-react";
+import {
+  AlertTriangle,
+  CalendarClock,
+  ChevronDown,
+  ChevronUp,
+  FileText,
+  History,
+  Info,
+  MapPin,
+  UserCheck,
+} from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { toast } from "sonner";
 import type { OrderDocument } from "@/types/domain";
@@ -17,8 +27,17 @@ import { MaskedField } from "@/components/shared/MaskedField";
 import { Button } from "@/components/ui/button";
 import { LineTabs } from "@/components/ui/tabs";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { documentUrl, isOpenableKind, orderApi, resultFileUrl } from "@/lib/orders-api";
-import { INSURANCE_META, TEST_STATUS_META, patientName } from "@/lib/order-status";
+import {
+  documentUrl,
+  isOpenableKind,
+  orderApi,
+  resultFileUrl,
+} from "@/lib/orders-api";
+import {
+  INSURANCE_META,
+  TEST_STATUS_META,
+  patientName,
+} from "@/lib/order-status";
 import { fmtStamp, fmtTime, fmtUS } from "@/lib/dates";
 import { formatCurrency } from "@/lib/utils";
 import { DOC_LABEL } from "./Documents";
@@ -27,20 +46,41 @@ import { InsuranceEditor } from "./ops/InsuranceEditor";
 import { AssignTechnician } from "./ops/AssignTechnician";
 import { MoveDialog } from "./ops/MoveDialog";
 
-type Tab = "appointment" | "patient" | "order" | "insurance" | "documents" | "activity";
+type Tab =
+  "appointment" | "patient" | "order" | "insurance" | "documents" | "activity";
 
 /** Statuses an order can be cancelled from (the API enforces the same list). */
-const CANCELLABLE = ["draft", "received", "needs_information", "new", "insurance_verified", "scheduled", "no_show"];
+const CANCELLABLE = [
+  "draft",
+  "received",
+  "needs_information",
+  "new",
+  "insurance_verified",
+  "scheduled",
+  "no_show",
+];
 
 /** The API allows these changes only before the booking is confirmed (or, for a move, up to the visit). */
-const INSURANCE_EDITABLE = ["received", "needs_information", "new", "insurance_verified"];
+const INSURANCE_EDITABLE = [
+  "received",
+  "needs_information",
+  "new",
+  "insurance_verified",
+];
 const MOVABLE = ["new", "insurance_verified", "scheduled", "no_show"];
 
 /**
  * One order, read from the API. Operations can record insurance, record the patient call, assign a
  * technician and confirm, and move the time. Testing and reporting are separate flows, not on this screen yet.
  */
-export function OrderDetail({ order, onChanged }: { order: ApiOrder; onChanged: (order: ApiOrder) => void; onReload: () => void }) {
+export function OrderDetail({
+  order,
+  onChanged,
+}: {
+  order: ApiOrder;
+  onChanged: (order: ApiOrder) => void;
+  onReload: () => void;
+}) {
   const { role, can } = useAuth();
   const L = useCatalog();
   const patient = L.patientOf(order);
@@ -49,13 +89,17 @@ export function OrderDetail({ order, onChanged }: { order: ApiOrder; onChanged: 
   const [moveOpen, setMoveOpen] = React.useState(false);
   const isOps = role === "operations";
   const canConfirm = isOps && can("booking:confirm");
-  const canCancel = CANCELLABLE.includes(order.status) && (can("order:cancel") || can("order:create"));
+  const canCancel =
+    CANCELLABLE.includes(order.status) &&
+    (can("order:cancel") || can("order:create"));
 
   const tabs: { value: Tab; label: string }[] = [
     { value: "appointment", label: "Appointment" },
     { value: "patient", label: "Patient info" },
     { value: "order", label: "Order info" },
-    ...(isOps || role === "clinic" ? [{ value: "insurance" as Tab, label: "Insurance" }] : []),
+    ...(isOps || role === "clinic"
+      ? [{ value: "insurance" as Tab, label: "Insurance" }]
+      : []),
     { value: "documents", label: "Documents" },
     { value: "activity", label: "Activity" },
   ];
@@ -65,22 +109,51 @@ export function OrderDetail({ order, onChanged }: { order: ApiOrder; onChanged: 
       <PageHeader
         title={
           <>
-            Order {order.orderNumber} <span className="font-normal text-subtle">-</span> {patientName(patient)}
+            Order {order.orderNumber}{" "}
+            <span className="font-normal text-subtle">-</span>{" "}
+            {patientName(patient)}
           </>
         }
-        crumbs={[{ label: "Orders", to: "orders" }, { label: order.orderNumber }]}
+        crumbs={[
+          { label: "Orders", to: "orders" },
+          { label: order.orderNumber },
+        ]}
         meta={<OrderStatusPill order={order} />}
         actions={
           <>
-            {role === "technician" && can("testing:perform") && (order.status === "scheduled" || order.status === "test_in_progress") && (
-              <Button onClick={() => navigateTo(`test-${order.id}`)}>{order.status === "scheduled" ? "Perform test" : "Continue testing"}</Button>
+            {role === "technician" &&
+              can("testing:perform") &&
+              (order.status === "scheduled" ||
+                order.status === "test_in_progress") && (
+                <Button onClick={() => navigateTo(`test-${order.id}`)}>
+                  {order.status === "scheduled"
+                    ? "Perform test"
+                    : "Continue testing"}
+                </Button>
+              )}
+            {role === "doctor" &&
+              can("report:diagnose") &&
+              [
+                "pending_result",
+                "report_in_progress",
+                "result_finalized",
+              ].includes(order.status) && (
+                <Button onClick={() => navigateTo(`diagnosis-${order.id}`)}>
+                  {order.status === "result_finalized"
+                    ? "View report"
+                    : "Write report"}
+                </Button>
+              )}
+            {order.status === "draft" && (
+              <Button onClick={() => navigateTo(`new-order-${order.id}`)}>
+                Continue editing
+              </Button>
             )}
-            {role === "doctor" && can("report:diagnose") && ["pending_result", "report_in_progress", "result_finalized"].includes(order.status) && (
-              <Button onClick={() => navigateTo(`diagnosis-${order.id}`)}>{order.status === "result_finalized" ? "View report" : "Write report"}</Button>
-            )}
-            {order.status === "draft" && <Button onClick={() => navigateTo(`new-order-${order.id}`)}>Continue editing</Button>}
             {canCancel && (
-              <Button variant="destructive-outline" onClick={() => setCancelOpen(true)}>
+              <Button
+                variant="destructive-outline"
+                onClick={() => setCancelOpen(true)}
+              >
                 Cancel order
               </Button>
             )}
@@ -89,26 +162,86 @@ export function OrderDetail({ order, onChanged }: { order: ApiOrder; onChanged: 
         tabs={<LineTabs value={tab} onChange={setTab} tabs={tabs} />}
       />
       <PageBody>
-        <Banners order={order} isOps={isOps} canConfirm={canConfirm} canVerify={isOps && can("insurance:verify")} onChanged={onChanged} onInsurance={() => setTab("insurance")} onMove={() => setMoveOpen(true)} onCancel={() => setCancelOpen(true)} />
-        {tab === "appointment" && <AppointmentTab order={order} canConfirm={canConfirm} onChanged={onChanged} onMove={() => setMoveOpen(true)} />}
+        <Banners
+          order={order}
+          isOps={isOps}
+          canConfirm={canConfirm}
+          canVerify={isOps && can("insurance:verify")}
+          onChanged={onChanged}
+          onInsurance={() => setTab("insurance")}
+          onMove={() => setMoveOpen(true)}
+          onCancel={() => setCancelOpen(true)}
+        />
+        {tab === "appointment" && (
+          <AppointmentTab
+            order={order}
+            canConfirm={canConfirm}
+            onChanged={onChanged}
+            onMove={() => setMoveOpen(true)}
+          />
+        )}
         {tab === "patient" && <PatientTab order={order} />}
         {tab === "order" && <OrderInfoTab order={order} />}
-        {tab === "insurance" && (isOps && can("insurance:verify") && INSURANCE_EDITABLE.includes(order.status) ? <InsuranceEditor key={order.version} order={order} onChanged={onChanged} /> : <InsuranceTab order={order} />)}
+        {tab === "insurance" &&
+          (isOps &&
+          can("insurance:verify") &&
+          INSURANCE_EDITABLE.includes(order.status) ? (
+            <InsuranceEditor
+              key={order.version}
+              order={order}
+              onChanged={onChanged}
+            />
+          ) : (
+            <InsuranceTab order={order} />
+          ))}
         {tab === "documents" && <DocumentsTab order={order} />}
         {tab === "activity" && <ActivityTab order={order} />}
       </PageBody>
-      <CancelOrderDialog order={order} open={cancelOpen} onOpenChange={setCancelOpen} onCancelled={onChanged} />
-      {canConfirm && <MoveDialog order={order} open={moveOpen} onOpenChange={setMoveOpen} onMoved={onChanged} />}
+      <CancelOrderDialog
+        order={order}
+        open={cancelOpen}
+        onOpenChange={setCancelOpen}
+        onCancelled={onChanged}
+      />
+      {canConfirm && (
+        <MoveDialog
+          order={order}
+          open={moveOpen}
+          onOpenChange={setMoveOpen}
+          onMoved={onChanged}
+        />
+      )}
     </div>
   );
 }
 
-function Banners({ order, isOps, canConfirm, canVerify, onChanged, onInsurance, onMove, onCancel }: { order: ApiOrder; isOps: boolean; canConfirm: boolean; canVerify: boolean; onChanged: (o: ApiOrder) => void; onInsurance: () => void; onMove: () => void; onCancel: () => void }) {
+function Banners({
+  order,
+  isOps,
+  canConfirm,
+  canVerify,
+  onChanged,
+  onInsurance,
+  onMove,
+  onCancel,
+}: {
+  order: ApiOrder;
+  isOps: boolean;
+  canConfirm: boolean;
+  canVerify: boolean;
+  onChanged: (o: ApiOrder) => void;
+  onInsurance: () => void;
+  onMove: () => void;
+  onCancel: () => void;
+}) {
   const [busy, setBusy] = React.useState(false);
   // The moment the page opened, so the deadline check does not change between renders.
   const [now] = React.useState(() => Date.now());
   // One action at a time: the buttons are disabled while a call is running.
-  const act = async (work: () => Promise<ApiOrder>, done: { title: string; description?: string }) => {
+  const act = async (
+    work: () => Promise<ApiOrder>,
+    done: { title: string; description?: string },
+  ) => {
     if (busy) return;
     setBusy(true);
     try {
@@ -121,13 +254,50 @@ function Banners({ order, isOps, canConfirm, canVerify, onChanged, onInsurance, 
     }
   };
   const out: React.ReactNode[] = [];
-  const pastDecision = order.hold?.status === "active" && now >= new Date(order.hold.decisionDeadline).getTime();
-  if (order.status === "draft") out.push(<Banner key="d" tone="info" title="Draft">This order has not been submitted. No time is held yet.</Banner>);
-  if (order.status === "cancelled") out.push(<Banner key="c" tone="danger" title="Order cancelled">{order.cancelReason}</Banner>);
-  if (order.status === "needs_information") out.push(<Banner key="ni" tone="warning" title="Pending: missing information">{order.missingInfo}</Banner>);
+  const pastDecision =
+    order.hold?.status === "active" &&
+    now >= new Date(order.hold.decisionDeadline).getTime();
+  if (order.status === "draft")
+    out.push(
+      <Banner key="d" tone="info" title="Draft">
+        This order has not been submitted. No time is held yet.
+      </Banner>,
+    );
+  if (order.status === "cancelled")
+    out.push(
+      <Banner key="c" tone="danger" title="Order cancelled">
+        {order.cancelReason}
+      </Banner>,
+    );
+  if (order.status === "needs_information")
+    out.push(
+      <Banner key="ni" tone="warning" title="Pending: missing information">
+        {order.missingInfo}
+      </Banner>,
+    );
   if (order.status === "no_show")
     out.push(
-      <Banner key="ns" tone="warning" title="Patient did not attend" actions={canConfirm ? <><Button size="sm" variant="outline" onClick={onMove}>Reschedule</Button><Button size="sm" variant="destructive-outline" onClick={onCancel}>Cancel</Button></> : undefined}>
+      <Banner
+        key="ns"
+        tone="warning"
+        title="Patient did not attend"
+        actions={
+          canConfirm ? (
+            <>
+              <Button size="sm" variant="outline" onClick={onMove}>
+                Reschedule
+              </Button>
+              <Button
+                size="sm"
+                variant="destructive-outline"
+                onClick={onCancel}
+              >
+                Cancel
+              </Button>
+            </>
+          ) : undefined
+        }
+      >
         Operations will reschedule or cancel this appointment.
       </Banner>,
     );
@@ -142,30 +312,69 @@ function Banners({ order, isOps, canConfirm, canVerify, onChanged, onInsurance, 
           actions={
             <>
               {canVerify && (
-                <Button size="sm" variant="outline" disabled={busy} onClick={() => act(() => orderApi.switchToSelfPay(order.id), { title: "Switched to self-pay" })}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() =>
+                    act(() => orderApi.switchToSelfPay(order.id), {
+                      title: "Switched to self-pay",
+                    })
+                  }
+                >
                   Switch to self-pay
                 </Button>
               )}
               {canConfirm && (
-                <Button size="sm" variant="outline" disabled={busy} onClick={onMove}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={onMove}
+                >
                   Move to a later time
                 </Button>
               )}
-              <Button size="sm" variant="destructive-outline" disabled={busy} onClick={onCancel}>
+              <Button
+                size="sm"
+                variant="destructive-outline"
+                disabled={busy}
+                onClick={onCancel}
+              >
                 Cancel
               </Button>
             </>
           }
         >
-          Insurance is still unverified two business days before the visit. Choose self-pay, a later time or cancel. The hold is released {fmtStamp(order.hold.releaseAt)}.
+          Insurance is still unverified two business days before the visit.
+          Choose self-pay, a later time or cancel. The hold is released{" "}
+          {fmtStamp(order.hold.releaseAt)}.
         </Banner>
       ) : (
-        <Banner key="h" tone="info" icon={<Info className="mt-0.5 size-4 text-sky-600" />} title="Time held pending insurance verification" actions={canVerify ? <Button size="sm" variant="outline" onClick={onInsurance}>Verify insurance</Button> : undefined}>
-          Verify by {fmtStamp(order.hold.verifyBy)}. Decision deadline {fmtStamp(order.hold.decisionDeadline)}; an unconfirmed hold is released {fmtStamp(order.hold.releaseAt)}.
+        <Banner
+          key="h"
+          tone="info"
+          icon={<Info className="mt-0.5 size-4 text-sky-600" />}
+          title="Time held pending insurance verification"
+          actions={
+            canVerify ? (
+              <Button size="sm" variant="outline" onClick={onInsurance}>
+                Verify insurance
+              </Button>
+            ) : undefined
+          }
+        >
+          Verify by {fmtStamp(order.hold.verifyBy)}. Decision deadline{" "}
+          {fmtStamp(order.hold.decisionDeadline)}; an unconfirmed hold is
+          released {fmtStamp(order.hold.releaseAt)}.
         </Banner>
       ),
     );
-  if (canConfirm && order.status === "insurance_verified" && !order.patientCallConfirmed)
+  if (
+    canConfirm &&
+    order.status === "insurance_verified" &&
+    !order.patientCallConfirmed
+  )
     out.push(
       <Banner
         key="call"
@@ -173,19 +382,33 @@ function Banners({ order, isOps, canConfirm, canVerify, onChanged, onInsurance, 
         icon={<Info className="mt-0.5 size-4 text-sky-600" />}
         title="Call the patient to confirm the appointment"
         actions={
-          <Button size="sm" variant="outline" disabled={busy} onClick={() => act(() => orderApi.setCallConfirmed(order.id, true), { title: "Call recorded", description: "Assign a technician to finish booking." })}>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            onClick={() =>
+              act(() => orderApi.setCallConfirmed(order.id, true), {
+                title: "Call recorded",
+                description: "Assign a technician to finish booking.",
+              })
+            }
+          >
             I called the patient
           </Button>
         }
       >
-        Call the patient and confirm the booking before assigning a technician. Only press the button once the call has happened.
+        Call the patient and confirm the booking before assigning a technician.
+        Only press the button once the call has happened.
       </Banner>,
     );
   if (!out.length) return null;
   return <div className="space-y-2">{out}</div>;
 }
 
-const APPT_STATUS: Record<string, { label: string; tone: "blue" | "emerald" | "violet" | "neutral" | "rose" }> = {
+const APPT_STATUS: Record<
+  string,
+  { label: string; tone: "blue" | "emerald" | "violet" | "neutral" | "rose" }
+> = {
   requested: { label: "New", tone: "blue" },
   scheduled: { label: "Confirmed", tone: "emerald" },
   in_progress: { label: "In progress", tone: "violet" },
@@ -194,7 +417,17 @@ const APPT_STATUS: Record<string, { label: string; tone: "blue" | "emerald" | "v
   cancelled: { label: "Canceled", tone: "rose" },
 };
 
-function AppointmentTab({ order, canConfirm, onChanged, onMove }: { order: ApiOrder; canConfirm: boolean; onChanged: (o: ApiOrder) => void; onMove: () => void }) {
+function AppointmentTab({
+  order,
+  canConfirm,
+  onChanged,
+  onMove,
+}: {
+  order: ApiOrder;
+  canConfirm: boolean;
+  onChanged: (o: ApiOrder) => void;
+  onMove: () => void;
+}) {
   const { role } = useAuth();
   const L = useCatalog();
   const [histOpen, setHistOpen] = React.useState(true);
@@ -221,7 +454,9 @@ function AppointmentTab({ order, canConfirm, onChanged, onMove }: { order: ApiOr
             <div className="space-y-2 text-[12.5px]">
               <div className="flex items-center gap-2">
                 <span className="text-[13px] font-semibold">Appointment</span>
-                <Pill tone={APPT_STATUS[a.status]?.tone ?? "neutral"}>{APPT_STATUS[a.status]?.label ?? a.status}</Pill>
+                <Pill tone={APPT_STATUS[a.status]?.tone ?? "neutral"}>
+                  {APPT_STATUS[a.status]?.label ?? a.status}
+                </Pill>
               </div>
               <p className="flex items-center gap-2">
                 <MapPin className="size-3.5 text-primary" /> {loc?.name}
@@ -229,12 +464,23 @@ function AppointmentTab({ order, canConfirm, onChanged, onMove }: { order: ApiOr
               <p className="flex items-center gap-2">
                 <CalendarClock className="size-3.5 text-primary" />
                 <span className="num">
-                  {new Date(`${a.date}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" })} · {fmtTime(w.start)} – {fmtTime(w.end)}
+                  {new Date(`${a.date}T12:00:00`).toLocaleDateString("en-US", {
+                    weekday: "long",
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                  })}{" "}
+                  · {fmtTime(w.start)} – {fmtTime(w.end)}
                 </span>
               </p>
               {showTech && (
                 <p className="flex items-center gap-2">
-                  <UserCheck className="size-3.5 text-primary" /> {L.technician(a.technicianId)?.name ?? <span className="text-subtle">Technician not assigned yet</span>}
+                  <UserCheck className="size-3.5 text-primary" />{" "}
+                  {L.technician(a.technicianId)?.name ?? (
+                    <span className="text-subtle">
+                      Technician not assigned yet
+                    </span>
+                  )}
                 </p>
               )}
             </div>
@@ -245,18 +491,31 @@ function AppointmentTab({ order, canConfirm, onChanged, onMove }: { order: ApiOr
                   <li key={t.id} className="flex items-center gap-3">
                     <span className="num w-12 text-subtle">{tt?.cpt}</span>
                     <span className="flex-1">{tt?.name ?? t.testId}</span>
-                    {t.status !== "pending" && <Pill tone={TEST_STATUS_META[t.status].tone} dot={false}>{TEST_STATUS_META[t.status].label}</Pill>}
+                    {t.status !== "pending" && (
+                      <Pill tone={TEST_STATUS_META[t.status].tone} dot={false}>
+                        {TEST_STATUS_META[t.status].label}
+                      </Pill>
+                    )}
                   </li>
                 );
               })}
             </ul>
           </div>
         ) : (
-          <p className="text-[12.5px] text-subtle">No appointment chosen yet.</p>
+          <p className="text-[12.5px] text-subtle">
+            No appointment chosen yet.
+          </p>
         )}
       </Section>
 
-      {canConfirm && order.status === "insurance_verified" && <AssignTechnician key={order.version} order={order} onChanged={onChanged} callNeeded={!order.patientCallConfirmed} />}
+      {canConfirm && order.status === "insurance_verified" && (
+        <AssignTechnician
+          key={order.version}
+          order={order}
+          onChanged={onChanged}
+          callNeeded={!order.patientCallConfirmed}
+        />
+      )}
 
       {role === "clinic" && order.technicianNote && (
         <Section title="Note">
@@ -265,9 +524,17 @@ function AppointmentTab({ order, canConfirm, onChanged, onMove }: { order: ApiOr
       )}
 
       <section className="rounded-md border border-hairline bg-surface">
-        <button type="button" onClick={() => setHistOpen(!histOpen)} className="flex w-full items-center gap-2 px-5 py-4 text-left">
+        <button
+          type="button"
+          onClick={() => setHistOpen(!histOpen)}
+          className="flex w-full items-center gap-2 px-5 py-4 text-left"
+        >
           <h2 className="text-[15px] font-semibold">Appointment history</h2>
-          {histOpen ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+          {histOpen ? (
+            <ChevronUp className="size-4" />
+          ) : (
+            <ChevronDown className="size-4" />
+          )}
         </button>
         {histOpen && (
           <Table>
@@ -285,12 +552,31 @@ function AppointmentTab({ order, canConfirm, onChanged, onMove }: { order: ApiOr
               {history.map((h) => (
                 <TR key={h.id}>
                   <TD className="num">
-                    {fmtUS(h.date)} · {L.window(h.windowId) ? fmtTime(L.window(h.windowId)!.start) : h.windowId}
+                    {fmtUS(h.date)} ·{" "}
+                    {L.window(h.windowId)
+                      ? fmtTime(L.window(h.windowId)!.start)
+                      : h.windowId}
                   </TD>
                   <TD>{L.location(h.locationId)?.name}</TD>
                   <TD className="num">{h.assignedTests}</TD>
                   <TD>
-                    <Pill tone={h.status === "cancelled" || h.status === "no_show" ? "rose" : h.status === "confirmed" ? "emerald" : h.status === "done" ? "neutral" : h.status === "rescheduled" ? "amber" : "blue"}>{h.status === "no_show" ? "No show" : h.status[0].toUpperCase() + h.status.slice(1)}</Pill>
+                    <Pill
+                      tone={
+                        h.status === "cancelled" || h.status === "no_show"
+                          ? "rose"
+                          : h.status === "confirmed"
+                            ? "emerald"
+                            : h.status === "done"
+                              ? "neutral"
+                              : h.status === "rescheduled"
+                                ? "amber"
+                                : "blue"
+                      }
+                    >
+                      {h.status === "no_show"
+                        ? "No show"
+                        : h.status[0].toUpperCase() + h.status.slice(1)}
+                    </Pill>
                   </TD>
                   <TD className="num text-[12px]">{fmtStamp(h.editedAt)}</TD>
                   <TD>{h.editor}</TD>
@@ -299,7 +585,12 @@ function AppointmentTab({ order, canConfirm, onChanged, onMove }: { order: ApiOr
               {history.length === 0 && (
                 <TR>
                   <TD colSpan={6}>
-                    <EmptyState compact icon={History} title="No changes yet" body="Edits to this order will be listed here." />
+                    <EmptyState
+                      compact
+                      icon={History}
+                      title="No changes yet"
+                      body="Edits to this order will be listed here."
+                    />
                   </TD>
                 </TR>
               )}
@@ -314,26 +605,94 @@ function AppointmentTab({ order, canConfirm, onChanged, onMove }: { order: ApiOr
 function PatientTab({ order }: { order: ApiOrder }) {
   const L = useCatalog();
   const p = L.patientOf(order);
-  if (!p) return <Section title="Patient info"><p className="text-[12.5px] text-subtle">The patient record is not available to you.</p></Section>;
+  if (!p)
+    return (
+      <Section title="Patient info">
+        <p className="text-[12.5px] text-subtle">
+          The patient record is not available to you.
+        </p>
+      </Section>
+    );
   return (
     <Section title="Patient info">
       <div className="grid gap-6 md:grid-cols-2">
         <InfoRows
           rows={[
             ["Full name", patientName(p)],
-            ["MRN", <MaskedField key="m" value={p.mrn} kind="mrn" label="MRN" entityId={order.id} />],
-            ["DOB", <MaskedField key="d" value={fmtUS(p.dob)} kind="dob" label="Date of birth" entityId={order.id} />],
-            ["Gender", p.sex === "F" ? "Female" : p.sex === "M" ? "Male" : "Not stated"],
+            [
+              "MRN",
+              <MaskedField
+                key="m"
+                value={p.mrn}
+                kind="mrn"
+                label="MRN"
+                entityId={order.id}
+              />,
+            ],
+            [
+              "DOB",
+              <MaskedField
+                key="d"
+                value={fmtUS(p.dob)}
+                kind="dob"
+                label="Date of birth"
+                entityId={order.id}
+              />,
+            ],
+            [
+              "Gender",
+              p.sex === "F" ? "Female" : p.sex === "M" ? "Male" : "Not stated",
+            ],
             ["Language", p.language],
           ]}
         />
         <InfoRows
           rows={[
-            ["Phone", <MaskedField key="p" value={p.phone} kind="phone" label="Patient phone" entityId={order.id} />],
-            ["Email", <MaskedField key="e" value={p.email} kind="email" label="Patient email" entityId={order.id} />],
-            ["Address", <MaskedField key="a" value={`${p.address.line1}, ${p.address.city}, ${p.address.state} ${p.address.zip}`} kind="address" label="Address" entityId={order.id} />],
+            [
+              "Phone",
+              <MaskedField
+                key="p"
+                value={p.phone}
+                kind="phone"
+                label="Patient phone"
+                entityId={order.id}
+              />,
+            ],
+            [
+              "Email",
+              <MaskedField
+                key="e"
+                value={p.email}
+                kind="email"
+                label="Patient email"
+                entityId={order.id}
+              />,
+            ],
+            [
+              "Address",
+              <MaskedField
+                key="a"
+                value={`${p.address.line1}, ${p.address.city}, ${p.address.state} ${p.address.zip}`}
+                kind="address"
+                label="Address"
+                entityId={order.id}
+              />,
+            ],
             ["Insurance", p.insurance?.payer ?? "Self-pay"],
-            ["Member ID", p.insurance ? <MaskedField key="id" value={p.insurance.memberId} kind="memberId" label="Member ID" entityId={order.id} /> : "—"],
+            [
+              "Member ID",
+              p.insurance ? (
+                <MaskedField
+                  key="id"
+                  value={p.insurance.memberId}
+                  kind="memberId"
+                  label="Member ID"
+                  entityId={order.id}
+                />
+              ) : (
+                "—"
+              ),
+            ],
           ]}
         />
       </div>
@@ -352,7 +711,8 @@ function OrderInfoTab({ order }: { order: ApiOrder }) {
           <div>
             <p className="mb-1 font-medium">Requested by</p>
             <p>
-              {provider?.name} <span className="text-subtle">· NPI {provider?.npi}</span>
+              {provider?.name}{" "}
+              <span className="text-subtle">· NPI {provider?.npi}</span>
             </p>
           </div>
           <div>
@@ -364,7 +724,9 @@ function OrderInfoTab({ order }: { order: ApiOrder }) {
                   <li key={t.id} className="flex items-center gap-3">
                     <span className="num w-12 text-subtle">{tt?.cpt}</span>
                     <span className="flex-1">{tt?.name ?? t.testId}</span>
-                    <Pill tone={TEST_STATUS_META[t.status].tone} dot={false}>{TEST_STATUS_META[t.status].label}</Pill>
+                    <Pill tone={TEST_STATUS_META[t.status].tone} dot={false}>
+                      {TEST_STATUS_META[t.status].label}
+                    </Pill>
                   </li>
                 );
               })}
@@ -392,17 +754,36 @@ function OrderInfoTab({ order }: { order: ApiOrder }) {
           labelWidth="w-36"
           rows={[
             ["Practice", practice?.name],
-            ["Practice location", practice?.locations.find((l) => l.id === order.practiceLocationId)?.name],
-            ["Source", order.source === "portal" ? "Portal" : order.source === "fax" ? "Fax referral" : "Email referral"],
+            [
+              "Practice location",
+              practice?.locations.find((l) => l.id === order.practiceLocationId)
+                ?.name,
+            ],
+            [
+              "Source",
+              order.source === "portal"
+                ? "Portal"
+                : order.source === "fax"
+                  ? "Fax referral"
+                  : "Email referral",
+            ],
             ["Created by", `${order.createdBy} · ${fmtStamp(order.createdAt)}`],
-            ["Submitted", order.submittedAt ? fmtStamp(order.submittedAt) : "Not submitted"],
-            ["Results due", order.results?.dueDate ? fmtUS(order.results.dueDate) : "—"],
+            [
+              "Submitted",
+              order.submittedAt ? fmtStamp(order.submittedAt) : "Not submitted",
+            ],
+            [
+              "Results due",
+              order.results?.dueDate ? fmtUS(order.results.dueDate) : "—",
+            ],
           ]}
         />
         {order.clinicalNote && (
           <div className="mt-4 text-[12.5px]">
             <p className="mb-1 font-medium">Order note</p>
-            <p className="rounded-md bg-slate-50 px-3 py-2 text-muted">{order.clinicalNote}</p>
+            <p className="rounded-md bg-slate-50 px-3 py-2 text-muted">
+              {order.clinicalNote}
+            </p>
           </div>
         )}
       </Section>
@@ -419,7 +800,12 @@ function InsuranceTab({ order }: { order: ApiOrder }) {
       <InfoRows
         labelWidth="w-36"
         rows={[
-          ["Payment", order.insurancePaymentType === "self_pay" ? "Self-pay" : "Insurance"],
+          [
+            "Payment",
+            order.insurancePaymentType === "self_pay"
+              ? "Self-pay"
+              : "Insurance",
+          ],
           ["Insurer", order.insuranceProvider ?? p?.insurance?.payer ?? "—"],
           ["Amount owed", formatCurrency(total)],
         ]}
@@ -437,18 +823,28 @@ function InsuranceTab({ order }: { order: ApiOrder }) {
             {order.tests.map((t) => (
               <TR key={t.id}>
                 <TD>
-                  <span className="num text-subtle">{L.test(t.testId)?.cpt}</span> {L.test(t.testId)?.name ?? t.testId}
+                  <span className="num text-subtle">
+                    {L.test(t.testId)?.cpt}
+                  </span>{" "}
+                  {L.test(t.testId)?.name ?? t.testId}
                 </TD>
                 <TD>
-                  <Pill tone={INSURANCE_META[t.insurance.result].tone}>{INSURANCE_META[t.insurance.result].label}</Pill>
+                  <Pill tone={INSURANCE_META[t.insurance.result].tone}>
+                    {INSURANCE_META[t.insurance.result].label}
+                  </Pill>
                 </TD>
-                <TD className="num">{formatCurrency(t.insurance.amountOwed)}</TD>
+                <TD className="num">
+                  {formatCurrency(t.insurance.amountOwed)}
+                </TD>
               </TR>
             ))}
           </TBody>
         </Table>
       </div>
-      <p className="mt-3 text-[12px] text-subtle">Insurance is recorded by Diagone operations after the order is submitted.</p>
+      <p className="mt-3 text-[12px] text-subtle">
+        Insurance is recorded by Diagone operations after the order is
+        submitted.
+      </p>
     </Section>
   );
 }
@@ -456,23 +852,39 @@ function InsuranceTab({ order }: { order: ApiOrder }) {
 function DocumentsTab({ order }: { order: ApiOrder }) {
   const L = useCatalog();
   const docs: OrderDocument[] = order.documents;
-  const results = order.tests.flatMap((t) => t.resultFiles.map((f) => ({ test: t, file: f })));
+  const results = order.tests.flatMap((t) =>
+    t.resultFiles.map((f) => ({ test: t, file: f })),
+  );
   return (
     <Section title="Documents">
       {results.length > 0 && (
         <div className="mb-4">
-          <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-subtle">Result files</p>
+          <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-wide text-subtle">
+            Result files
+          </p>
           <ul className="space-y-1.5">
             {results.map(({ test, file }) => (
-              <li key={file.id} className="flex items-center gap-2 text-[12.5px]">
+              <li
+                key={file.id}
+                className="flex items-center gap-2 text-[12.5px]"
+              >
                 <FileText className="size-3.5 text-subtle" />
                 <span className="min-w-0 flex-1 truncate">
-                  <span className="text-subtle">{L.test(test.testId)?.code}:</span>{" "}
-                  <a href={resultFileUrl(order.id, test.id, file.id)} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                  <span className="text-subtle">
+                    {L.test(test.testId)?.code}:
+                  </span>{" "}
+                  <a
+                    href={resultFileUrl(order.id, test.id, file.id)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary hover:underline"
+                  >
                     {file.fileName}
                   </a>
                 </span>
-                <span className="text-[11px] text-subtle">{file.uploadedBy}</span>
+                <span className="text-[11px] text-subtle">
+                  {file.uploadedBy}
+                </span>
               </li>
             ))}
           </ul>
@@ -480,11 +892,17 @@ function DocumentsTab({ order }: { order: ApiOrder }) {
       )}
       {docs.some((d) => !isOpenableKind(d.kind)) && (
         <Banner tone="info" title="Generated documents cannot be opened yet">
-          The testing information and declination reports are listed here. Opening them will work once the report PDF is built.
+          The testing information and declination reports are listed here.
+          Opening them will work once the report PDF is built.
         </Banner>
       )}
       {docs.length === 0 ? (
-        <EmptyState compact icon={FileText} title="No documents yet" body="Attach referrals, insurance cards or notes to this order." />
+        <EmptyState
+          compact
+          icon={FileText}
+          title="No documents yet"
+          body="Attach referrals, insurance cards or notes to this order."
+        />
       ) : (
         <ul className="mt-3 space-y-1.5">
           {docs.map((d) => (
@@ -493,7 +911,12 @@ function DocumentsTab({ order }: { order: ApiOrder }) {
               <span className="min-w-0 flex-1 truncate">
                 <span className="text-subtle">{DOC_LABEL[d.kind]}:</span>{" "}
                 {isOpenableKind(d.kind) ? (
-                  <a href={documentUrl(order.id, d.id)} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                  <a
+                    href={documentUrl(order.id, d.id)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary hover:underline"
+                  >
                     {d.fileName}
                   </a>
                 ) : (
@@ -513,19 +936,40 @@ function DocumentsTab({ order }: { order: ApiOrder }) {
 function ActivityTab({ order }: { order: ApiOrder }) {
   const events: { at: string; who: string; what: string }[] = [
     { at: order.createdAt, who: order.createdBy, what: "created the order" },
-    ...(order.submittedAt ? [{ at: order.submittedAt, who: order.createdBy, what: "submitted the order" }] : []),
-    ...(order.appointmentHistory ?? []).map((h) => ({ at: h.editedAt, who: h.editor, what: `set the appointment to ${h.status}` })),
-    ...(order.notes ?? []).map((n) => ({ at: n.at, who: n.author, what: "added a note" })),
+    ...(order.submittedAt
+      ? [
+          {
+            at: order.submittedAt,
+            who: order.createdBy,
+            what: "submitted the order",
+          },
+        ]
+      : []),
+    ...(order.appointmentHistory ?? []).map((h) => ({
+      at: h.editedAt,
+      who: h.editor,
+      what: `set the appointment to ${h.status}`,
+    })),
+    ...(order.notes ?? []).map((n) => ({
+      at: n.at,
+      who: n.author,
+      what: "added a note",
+    })),
   ].sort((a, b) => b.at.localeCompare(a.at));
   return (
     <Section title="Activity">
       <ul className="space-y-2">
         {events.map((e, i) => (
-          <li key={`${e.at}-${i}`} className="flex items-start justify-between gap-3 rounded-md border border-hairline bg-surface px-3 py-2.5 text-[12.5px]">
+          <li
+            key={`${e.at}-${i}`}
+            className="flex items-start justify-between gap-3 rounded-md border border-hairline bg-surface px-3 py-2.5 text-[12.5px]"
+          >
             <p>
               <span className="font-medium text-primary">{e.who}</span> {e.what}
             </p>
-            <span className="num shrink-0 text-[11px] text-subtle">{fmtStamp(e.at)}</span>
+            <span className="num shrink-0 text-[11px] text-subtle">
+              {fmtStamp(e.at)}
+            </span>
           </li>
         ))}
       </ul>

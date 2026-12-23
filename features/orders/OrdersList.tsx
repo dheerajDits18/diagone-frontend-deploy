@@ -2,7 +2,15 @@
 
 import * as React from "react";
 import * as Popover from "@radix-ui/react-dialog";
-import { ClipboardList, FileText, Filter, Mail, Plus, Printer, SearchX } from "lucide-react";
+import {
+  ClipboardList,
+  FileText,
+  Filter,
+  Mail,
+  Plus,
+  Printer,
+  SearchX,
+} from "lucide-react";
 import type { Order } from "@/types/domain";
 import { useAuth } from "@/context/AuthContext";
 import { useCatalog } from "@/context/Catalog";
@@ -34,8 +42,18 @@ interface Ranges {
   resultsFrom: string;
   resultsTo: string;
 }
-const NO_RANGES: Ranges = { scheduleFrom: "", scheduleTo: "", verifiedFrom: "", verifiedTo: "", completedFrom: "", completedTo: "", resultsFrom: "", resultsTo: "" };
-const inRange = (v: string | undefined, from: string, to: string) => (!from && !to) || (!!v && (!from || v >= from) && (!to || v <= to));
+const NO_RANGES: Ranges = {
+  scheduleFrom: "",
+  scheduleTo: "",
+  verifiedFrom: "",
+  verifiedTo: "",
+  completedFrom: "",
+  completedTo: "",
+  resultsFrom: "",
+  resultsTo: "",
+};
+const inRange = (v: string | undefined, from: string, to: string) =>
+  (!from && !to) || (!!v && (!from || v >= from) && (!to || v <= to));
 
 export function OrdersList() {
   const { role, can } = useAuth();
@@ -51,34 +69,62 @@ export function OrdersList() {
   const [ranges, setRanges] = React.useState<Ranges>(NO_RANGES);
 
   // The API has already limited the list to what this user may see.
-  const base = role === "doctor" ? live.orders.filter((o) => o.results?.submittedAt) : live.orders;
+  const base =
+    role === "doctor"
+      ? live.orders.filter((o) => o.results?.submittedAt)
+      : live.orders;
 
-  const statusOptions = Array.from(new Set(base.map((o) => statusDisplay(o).label)));
+  const statusOptions = Array.from(
+    new Set(base.map((o) => statusDisplay(o).label)),
+  );
   const rows = base
     .filter((o) => {
       const p = L.patientOf(o);
-      const hay = `${o.orderNumber} ${p?.firstName} ${p?.lastName}`.toLowerCase();
+      const hay =
+        `${o.orderNumber} ${p?.firstName} ${p?.lastName}`.toLowerCase();
       return (
         (!q || hay.includes(q.toLowerCase())) &&
         (status === "all" || statusDisplay(o).label === status) &&
         (location === "all" || o.diagoneLocationId === location) &&
         inRange(o.appointment?.date, ranges.scheduleFrom, ranges.scheduleTo) &&
-        inRange(o.tests.find((t) => t.insurance.verifiedAt)?.insurance.verifiedAt?.slice(0, 10), ranges.verifiedFrom, ranges.verifiedTo) &&
-        inRange(o.results?.submittedAt?.slice(0, 10), ranges.completedFrom, ranges.completedTo) &&
-        inRange(o.report?.finalizedAt?.slice(0, 10), ranges.resultsFrom, ranges.resultsTo)
+        inRange(
+          o.tests
+            .find((t) => t.insurance.verifiedAt)
+            ?.insurance.verifiedAt?.slice(0, 10),
+          ranges.verifiedFrom,
+          ranges.verifiedTo,
+        ) &&
+        inRange(
+          o.results?.submittedAt?.slice(0, 10),
+          ranges.completedFrom,
+          ranges.completedTo,
+        ) &&
+        inRange(
+          o.report?.finalizedAt?.slice(0, 10),
+          ranges.resultsFrom,
+          ranges.resultsTo,
+        )
       );
     })
     .sort((a, b) => {
-      if (role === "doctor") return (isReportOverdue(b) ? 1 : 0) - (isReportOverdue(a) ? 1 : 0) || (a.results?.dueDate ?? "").localeCompare(b.results?.dueDate ?? "");
+      if (role === "doctor")
+        return (
+          (isReportOverdue(b) ? 1 : 0) - (isReportOverdue(a) ? 1 : 0) ||
+          (a.results?.dueDate ?? "").localeCompare(b.results?.dueDate ?? "")
+        );
       // Newest first. Ids are UUIDs, so they say nothing about order.
-      return b.createdAt.localeCompare(a.createdAt) || b.orderNumber.localeCompare(a.orderNumber, undefined, { numeric: true });
+      return (
+        b.createdAt.localeCompare(a.createdAt) ||
+        b.orderNumber.localeCompare(a.orderNumber, undefined, { numeric: true })
+      );
     });
   const paged = usePaged(rows, 10);
   const activeRanges = Object.values(ranges).filter(Boolean).length;
 
   const open = (o: Order) => {
     if (o.status === "draft") navigate(`new-order-${o.id}`);
-    else if (role === "doctor" && o.results?.submittedAt) navigate(`diagnosis-${o.id}`);
+    else if (role === "doctor" && o.results?.submittedAt)
+      navigate(`diagnosis-${o.id}`);
     else navigate(`order-${o.id}`);
   };
 
@@ -91,133 +137,244 @@ export function OrdersList() {
         title="Orders"
         actions={
           can("order:create") && role !== "doctor" ? (
-            <Button onClick={() => (navigateTo("new-order"))}>
+            <Button onClick={() => navigateTo("new-order")}>
               <Plus /> Create patient order
             </Button>
           ) : undefined
         }
       />
       <PageBody>
-        {live.status === "error" && <ErrorState message={live.error ?? "The orders could not be loaded."} onRetry={live.reload} />}
+        {live.status === "error" && (
+          <ErrorState
+            message={live.error ?? "The orders could not be loaded."}
+            onRetry={live.reload}
+          />
+        )}
         {live.status === "ready" && (
-        <>
-        <div className="flex flex-wrap items-center gap-2">
-          <SearchInput value={q} onChange={setQ} placeholder="Search orders" className="w-60" />
-          {(role === "doctor" || role === "operations") && (
-            <FilterSelect label="Location" value={location} onChange={setLocation} options={[{ value: "all", label: "All" }, ...(L.reference?.diagoneLocations ?? []).map((l) => ({ value: l.id, label: l.name.replace("Diagone ", "") }))]} />
-          )}
-          <FilterSelect label="Status" value={status} onChange={setStatus} options={[{ value: "all", label: "All" }, ...statusOptions.map((s) => ({ value: s, label: s }))]} />
-          {role !== "doctor" && role !== "technician" && <MoreFilter value={ranges} onChange={setRanges} count={activeRanges} />}
-          <span className="ml-auto text-[12px] text-subtle">{rows.length} orders</span>
-        </div>
-        <section className="rounded-md border border-hairline bg-surface">
-          {rows.length === 0 ? (
-            base.length ? (
-              <EmptyState
-                icon={SearchX}
-                title="No orders match your search"
-                body="Nothing fits the current search and filters. Clear them to see every order."
-                action={<Button variant="outline" onClick={() => { setQ(""); setStatus("all"); setLocation("all"); setRanges(NO_RANGES); }}>Clear filters</Button>}
+          <>
+            <div className="flex flex-wrap items-center gap-2">
+              <SearchInput
+                value={q}
+                onChange={setQ}
+                placeholder="Search orders"
+                className="w-60"
               />
-            ) : (
-              <EmptyState icon={ClipboardList} title="No orders yet" body="Orders you can see will appear here as soon as one is placed." />
-            )
-          ) : (
-            <>
-              <Table>
-                <THead>
-                  <TR>
-                    <TH>Order ID</TH>
-                    <TH>First name</TH>
-                    <TH>Last name</TH>
-                    {role === "doctor" ? (
-                      <>
-                        <TH>Location</TH>
-                        <TH>Test performed date</TH>
-                        <TH>Due date</TH>
-                        <TH>Status</TH>
-                        <TH>Report</TH>
-                      </>
-                    ) : (
-                      <>
-                        <TH>DOB</TH>
-                        {role === "operations" && <TH>Practice</TH>}
-                        {role === "technician" && <TH>Tests</TH>}
-                        <TH>Appointment date</TH>
-                        <TH>Completed date</TH>
-                        <TH>Status</TH>
-                        {role === "operations" && <TH>Delivery</TH>}
-                        <TH className="text-center">Attachments</TH>
-                      </>
-                    )}
-                  </TR>
-                </THead>
-                <TBody>
-                  {paged.slice.map((o) => {
-                    const p = L.patientOf(o);
-                    const w = o.appointment ? L.window(o.appointment.windowId) : undefined;
-                    return (
-                      <TR key={o.id} className="cursor-pointer hover:bg-slate-50" onClick={() => open(o)}>
-                        <TD className="font-medium text-primary">{o.orderNumber}</TD>
-                        <TD className="font-medium">{p?.firstName}</TD>
-                        <TD className="font-medium">{p?.lastName}</TD>
+              {(role === "doctor" || role === "operations") && (
+                <FilterSelect
+                  label="Location"
+                  value={location}
+                  onChange={setLocation}
+                  options={[
+                    { value: "all", label: "All" },
+                    ...(L.reference?.diagoneLocations ?? []).map((l) => ({
+                      value: l.id,
+                      label: l.name.replace("Diagone ", ""),
+                    })),
+                  ]}
+                />
+              )}
+              <FilterSelect
+                label="Status"
+                value={status}
+                onChange={setStatus}
+                options={[
+                  { value: "all", label: "All" },
+                  ...statusOptions.map((s) => ({ value: s, label: s })),
+                ]}
+              />
+              {role !== "doctor" && role !== "technician" && (
+                <MoreFilter
+                  value={ranges}
+                  onChange={setRanges}
+                  count={activeRanges}
+                />
+              )}
+              <span className="ml-auto text-[12px] text-subtle">
+                {rows.length} orders
+              </span>
+            </div>
+            <section className="rounded-md border border-hairline bg-surface">
+              {rows.length === 0 ? (
+                base.length ? (
+                  <EmptyState
+                    icon={SearchX}
+                    title="No orders match your search"
+                    body="Nothing fits the current search and filters. Clear them to see every order."
+                    action={
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          setQ("");
+                          setStatus("all");
+                          setLocation("all");
+                          setRanges(NO_RANGES);
+                        }}
+                      >
+                        Clear filters
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <EmptyState
+                    icon={ClipboardList}
+                    title="No orders yet"
+                    body="Orders you can see will appear here as soon as one is placed."
+                  />
+                )
+              ) : (
+                <>
+                  <Table>
+                    <THead>
+                      <TR>
+                        <TH>Order ID</TH>
+                        <TH>First name</TH>
+                        <TH>Last name</TH>
                         {role === "doctor" ? (
                           <>
-                            <TD>{L.location(o.diagoneLocationId)?.name.replace("Diagone ", "")}</TD>
-                            <TD className="num">{fmtUS(o.appointment?.date)}</TD>
-                            <TD className={cn("num", isReportOverdue(o) && "font-medium text-accent")}>{fmtUS(o.results?.dueDate)}</TD>
-                            <TD>
-                              <OrderStatusPill order={o} />
-                            </TD>
-                            <TD onClick={(e) => e.stopPropagation()}>
-                              {o.report?.finalizedAt ? (
-                                <span className="text-[12px] text-subtle">Download not available yet</span>
-                              ) : (
-                                <Button size="sm" variant="outline-primary" onClick={() => (navigateTo(`diagnosis-${o.id}`))}>
-                                  Finalize
-                                </Button>
-                              )}
-                            </TD>
+                            <TH>Location</TH>
+                            <TH>Test performed date</TH>
+                            <TH>Due date</TH>
+                            <TH>Status</TH>
+                            <TH>Report</TH>
                           </>
                         ) : (
                           <>
-                            <TD onClick={(e) => e.stopPropagation()}>{p && <MaskedField value={fmtUS(p.dob)} kind="dob" label="Date of birth" entityId={o.id} />}</TD>
-                            {role === "operations" && <TD className="max-w-40 truncate">{L.practice(o.practiceId)?.name}</TD>}
-                            {role === "technician" && <TD>{o.tests.map((t) => L.test(t.testId)?.code).join(", ")}</TD>}
-                            <TD className="num">
-                              {o.appointment && w ? (
-                                <span className="leading-tight">
-                                  <span className="block text-[11.5px] text-subtle">{fmtTime(w.start)}</span>
-                                  {fmtUS(o.appointment.date)}
-                                </span>
-                              ) : (
-                                <span className="text-subtle">Not booked</span>
-                              )}
-                            </TD>
-                            <TD className="num">{fmtUS(o.results?.submittedAt?.slice(0, 10))}</TD>
-                            <TD>
-                              <OrderStatusPill order={o} />
-                            </TD>
-                            {role === "operations" && (
-                              <TD>
-                                <DeliveryIcons order={o} />
-                              </TD>
-                            )}
-                            <TD className="text-center" onClick={(e) => e.stopPropagation()}>
-                              <AttachmentCount order={o} />
-                            </TD>
+                            <TH>DOB</TH>
+                            {role === "operations" && <TH>Practice</TH>}
+                            {role === "technician" && <TH>Tests</TH>}
+                            <TH>Appointment date</TH>
+                            <TH>Completed date</TH>
+                            <TH>Status</TH>
+                            {role === "operations" && <TH>Delivery</TH>}
+                            <TH className="text-center">Attachments</TH>
                           </>
                         )}
                       </TR>
-                    );
-                  })}
-                </TBody>
-              </Table>
-              <Pagination {...paged} />
-            </>
-          )}
-        </section>
-        </>
+                    </THead>
+                    <TBody>
+                      {paged.slice.map((o) => {
+                        const p = L.patientOf(o);
+                        const w = o.appointment
+                          ? L.window(o.appointment.windowId)
+                          : undefined;
+                        return (
+                          <TR
+                            key={o.id}
+                            className="cursor-pointer hover:bg-slate-50"
+                            onClick={() => open(o)}
+                          >
+                            <TD className="font-medium text-primary">
+                              {o.orderNumber}
+                            </TD>
+                            <TD className="font-medium">{p?.firstName}</TD>
+                            <TD className="font-medium">{p?.lastName}</TD>
+                            {role === "doctor" ? (
+                              <>
+                                <TD>
+                                  {L.location(
+                                    o.diagoneLocationId,
+                                  )?.name.replace("Diagone ", "")}
+                                </TD>
+                                <TD className="num">
+                                  {fmtUS(o.appointment?.date)}
+                                </TD>
+                                <TD
+                                  className={cn(
+                                    "num",
+                                    isReportOverdue(o) &&
+                                      "font-medium text-accent",
+                                  )}
+                                >
+                                  {fmtUS(o.results?.dueDate)}
+                                </TD>
+                                <TD>
+                                  <OrderStatusPill order={o} />
+                                </TD>
+                                <TD onClick={(e) => e.stopPropagation()}>
+                                  {o.report?.finalizedAt ? (
+                                    <span className="text-[12px] text-subtle">
+                                      Download not available yet
+                                    </span>
+                                  ) : (
+                                    <Button
+                                      size="sm"
+                                      variant="outline-primary"
+                                      onClick={() =>
+                                        navigateTo(`diagnosis-${o.id}`)
+                                      }
+                                    >
+                                      Finalize
+                                    </Button>
+                                  )}
+                                </TD>
+                              </>
+                            ) : (
+                              <>
+                                <TD onClick={(e) => e.stopPropagation()}>
+                                  {p && (
+                                    <MaskedField
+                                      value={fmtUS(p.dob)}
+                                      kind="dob"
+                                      label="Date of birth"
+                                      entityId={o.id}
+                                    />
+                                  )}
+                                </TD>
+                                {role === "operations" && (
+                                  <TD className="max-w-40 truncate">
+                                    {L.practice(o.practiceId)?.name}
+                                  </TD>
+                                )}
+                                {role === "technician" && (
+                                  <TD>
+                                    {o.tests
+                                      .map((t) => L.test(t.testId)?.code)
+                                      .join(", ")}
+                                  </TD>
+                                )}
+                                <TD className="num">
+                                  {o.appointment && w ? (
+                                    <span className="leading-tight">
+                                      <span className="block text-[11.5px] text-subtle">
+                                        {fmtTime(w.start)}
+                                      </span>
+                                      {fmtUS(o.appointment.date)}
+                                    </span>
+                                  ) : (
+                                    <span className="text-subtle">
+                                      Not booked
+                                    </span>
+                                  )}
+                                </TD>
+                                <TD className="num">
+                                  {fmtUS(o.results?.submittedAt?.slice(0, 10))}
+                                </TD>
+                                <TD>
+                                  <OrderStatusPill order={o} />
+                                </TD>
+                                {role === "operations" && (
+                                  <TD>
+                                    <DeliveryIcons order={o} />
+                                  </TD>
+                                )}
+                                <TD
+                                  className="text-center"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <AttachmentCount order={o} />
+                                </TD>
+                              </>
+                            )}
+                          </TR>
+                        );
+                      })}
+                    </TBody>
+                  </Table>
+                  <Pagination {...paged} />
+                </>
+              )}
+            </section>
+          </>
         )}
       </PageBody>
     </div>
@@ -231,10 +388,21 @@ function DeliveryIcons({ order }: { order: Order }) {
     <span className="flex items-center gap-1.5">
       {dl.map((d) => {
         const Icon = d.channel === "email" ? Mail : Printer;
-        const tone = d.status === "delivered" ? "text-emerald-600" : d.status === "failed" ? "text-accent" : "text-amber-500";
+        const tone =
+          d.status === "delivered"
+            ? "text-emerald-600"
+            : d.status === "failed"
+              ? "text-accent"
+              : "text-amber-500";
         return (
-          <Tooltip key={d.id} content={`${d.channel === "email" ? "Email" : "Fax"} ${d.status}${d.error ? `: ${d.error}` : ""}`}>
-            <Icon className={cn("size-4", tone)} aria-label={`${d.channel} ${d.status}`} />
+          <Tooltip
+            key={d.id}
+            content={`${d.channel === "email" ? "Email" : "Fax"} ${d.status}${d.error ? `: ${d.error}` : ""}`}
+          >
+            <Icon
+              className={cn("size-4", tone)}
+              aria-label={`${d.channel} ${d.status}`}
+            />
           </Tooltip>
         );
       })}
@@ -245,9 +413,17 @@ function DeliveryIcons({ order }: { order: Order }) {
 /** How many documents the order has. Opening a file is not available until file storage is connected (O7). */
 function AttachmentCount({ order }: { order: Order }) {
   const n = order.documents.length;
-  if (!n) return <FileText className="mx-auto size-4 text-slate-300" aria-label="No attachments" />;
+  if (!n)
+    return (
+      <FileText
+        className="mx-auto size-4 text-slate-300"
+        aria-label="No attachments"
+      />
+    );
   return (
-    <Tooltip content={`${n} document${n > 1 ? "s" : ""}: ${order.documents.map((d) => DOC_LABEL[d.kind]).join(", ")}. Opening files is not available yet.`}>
+    <Tooltip
+      content={`${n} document${n > 1 ? "s" : ""}: ${order.documents.map((d) => DOC_LABEL[d.kind]).join(", ")}. Opening files is not available yet.`}
+    >
       <span className="inline-flex items-center gap-1 text-[12px] text-subtle">
         <FileText className="size-4" aria-hidden /> {n}
       </span>
@@ -255,7 +431,15 @@ function AttachmentCount({ order }: { order: Order }) {
   );
 }
 
-function MoreFilter({ value, onChange, count }: { value: Ranges; onChange: (r: Ranges) => void; count: number }) {
+function MoreFilter({
+  value,
+  onChange,
+  count,
+}: {
+  value: Ranges;
+  onChange: (r: Ranges) => void;
+  count: number;
+}) {
   const [open, setOpen] = React.useState(false);
   const [draft, setDraft] = React.useState(value);
   const rows: [string, keyof Ranges, keyof Ranges][] = [
@@ -275,21 +459,44 @@ function MoreFilter({ value, onChange, count }: { value: Ranges; onChange: (r: R
       <Popover.Trigger asChild>
         <Button variant="outline">
           <Filter className="!size-3.5" /> More filter
-          {count > 0 && <span className="num rounded-full bg-primary px-1.5 text-[10.5px] text-white">{count}</span>}
+          {count > 0 && (
+            <span className="num rounded-full bg-primary px-1.5 text-[10.5px] text-white">
+              {count}
+            </span>
+          )}
         </Button>
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Overlay className="fixed inset-0 z-40" />
         <Popover.Content className="fixed right-6 top-36 z-50 w-[420px] max-w-[calc(100vw-2rem)] rounded-md border border-hairline bg-surface shadow-xl outline-none">
-          <Popover.Title className="border-b border-hairline px-4 py-3 text-[14px] font-semibold">More filter</Popover.Title>
-          <Popover.Description className="sr-only">Filter orders by date ranges</Popover.Description>
+          <Popover.Title className="border-b border-hairline px-4 py-3 text-[14px] font-semibold">
+            More filter
+          </Popover.Title>
+          <Popover.Description className="sr-only">
+            Filter orders by date ranges
+          </Popover.Description>
           <div className="space-y-3 px-4 py-3">
             {rows.map(([label, from, to]) => (
               <Field key={label} label={label}>
                 <div className="flex items-center gap-2">
-                  <Input type="date" value={draft[from]} onChange={(e) => setDraft({ ...draft, [from]: e.target.value })} aria-label={`${label} from`} />
+                  <Input
+                    type="date"
+                    value={draft[from]}
+                    onChange={(e) =>
+                      setDraft({ ...draft, [from]: e.target.value })
+                    }
+                    aria-label={`${label} from`}
+                  />
                   <span className="text-subtle">–</span>
-                  <Input type="date" value={draft[to]} min={draft[from]} onChange={(e) => setDraft({ ...draft, [to]: e.target.value })} aria-label={`${label} to`} />
+                  <Input
+                    type="date"
+                    value={draft[to]}
+                    min={draft[from]}
+                    onChange={(e) =>
+                      setDraft({ ...draft, [to]: e.target.value })
+                    }
+                    aria-label={`${label} to`}
+                  />
                 </div>
               </Field>
             ))}

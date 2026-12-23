@@ -10,12 +10,34 @@ import { Banner } from "@/components/shared/Section";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
-const CANCEL_REASONS = ["Patient request", "Insurance denied and patient declined self-pay", "Duplicate order", "Referral withdrawn by provider", "Patient unreachable"];
+const CANCEL_REASONS = [
+  "Patient request",
+  "Insurance denied and patient declined self-pay",
+  "Duplicate order",
+  "Referral withdrawn by provider",
+  "Patient unreachable",
+];
 
 /** Cancels an order through the API, which releases the held time and tells the practice. */
-export function CancelOrderDialog({ order, open, onOpenChange, onCancelled }: { order: ApiOrder; open: boolean; onOpenChange: (v: boolean) => void; onCancelled: (order: ApiOrder) => void }) {
+export function CancelOrderDialog({
+  order,
+  open,
+  onOpenChange,
+  onCancelled,
+}: {
+  order: ApiOrder;
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  onCancelled: (order: ApiOrder) => void;
+}) {
   const [reason, setReason] = React.useState(CANCEL_REASONS[0]);
   const [note, setNote] = React.useState("");
   const [busy, setBusy] = React.useState(false);
@@ -26,7 +48,10 @@ export function CancelOrderDialog({ order, open, onOpenChange, onCancelled }: { 
     setBusy(true);
     setError(null);
     try {
-      const updated = await orderApi.cancel(order.id, note.trim() ? `${reason}. ${note.trim()}` : reason);
+      const updated = await orderApi.cancel(
+        order.id,
+        note.trim() ? `${reason}. ${note.trim()}` : reason,
+      );
       toast.success("Order cancelled", { description: order.orderNumber });
       onOpenChange(false);
       onCancelled(updated);
@@ -44,7 +69,11 @@ export function CancelOrderDialog({ order, open, onOpenChange, onCancelled }: { 
         description="A held time is released."
         footer={
           <>
-            <Button variant="outline" disabled={busy} onClick={() => onOpenChange(false)}>
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() => onOpenChange(false)}
+            >
               Keep order
             </Button>
             <Button variant="destructive" disabled={busy} onClick={cancel}>
