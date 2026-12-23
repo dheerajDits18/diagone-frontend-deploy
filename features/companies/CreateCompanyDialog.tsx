@@ -98,7 +98,7 @@ export function CreateCompanyDialog({ open, onOpenChange, onCreated }: { open: b
               <Input id="co-last" value={values.lastName} onChange={set("lastName")} maxLength={80} />
             </Field>
           </div>
-          <Field label="Email" htmlFor="co-email" error={errors.email} hint="We will show you a set-password link to send them. No email is sent.">
+          <Field label="Email" htmlFor="co-email" error={errors.email} hint="We email them a set-password link when email is set up, and show you the link once either way.">
             <Input id="co-email" type="email" value={values.email} onChange={set("email")} maxLength={254} />
           </Field>
           {errors.form && <p role="alert" className="rounded bg-rose-50 px-2 py-1.5 text-[12.5px] text-rose-700">{errors.form}</p>}

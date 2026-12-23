@@ -192,7 +192,7 @@ function Owner({ company, onInvited }: { company: Company; onInvited: () => void
           <Button onClick={newLink} disabled={busy}>
             <KeyRound /> {busy ? "Creating…" : "Create new link"}
           </Button>
-          <p className="text-[12px] text-subtle">A new link replaces the earlier one, which stops working. No email is sent.</p>
+          <p className="text-[12px] text-subtle">A new link replaces the earlier one, which stops working. We email it to the owner when email is set up, and show it to you once.</p>
         </div>
       )}
       <InviteLinkDialog invitation={invite} replaced onClose={() => setInvite(null)} />

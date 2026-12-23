@@ -119,9 +119,9 @@ export function SignInScreen() {
           navigate(home);
         } else if (step === "forgot") {
           if (!email.trim()) throw new Error("Enter your account email.");
-          await forgotPassword(email.trim());
-          // No email gateway exists yet, so never say an email was sent.
-          setNotice("Reset emails are not set up yet, so no email was sent. Ask your administrator for a new sign-in link.");
+          const message = await forgotPassword(email.trim());
+          // The API's message says whether reset emails are set up. Never claim one was sent on our own.
+          setNotice(message ?? "Request received. If no email arrives, ask your administrator for a new sign-in link.");
         } else {
           if (!PASSWORD_RULE.test(newPassword)) throw new Error(PASSWORD_MESSAGE);
           if (newPassword !== confirmPassword) throw new Error("The passwords do not match.");
@@ -151,7 +151,7 @@ export function SignInScreen() {
     ? "This link has expired or was already used"
     : step === "password" ? "Sign in to Diagone" : step === "forgot" ? "Reset your password" : link.invite ? "Set your password" : "Choose a new password";
   const subtitle = linkInvalid
-    // An invitation cannot be renewed from here: forgot-password sends nothing yet (W7).
+    // An invitation is renewed by an administrator, not from here (W7).
     ? link.invite ? "Ask your administrator for a new invitation." : "Request a new link, or ask your administrator for one."
     : step === "password"
       ? lockReason === "timeout"
@@ -161,7 +161,7 @@ export function SignInScreen() {
           : lockReason === "norole"
             ? "Your account has no role set up yet. Ask your administrator."
             : "Sign in to your Diagone account."
-      : step === "forgot" ? "Reset emails are not set up yet. Ask your administrator for a new sign-in link." : link.invite ? "You have been invited to Diagone. Choose a password to finish setting up your account." : "Choose a new password for your account.";
+      : step === "forgot" ? "Enter your account email to request a reset link." : link.invite ? "You have been invited to Diagone. Choose a password to finish setting up your account." : "Choose a new password for your account.";
   const busyLabel = step === "password" ? "Signing in…" : step === "forgot" ? "Requesting…" : "Saving…";
 
   return (
