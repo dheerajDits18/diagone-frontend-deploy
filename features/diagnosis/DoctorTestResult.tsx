@@ -17,7 +17,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { LineTabs } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { describeApiError } from "@/lib/api";
 import { documentUrl, orderApi, resultFileUrl, type ReportInput } from "@/lib/orders-api";
 import { patientName } from "@/lib/order-status";
 import { fmtStamp, fmtUS } from "@/lib/dates";
@@ -119,8 +118,8 @@ export function DoctorTestResult({ order, onChanged }: { order: ApiOrder; onChan
     try {
       onChanged(await work());
       done();
-    } catch (reason) {
-      toast.error("Not done", { description: describeApiError(reason) });
+    } catch {
+      // The API client has already toasted the failure.
     } finally {
       setBusy(false);
     }

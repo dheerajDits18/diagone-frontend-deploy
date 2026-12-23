@@ -32,7 +32,7 @@ export function SelectContent({ className, children, ...props }: React.Component
         position="popper"
         sideOffset={4}
         className={cn(
-          "z-50 max-h-80 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-lg border border-hairline bg-surface shadow-lg",
+          "z-50 max-h-80 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-lg border border-hairline bg-surface shadow-lg data-[state=open]:animate-fade-in",
           className,
         )}
         {...props}

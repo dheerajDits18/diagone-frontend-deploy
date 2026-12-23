@@ -205,7 +205,7 @@ function UserForm({ user, onOpenChange }: { user?: AppUser; open: boolean; onOpe
                   </span>
                 ))}
                 <Select value="" onValueChange={(v) => setF({ ...f, groupIds: [...f.groupIds, v] })}>
-                  <SelectTrigger className="h-6 w-auto min-w-28 border-0 px-1 shadow-none focus:ring-0">
+                  <SelectTrigger className="-mx-2 h-6 w-[calc(100%+1rem)] flex-none border-0 px-3 shadow-none focus:ring-0">
                     <SelectValue placeholder="Add group" />
                   </SelectTrigger>
                   <SelectContent>

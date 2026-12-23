@@ -1,6 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { cookies, headers } from "next/headers";
+import { safeMessage } from "@/lib/http-message";
 
 const COOKIE = {
   access: "diagone_access",
@@ -89,7 +90,8 @@ async function readJson(response: Response): Promise<unknown> {
   try {
     return JSON.parse(text) as unknown;
   } catch {
-    return { message: text };
+    // Not JSON: a gateway or proxy page. Never pass its markup on to the browser.
+    return { message: safeMessage(text, response.status) };
   }
 }
 

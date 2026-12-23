@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, CalendarClock, ChevronDown, ChevronUp, FileText, Info, MapPin, UserCheck } from "lucide-react";
+import { AlertTriangle, CalendarClock, ChevronDown, ChevronUp, FileText, History, Info, MapPin, UserCheck } from "lucide-react";
+import { EmptyState } from "@/components/shared/EmptyState";
 import { toast } from "sonner";
 import type { OrderDocument } from "@/types/domain";
 import type { ApiOrder } from "@/lib/api-types";
@@ -16,7 +17,6 @@ import { MaskedField } from "@/components/shared/MaskedField";
 import { Button } from "@/components/ui/button";
 import { LineTabs } from "@/components/ui/tabs";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { describeApiError } from "@/lib/api";
 import { documentUrl, isOpenableKind, orderApi, resultFileUrl } from "@/lib/orders-api";
 import { INSURANCE_META, TEST_STATUS_META, patientName } from "@/lib/order-status";
 import { fmtStamp, fmtTime, fmtUS } from "@/lib/dates";
@@ -114,8 +114,8 @@ function Banners({ order, isOps, canConfirm, canVerify, onChanged, onInsurance, 
     try {
       onChanged(await work());
       toast.success(done.title, { description: done.description });
-    } catch (reason) {
-      toast.error("Not saved", { description: describeApiError(reason) });
+    } catch {
+      // The API client has already toasted the failure.
     } finally {
       setBusy(false);
     }
@@ -298,8 +298,8 @@ function AppointmentTab({ order, canConfirm, onChanged, onMove }: { order: ApiOr
               ))}
               {history.length === 0 && (
                 <TR>
-                  <TD colSpan={6} className="py-6 text-center text-subtle">
-                    No changes yet.
+                  <TD colSpan={6}>
+                    <EmptyState compact icon={History} title="No changes yet" body="Edits to this order will be listed here." />
                   </TD>
                 </TR>
               )}
@@ -484,7 +484,7 @@ function DocumentsTab({ order }: { order: ApiOrder }) {
         </Banner>
       )}
       {docs.length === 0 ? (
-        <p className="mt-3 text-[12.5px] text-subtle">No documents on this order.</p>
+        <EmptyState compact icon={FileText} title="No documents yet" body="Attach referrals, insurance cards or notes to this order." />
       ) : (
         <ul className="mt-3 space-y-1.5">
           {docs.map((d) => (

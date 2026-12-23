@@ -89,7 +89,6 @@ function Frame() {
       <TasksPanel open={panel === "tasks"} onOpenChange={(open) => setPanel(open ? "tasks" : null)} />
       <NotificationsPanel open={panel === "notifications"} onOpenChange={(open) => setPanel(open ? "notifications" : null)} />
       <RoleGuard />
-      <Toaster position="bottom-right" richColors closeButton toastOptions={{ className: "font-sans" }} />
     </div>
   );
 }
@@ -111,6 +110,8 @@ export function AppShell() {
 
   return (
     <DataProvider>
+      {/* Outside Frame, so toasts also show on the sign-in screen. */}
+      <Toaster position="bottom-right" richColors closeButton toastOptions={{ className: "font-sans" }} />
       <AuthProvider>
         <CatalogProvider>
           <RouterProvider>

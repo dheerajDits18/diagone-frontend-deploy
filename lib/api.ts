@@ -3,6 +3,9 @@
  * API directly; the server route adds the token. Responses are { success, data, message?, meta? }.
  */
 
+import { safeMessage } from "@/lib/http-message";
+import { notifyFailure, notifySuccess } from "@/lib/notify";
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -50,7 +53,9 @@ async function request(method: string, path: string, body?: unknown, query?: Que
       body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError("Could not reach the server. Check your connection and try again.", 0, "NETWORK");
+    const offline = "Could not reach the server. Check your connection and try again.";
+    if (method !== "GET") notifyFailure(offline, 0, "NETWORK");
+    throw new ApiError(offline, 0, "NETWORK");
   }
   const payload = asRecord(await response.json().catch(() => null));
   if (!response.ok || payload.success === false) {
@@ -61,9 +66,13 @@ async function request(method: string, path: string, body?: unknown, query?: Que
       await new Promise((resolve) => setTimeout(resolve, RACE_RETRY_DELAY_MS));
       return request(method, path, body, query, true);
     }
-    const message = typeof payload.message === "string" ? payload.message : typeof error.message === "string" ? error.message : `The request failed (${response.status}).`;
-    throw new ApiError(message, response.status, code, asRecord(error.details));
+    const message = safeMessage(typeof payload.message === "string" ? payload.message : typeof error.message === "string" ? error.message : undefined, response.status);
+    // Reads show their own error state; only a change the user asked for gets a toast.
+    const failure = new ApiError(message, response.status, code, asRecord(error.details));
+    if (method !== "GET") notifyFailure(describeApiError(failure), response.status, code);
+    throw failure;
   }
+  if (method !== "GET" && typeof payload.message === "string" && payload.message.trim()) notifySuccess(payload.message);
   return { data: payload.data, meta: asRecord(payload.meta) };
 }
 

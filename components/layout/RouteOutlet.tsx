@@ -5,7 +5,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useData } from "@/context/DataStore";
 import { useRouter } from "@/context/Router";
 import { routeAllowed } from "@/lib/routes";
-import { PageSkeleton } from "@/components/shared/PageSkeleton";
+import { DashboardSkeleton, PageSkeleton, ScheduleSkeleton } from "@/components/shared/PageSkeleton";
 import { useSimulatedLoad } from "@/components/shared/useSimulatedLoad";
 import { AccessDenied, NotFound } from "./AccessDenied";
 
@@ -32,7 +32,18 @@ import { GroupDetail } from "@/features/users/GroupDetail";
 import { RolesPage } from "@/features/roles/RolesPage";
 import { RoleEditor } from "@/features/roles/RoleEditor";
 
+/** Keyed by the path, so each screen eases in when you move between them. */
 export function RouteOutlet() {
+  const { roleKey } = useAuth();
+  const { match } = useRouter();
+  return (
+    <div key={match.path + roleKey} className="animate-page-in">
+      <RouteContent />
+    </div>
+  );
+}
+
+function RouteContent() {
   const { role, roleKey, def: roleDef } = useAuth();
   const data = useData();
   const { match } = useRouter();
@@ -54,7 +65,7 @@ export function RouteOutlet() {
 
   if (!def) return <NotFound />;
   if (!allowed) return <AccessDenied what={def.title.toLowerCase()} />;
-  if (loading) return <PageSkeleton />;
+  if (loading) return def.id === "dashboard" ? <DashboardSkeleton /> : def.id === "schedule" ? <ScheduleSkeleton /> : <PageSkeleton />;
 
   const param = match.param ?? "";
   switch (def.id) {

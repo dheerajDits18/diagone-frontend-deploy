@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Download, Printer } from "lucide-react";
+import { Download, FileText, Printer } from "lucide-react";
+import { EmptyState } from "@/components/shared/EmptyState";
 import { toast } from "sonner";
 import type { Order, OrderDocument, OrderTest, QuestionnaireResponse, Signature } from "@/types/domain";
 import { Letterhead } from "@/components/layout/Logo";
@@ -200,8 +201,8 @@ export function SuperbillDoc({ order }: { order: Order }) {
             ))}
             {lines.length === 0 && (
               <TR>
-                <TD colSpan={4} className="py-6 text-center text-subtle">
-                  No performed tests yet.
+                <TD colSpan={4}>
+                  <EmptyState compact icon={FileText} title="No performed tests yet" body="Tests appear here once a technician records them." />
                 </TD>
               </TR>
             )}

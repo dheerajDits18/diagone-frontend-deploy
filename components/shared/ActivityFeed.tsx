@@ -1,12 +1,14 @@
 import type { AuditEvent } from "@/types/domain";
 import { fmtStamp } from "@/lib/dates";
 import { LogoMark } from "@/components/layout/Logo";
+import { History } from "lucide-react";
+import { EmptyState } from "@/components/shared/EmptyState";
 import { cn } from "@/lib/utils";
 
 /** Activity rows: avatar, actor in blue, what happened, timestamp on the right. */
 export function ActivityFeed({ events, empty = "No activity yet.", limit, className }: { events: AuditEvent[]; empty?: string; limit?: number; className?: string }) {
   const list = limit ? events.slice(0, limit) : events;
-  if (!list.length) return <p className="py-4 text-center text-[12.5px] text-subtle">{empty}</p>;
+  if (!list.length) return <EmptyState compact icon={History} title={empty} />;
   return (
     <ul className={cn("space-y-2", className)}>
       {list.map((e) => {
