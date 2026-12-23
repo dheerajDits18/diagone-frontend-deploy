@@ -3,7 +3,8 @@ import { navigateTo, RouteLink } from "@/context/Router";
 
 
 import * as React from "react";
-import { CalendarClock, FileText } from "lucide-react";
+import { CalendarCheck, CalendarClock, CalendarX, FileCheck2, FileText } from "lucide-react";
+import { EmptyState } from "@/components/shared/EmptyState";
 import { useAuth } from "@/context/AuthContext";
 import { useData } from "@/context/DataStore";
 import { PageHeader, PageBody } from "@/components/shared/PageHeader";
@@ -179,7 +180,7 @@ function ClinicDashboard() {
                 </TR>
               ))}
               {upcoming.length === 0 && (
-                <TR><TD colSpan={5} className="py-8 text-center text-subtle">No upcoming appointments.</TD></TR>
+                <TR><TD colSpan={5}><EmptyState compact icon={CalendarX} title="No upcoming appointments" body="Booked tests will be listed here." /></TD></TR>
               )}
             </TBody>
           </Table>
@@ -251,7 +252,7 @@ function TechDashboard() {
                 </TR>
               ))}
               {today.length === 0 && (
-                <TR><TD colSpan={6} className="py-8 text-center text-subtle">No appointments today.</TD></TR>
+                <TR><TD colSpan={6}><EmptyState compact icon={CalendarCheck} title="No appointments today" body="A quiet day. Today's tests will appear here." /></TD></TR>
               )}
             </TBody>
           </Table>
@@ -313,7 +314,7 @@ function DoctorDashboard() {
                 </TR>
               ))}
               {toDo.length === 0 && (
-                <TR><TD colSpan={6} className="py-8 text-center text-subtle">No reports waiting. Results appear here once a technician submits them.</TD></TR>
+                <TR><TD colSpan={6}><EmptyState compact tone="success" icon={FileCheck2} title="No reports waiting" body="Results appear here once a technician submits them." /></TD></TR>
               )}
             </TBody>
           </Table>

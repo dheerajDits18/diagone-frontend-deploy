@@ -32,7 +32,18 @@ import { GroupDetail } from "@/features/users/GroupDetail";
 import { RolesPage } from "@/features/roles/RolesPage";
 import { RoleEditor } from "@/features/roles/RoleEditor";
 
+/** Keyed by the path, so each screen eases in when you move between them. */
 export function RouteOutlet() {
+  const { roleKey } = useAuth();
+  const { match } = useRouter();
+  return (
+    <div key={match.path + roleKey} className="animate-page-in">
+      <RouteContent />
+    </div>
+  );
+}
+
+function RouteContent() {
   const { role, roleKey, def: roleDef } = useAuth();
   const data = useData();
   const { match } = useRouter();

@@ -60,7 +60,7 @@ export function CompanyDetail({ id }: { id: string }) {
       setConfirming(false);
       toast.success(suspending ? "Company suspended. Its users have been signed out." : "Company reactivated. Its users can sign in again.");
     } catch (reason) {
-      toast.error(describeCompanyError(reason));
+      // The API client has already toasted the failure.
       if (reason instanceof ApiError && reason.code === "VERSION_CONFLICT") {
         setConfirming(false);
         void refresh();
@@ -178,8 +178,8 @@ function Owner({ company, onInvited }: { company: Company; onInvited: () => Prom
     try {
       setInvite(await adminApi.inviteOwner(company.id));
       void onInvited();
-    } catch (reason) {
-      toast.error(describeCompanyError(reason));
+    } catch {
+      // The API client has already toasted the failure.
     } finally {
       setBusy(false);
     }

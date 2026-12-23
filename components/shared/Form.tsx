@@ -31,10 +31,22 @@ export function Field({
         <Label htmlFor={htmlFor}>{label}</Label>
         {optional && <span className="text-[11px] text-subtle">Optional</span>}
       </div>
-      {children}
+      {React.isValidElement<{ "aria-describedby"?: string }>(children) && error && htmlFor
+        ? React.cloneElement(children, { "aria-describedby": `${htmlFor}-error` })
+        : children}
       {hint && !error && <p className="text-[11px] text-subtle">{hint}</p>}
-      {error && <p className="rounded bg-rose-50 px-2 py-1 text-[11.5px] text-rose-700">{error}</p>}
+      <FieldError id={htmlFor ? `${htmlFor}-error` : undefined}>{error}</FieldError>
     </div>
+  );
+}
+
+/** The message under a field. It slides in when it appears and is read out by screen readers. */
+export function FieldError({ id, children, className }: { id?: string; children?: React.ReactNode; className?: string }) {
+  if (!children) return null;
+  return (
+    <p id={id} role="alert" className={cn("animate-field-error text-[12px] text-rose-600", className)}>
+      {children}
+    </p>
   );
 }
 

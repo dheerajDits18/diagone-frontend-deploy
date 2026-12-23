@@ -107,7 +107,7 @@ function AllUsers() {
       </div>
       <section className="rounded-md border border-hairline bg-surface">
         {rows.length === 0 ? (
-          <EmptyState icon={Users} title="No users match" body="Change the filters or add a new user." />
+          <EmptyState icon={Users} title="No users found" body="Change the filters, or add a new user." action={<Button onClick={() => setOpen(true)}><Plus /> Add new</Button>} />
         ) : (
           <>
             <Table>

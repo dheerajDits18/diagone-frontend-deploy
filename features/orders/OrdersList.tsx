@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import * as Popover from "@radix-ui/react-dialog";
-import { ClipboardList, FileText, Filter, Mail, Plus, Printer } from "lucide-react";
+import { ClipboardList, FileText, Filter, Mail, Plus, Printer, SearchX } from "lucide-react";
 import type { Order } from "@/types/domain";
 import { useAuth } from "@/context/AuthContext";
 import { useCatalog } from "@/context/Catalog";
@@ -109,7 +109,16 @@ export function OrdersList() {
         </div>
         <section className="rounded-md border border-hairline bg-surface">
           {rows.length === 0 ? (
-            <EmptyState icon={ClipboardList} title="No orders match" body={base.length ? "Change the search or filters." : "Orders you can see will appear here."} />
+            base.length ? (
+              <EmptyState
+                icon={SearchX}
+                title="No orders match your search"
+                body="Nothing fits the current search and filters. Clear them to see every order."
+                action={<Button variant="outline" onClick={() => { setQ(""); setStatus("all"); setLocation("all"); setRanges(NO_RANGES); }}>Clear filters</Button>}
+              />
+            ) : (
+              <EmptyState icon={ClipboardList} title="No orders yet" body="Orders you can see will appear here as soon as one is placed." />
+            )
           ) : (
             <>
               <Table>

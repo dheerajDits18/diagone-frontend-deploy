@@ -4,7 +4,8 @@ import { navigateTo } from "@/context/Router";
 
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { CheckCheck, X } from "lucide-react";
+import { Bell, BellOff, CheckCheck, CheckCircle2, ListChecks, X } from "lucide-react";
+import { EmptyState } from "@/components/shared/EmptyState";
 import { useAuth } from "@/context/AuthContext";
 import { useData } from "@/context/DataStore";
 import { Button } from "@/components/ui/button";
@@ -60,7 +61,9 @@ export function TasksPanel({ open, onOpenChange }: { open: boolean; onOpenChange
         />
       }
     >
-      {list.length === 0 && <p className="px-4 py-10 text-center text-[13px] text-subtle">{tab === "todo" ? "Nothing to do. Nice work." : "No completed tasks yet."}</p>}
+      {list.length === 0 && (
+        <EmptyState compact tone={tab === "todo" ? "success" : "neutral"} icon={tab === "todo" ? CheckCircle2 : ListChecks} title={tab === "todo" ? "You're all done" : "Nothing completed yet"} body={tab === "todo" ? "No open tasks. New ones will show up here." : "Tasks you finish will be listed here."} />
+      )}
       <ul className="divide-y divide-hairline">
         {list.map((t) => (
           <li key={t.id} className="px-4 py-3">
@@ -126,7 +129,9 @@ export function NotificationsPanel({ open, onOpenChange }: { open: boolean; onOp
           </button>
         </div>
       )}
-      {list.length === 0 && <p className="px-4 py-10 text-center text-[13px] text-subtle">{tab === "unread" ? "You're all caught up." : "No read notifications."}</p>}
+      {list.length === 0 && (
+        <EmptyState compact tone={tab === "unread" ? "success" : "neutral"} icon={tab === "unread" ? BellOff : Bell} title={tab === "unread" ? "You're all caught up" : "No read notifications"} body={tab === "unread" ? "New notifications will appear here." : "Notifications you have read are kept here."} />
+      )}
       <ul className="divide-y divide-hairline">
         {list.map((n) => (
           <li key={n.id}>

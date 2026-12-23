@@ -4,7 +4,6 @@ import * as React from "react";
 import { toast } from "sonner";
 import type { DocumentKind, OrderDocument } from "@/types/domain";
 import type { ApiOrder } from "@/lib/api-types";
-import { describeApiError } from "@/lib/api";
 import { documentUrl, orderApi, UPLOAD_KINDS } from "@/lib/orders-api";
 import { FileDrop, FileList } from "@/components/shared/FileDrop";
 
@@ -25,8 +24,8 @@ export function StepDocuments({ orderId, documents, onChanged, onBusy }: { order
     try {
       onChanged(await work());
       if (done) toast.success("Document attached", { description: done });
-    } catch (reason) {
-      toast.error("Not done", { description: describeApiError(reason) });
+    } catch {
+      // The API client has already toasted the failure.
     } finally {
       setWorking(null);
       onBusy(false);
