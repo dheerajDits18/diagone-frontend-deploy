@@ -46,8 +46,8 @@ export const BUILT_IN_PERMISSION_DEFS: PermissionDefinition[] = [
   P("phi:view_contact", "PHI", "View contact details", "See patients' phone, email and address."),
   P("practice:manage", "Practices", "Manage own practice", "Edit the practice profile, locations, contacts and providers."),
   P("practice:admin", "Practices", "Administer practices", "Create practices, set pricing, bundles, tests and settings."),
-  P("user:manage", "Users", "Manage users", "Create and edit users, groups and the job-role matrix."),
-  P("role:manage", "Roles", "Manage roles & permissions", "Create roles, choose their permissions and add custom permissions."),
+  P("user:manage", "Users", "Manage users", "Create and edit users, and send their invitations."),
+  P("role:manage", "Roles", "Manage roles & permissions", "Create custom roles, clone built-in ones and choose their permissions."),
 ];
 
 const R = (d: Omit<RoleDefinition, "builtIn" | "isSuperAdmin"> & { isSuperAdmin?: boolean }): RoleDefinition => ({ isSuperAdmin: false, builtIn: true, ...d });
@@ -176,7 +176,6 @@ export function personaForCustomRole(label: string, scope: RoleScope, permission
 }
 
 export const ROLE_KEY_RULE = /^[a-z][a-z0-9_]{1,39}$/;
-export const PERMISSION_KEY_RULE = /^[a-z][a-z0-9_]{1,29}:[a-z][a-z0-9_]{1,39}$/;
 
 export const SCOPE_INFO: Record<RoleScope, { label: string; description: string }> = {
   practice: { label: "Own practice", description: "Records of the user's own practice (clinic staff, referring doctors)." },

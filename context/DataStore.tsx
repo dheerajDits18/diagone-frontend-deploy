@@ -34,12 +34,7 @@ import { computeHold, HOLD_RULES } from "@/lib/scheduling";
 import { uid } from "@/lib/utils";
 import { patientShortLabel } from "@/lib/selectors";
 import { emptyReport } from "@/lib/report";
-import type {
-  Permission,
-  PermissionDefinition,
-  RoleDefinition,
-  RoleKey,
-} from "@/types/rbac";
+import type { RoleDefinition, RoleKey } from "@/types/rbac";
 
 const STORAGE_KEY = "diagone-demo-state-v2";
 
@@ -190,24 +185,13 @@ export interface DataStore extends State {
   /* users and admin */
   upsertUser: (user: AppUser) => void;
 
-  /* dynamic roles and permissions (Super Admin) */
+  /* roles (the permission catalog is fixed in code) */
   createRole: (role: RoleDefinition) => void;
   updateRole: (
     key: RoleKey,
     patch: Partial<Omit<RoleDefinition, "key" | "builtIn" | "isSuperAdmin">>,
   ) => void;
   deleteRole: (key: RoleKey) => void;
-  createPermission: (
-    perm: Omit<PermissionDefinition, "builtIn">,
-    grantToRoles?: RoleKey[],
-  ) => void;
-  updatePermission: (
-    key: Permission,
-    patch: Partial<
-      Pick<PermissionDefinition, "module" | "label" | "description">
-    >,
-  ) => void;
-  deletePermission: (key: Permission) => void;
   addSlotConfig: (config: SlotConfig) => void;
   addIcdCode: (code: string, description: string) => void;
 
@@ -1341,44 +1325,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             if (u.roleKey === key) u.roleKey = undefined;
           });
           pushAudit(d, "admin", "Role deleted", `${r.label} (${r.key}).`);
-        }),
-      createPermission: (perm, grantToRoles = []) =>
-        mutate((d) => {
-          if (d.permissions.some((p) => p.key === perm.key)) return;
-          d.permissions.push({ ...perm, builtIn: false });
-          for (const k of grantToRoles) {
-            const r = d.roles.find((x) => x.key === k);
-            if (r && !r.isSuperAdmin && !r.permissions.includes(perm.key))
-              r.permissions.push(perm.key);
-          }
-          pushAudit(
-            d,
-            "admin",
-            "Permission created",
-            `${perm.key} (${perm.label})${grantToRoles.length ? ` granted to ${grantToRoles.join(", ")}` : ""}.`,
-          );
-        }),
-      updatePermission: (key, patch) =>
-        mutate((d) => {
-          const p = d.permissions.find((x) => x.key === key);
-          if (!p) return;
-          Object.assign(p, patch);
-          pushAudit(d, "admin", "Permission updated", key);
-        }),
-      deletePermission: (key) =>
-        mutate((d) => {
-          const p = d.permissions.find((x) => x.key === key);
-          if (!p || p.builtIn) return;
-          d.permissions = d.permissions.filter((x) => x.key !== key);
-          d.roles.forEach(
-            (r) => (r.permissions = r.permissions.filter((x) => x !== key)),
-          );
-          pushAudit(
-            d,
-            "admin",
-            "Permission deleted",
-            `${key} removed from every role.`,
-          );
         }),
       addSlotConfig: (config) =>
         mutate((d) => {

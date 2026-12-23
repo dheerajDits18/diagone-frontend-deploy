@@ -3,7 +3,7 @@ import { navigateTo } from "@/context/Router";
 
 
 import * as React from "react";
-import { Lock, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { Lock, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { Permission, RoleDefinition, RoleScope } from "@/types/rbac";
 import { useAuth } from "@/context/AuthContext";
@@ -17,7 +17,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { ROLE_KEY_RULE, SCOPE_INFO, VIEW_LABEL, personaForCustomRole, viewForScope, viewOf } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
-import { NewPermissionDialog } from "./RolesPage";
 
 const SCOPES: RoleScope[] = ["practice", "assigned", "location", "all"];
 
@@ -48,7 +47,6 @@ export function RoleEditor({ roleKey }: { roleKey?: string }) {
   const [keyTouched, setKeyTouched] = React.useState(false);
   const [tried, setTried] = React.useState(false);
   const [confirmDelete, setConfirmDelete] = React.useState(false);
-  const [newPerm, setNewPerm] = React.useState(false);
 
   const assignedUsers = existing ? data.users.filter((u) => u.roleKey === existing.key) : [];
   const canGrant = (p: Permission) => me.isSuperAdmin || me.permissions.includes(p);
@@ -211,13 +209,6 @@ export function RoleEditor({ roleKey }: { roleKey?: string }) {
 
         <Section
           title={`Permissions${locked ? "" : ` (${f.permissions.length} of ${data.permissions.length})`}`}
-          actions={
-            !locked && me.isSuperAdmin ? (
-              <Button size="sm" variant="outline-primary" onClick={() => setNewPerm(true)}>
-                <Plus className="!size-3" /> New permission
-              </Button>
-            ) : null
-          }
         >
           <div className="grid gap-3 lg:grid-cols-2">
             {modules.map((m) => {
@@ -246,7 +237,6 @@ export function RoleEditor({ roleKey }: { roleKey?: string }) {
                             <span className="min-w-0">
                               <span className="flex items-center gap-1.5 text-[12.5px] font-medium">
                                 {p.label}
-                                {!p.builtIn && <span className="rounded bg-sky-50 px-1 text-[10px] font-semibold text-sky-700">Custom</span>}
                                 {!grantableP && !locked && <Lock className="size-3 text-subtle" aria-label="You do not hold this permission" />}
                               </span>
                               <span className="block text-[11.5px] text-subtle">
@@ -266,7 +256,6 @@ export function RoleEditor({ roleKey }: { roleKey?: string }) {
         </Section>
       </PageBody>
 
-      <NewPermissionDialog open={newPerm} onOpenChange={setNewPerm} onCreated={(k) => toggle(k, true)} />
 
       <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <DialogContent
