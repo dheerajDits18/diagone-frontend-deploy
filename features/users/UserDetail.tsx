@@ -10,7 +10,7 @@ import { Section } from "@/components/shared/Section";
 import { InfoRows } from "@/components/shared/Form";
 import { Pill } from "@/components/shared/StatusPill";
 import { Button } from "@/components/ui/button";
-import { DEFAULT_PORTAL_ROLE, UserDialog } from "./UserDialog";
+import { UserDialog } from "./UserDialog";
 import { diagoneLocations } from "@/mockData";
 import { fmtStamp } from "@/lib/dates";
 
@@ -62,13 +62,12 @@ export function UserDetail({ user }: { user: AppUser }) {
             <Section title="User Type" onEdit={() => setOpen(true)}>
               <InfoRows
                 rows={[
-                  ["Role", user.role],
-                  ["Portal access", data.roles.find((r) => r.key === (user.roleKey ?? DEFAULT_PORTAL_ROLE[user.role]))?.label ?? "No role"],
+                  ["Portal access", data.roles.find((r) => r.key === user.roleKey)?.label ?? "No role"],
                   ["Title", user.title],
                 ]}
               />
             </Section>
-            <Section title="Territory & Group" onEdit={() => setOpen(true)}>
+            <Section title="Territory" onEdit={() => setOpen(true)}>
               <InfoRows
                 rows={[
                   [
@@ -85,7 +84,6 @@ export function UserDetail({ user }: { user: AppUser }) {
                       })}
                     </ul>,
                   ],
-                  ["Group", user.groupIds.map((g) => data.groups.find((x) => x.id === g)?.name).join(", ") || "—"],
                 ]}
               />
             </Section>

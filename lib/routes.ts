@@ -61,7 +61,6 @@ export const ROUTES: RouteDef[] = [
   { id: "roles", title: "Roles & permissions", roles: ["operations"], permission: "role:manage", nav: { label: "Roles & permissions", icon: "ShieldCheck", group: "admin" } },
   { id: "role-", prefix: true, title: "Role", roles: ["operations"], permission: "role:manage", navParent: "roles" },
   { id: "user-", prefix: true, title: "User", roles: ["operations"], permission: "user:manage", navParent: "users" },
-  { id: "group-", prefix: true, title: "Group", roles: ["operations"], permission: "user:manage", navParent: "users" },
 
 ];
 

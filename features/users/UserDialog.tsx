@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { X } from "lucide-react";
 import { toast } from "sonner";
 import type { AppUser } from "@/types/domain";
 import { useData } from "@/context/DataStore";
@@ -15,13 +14,9 @@ import { formatPhone, STATE_NAMES } from "@/features/practices/forms";
 import { diagoneLocations } from "@/mockData";
 import { uid } from "@/lib/utils";
 
-export const USER_ROLES: AppUser["role"][] = ["Admin", "Operator", "Technician", "Doctor", "Leader"];
-/** Portal role a user gets when none was picked, from their job role. */
-export const DEFAULT_PORTAL_ROLE: Record<AppUser["role"], string> = { Admin: "operations", Operator: "operations", Leader: "technician", Technician: "technician", Doctor: "doctor" };
-
 export const USER_TITLES = ["Operations lead", "Scheduling coordinator", "Insurance specialist", "Practice user", "Lead technician", "Otolaryngologist", "Neurotologist"];
 
-/** Add New User / Edit user (Diagone staff): info, type, territory and groups. */
+/** Add New User / Edit user (Diagone staff): info, portal role and territory. */
 export function UserDialog(props: { user?: AppUser; open: boolean; onOpenChange: (v: boolean) => void }) {
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
@@ -44,6 +39,7 @@ function UserForm({ user, onOpenChange }: { user?: AppUser; open: boolean; onOpe
     role: "Operator",
     title: "Scheduling coordinator",
     groupIds: [],
+    roleKey: "operations",
     state: "TX",
     city: "Austin",
     locationIds: ["dl_austin_s"],
@@ -110,20 +106,6 @@ function UserForm({ user, onOpenChange }: { user?: AppUser; open: boolean; onOpe
           </fieldset>
           <fieldset className="grid gap-3 sm:grid-cols-2">
             <legend className="mb-2 text-[13px] font-semibold">User Type</legend>
-            <Field label="Role">
-              <Select value={f.role} onValueChange={(v) => setF({ ...f, role: v as AppUser["role"] })}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {USER_ROLES.map((r) => (
-                    <SelectItem key={r} value={r}>
-                      {r}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
             <Field label="Title">
               <Select value={f.title} onValueChange={(v) => setF({ ...f, title: v })}>
                 <SelectTrigger>
@@ -139,7 +121,7 @@ function UserForm({ user, onOpenChange }: { user?: AppUser; open: boolean; onOpe
               </Select>
             </Field>
             <Field label="Portal access" className="sm:col-span-2" hint="The role that decides what this user can see and do. Manage roles under Roles & permissions.">
-              <Select value={f.roleKey ?? DEFAULT_PORTAL_ROLE[f.role]} onValueChange={(v) => setF({ ...f, roleKey: v })}>
+              <Select value={f.roleKey ?? ""} onValueChange={(v) => setF({ ...f, roleKey: v })}>
                 <SelectTrigger aria-label="Portal access">
                   <SelectValue />
                 </SelectTrigger>
@@ -156,7 +138,7 @@ function UserForm({ user, onOpenChange }: { user?: AppUser; open: boolean; onOpe
             </Field>
           </fieldset>
           <fieldset className="space-y-3">
-            <legend className="mb-2 text-[13px] font-semibold">Territory &amp; Group</legend>
+            <legend className="mb-2 text-[13px] font-semibold">Territory</legend>
             <Field label="Location" error={E("locationIds")}>
               <div className="grid gap-1.5 sm:grid-cols-2">
                 {diagoneLocations.map((l) => (
@@ -194,32 +176,6 @@ function UserForm({ user, onOpenChange }: { user?: AppUser; open: boolean; onOpe
                 <Input disabled value={primary?.address.city ?? ""} />
               </Field>
             </div>
-            <Field label="Group">
-              <div className="flex min-h-8 flex-wrap items-center gap-1.5 rounded-md border border-[#d0d5dd] px-2 py-1">
-                {f.groupIds.map((g) => (
-                  <span key={g} className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[12px]">
-                    {data.groups.find((x) => x.id === g)?.name}
-                    <button type="button" aria-label="Remove group" onClick={() => setF({ ...f, groupIds: f.groupIds.filter((x) => x !== g) })}>
-                      <X className="size-3" />
-                    </button>
-                  </span>
-                ))}
-                <Select value="" onValueChange={(v) => setF({ ...f, groupIds: [...f.groupIds, v] })}>
-                  <SelectTrigger className="-mx-2 h-6 w-[calc(100%+1rem)] flex-none border-0 px-3 shadow-none focus:ring-0">
-                    <SelectValue placeholder="Add group" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {data.groups
-                      .filter((g) => !f.groupIds.includes(g.id))
-                      .map((g) => (
-                        <SelectItem key={g.id} value={g.id}>
-                          {g.name}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </Field>
           </fieldset>
         </div>
       </DialogContent>

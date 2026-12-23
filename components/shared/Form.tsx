@@ -133,6 +133,23 @@ export function RadioGroup<T extends string>({ name, value, onChange, options, d
   );
 }
 
+/** An on/off switch. */
+export function Toggle({ checked, onChange, disabled, label }: { checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; label: string }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={cn("relative h-4 w-7 shrink-0 rounded-full transition disabled:cursor-default", checked ? "bg-primary" : "bg-slate-300", disabled && "opacity-70")}
+    >
+      <span className={cn("absolute top-0.5 size-3 rounded-full bg-white shadow transition", checked ? "left-3.5" : "left-0.5")} />
+    </button>
+  );
+}
+
 export function CheckRow({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: React.ReactNode; disabled?: boolean }) {
   return (
     <label className={cn("flex items-center gap-2 text-[12.5px]", disabled ? "cursor-default" : "cursor-pointer")}>

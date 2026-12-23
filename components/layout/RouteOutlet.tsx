@@ -28,7 +28,6 @@ import { PracticeDetail } from "@/features/practices/PracticeDetail";
 import { Onboarding } from "@/features/practices/Onboarding";
 import { UsersPage } from "@/features/users/UsersPage";
 import { UserDetail } from "@/features/users/UserDetail";
-import { GroupDetail } from "@/features/users/GroupDetail";
 import { RolesPage } from "@/features/roles/RolesPage";
 import { RoleEditor } from "@/features/roles/RoleEditor";
 
@@ -120,10 +119,6 @@ function RouteContent() {
     case "user-": {
       const u = data.users.find((x) => x.id === param);
       return u ? <UserDetail key={u.id} user={u} /> : <NotFound />;
-    }
-    case "group-": {
-      const g = data.groups.find((x) => x.id === param);
-      return g ? <GroupDetail key={g.id} group={g} /> : <NotFound />;
     }
     case "roles":
       return <RolesPage />;

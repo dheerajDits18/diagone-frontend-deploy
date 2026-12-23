@@ -4,8 +4,6 @@ import * as React from "react";
 import type {
   AppUser,
   AppointmentRecord,
-  GroupPermission,
-  ModulePermission,
   OrderNote,
   PanelEntry,
   Practice,
@@ -13,7 +11,6 @@ import type {
   PracticeLocation,
   ReferringProvider,
   SlotConfig,
-  UserGroup,
   AuditCategory,
   AuditEvent,
   DeliveryChannel,
@@ -111,9 +108,6 @@ export interface DataStore extends State {
 
   /* users and admin */
   upsertUser: (user: AppUser) => void;
-  upsertGroup: (group: UserGroup) => void;
-  setGroupPermission: (groupId: string, perm: GroupPermission) => void;
-  setRoleMatrix: (role: string, modules: ModulePermission[]) => void;
 
   /* dynamic roles and permissions (Super Admin) */
   createRole: (role: RoleDefinition) => void;
@@ -723,27 +717,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           const i = d.users.findIndex((u) => u.id === user.id);
           if (i >= 0) d.users[i] = user;
           else d.users.unshift(user);
-          pushAudit(d, "admin", i >= 0 ? "User updated" : "User added", `${user.firstName} ${user.lastName} (${user.role})`);
-        }),
-      upsertGroup: (group) =>
-        mutate((d) => {
-          const i = d.groups.findIndex((g) => g.id === group.id);
-          if (i >= 0) d.groups[i] = group;
-          else d.groups.unshift(group);
-          pushAudit(d, "admin", i >= 0 ? "Group updated" : "Group added", group.name);
-        }),
-      setGroupPermission: (groupId, perm) =>
-        mutate((d) => {
-          const g = d.groups.find((x) => x.id === groupId)!;
-          const i = g.permissions.findIndex((p) => p.category === perm.category);
-          if (i >= 0) g.permissions[i] = perm;
-          else g.permissions.push(perm);
-          pushAudit(d, "admin", "Data permission changed", `${g.name}: ${perm.category} ${perm.type} ${perm.options.join(", ")}`);
-        }),
-      setRoleMatrix: (role, modules) =>
-        mutate((d) => {
-          d.roleMatrix[role] = modules;
-          pushAudit(d, "admin", "Role permissions saved", role);
+          pushAudit(d, "admin", i >= 0 ? "User updated" : "User added", `${user.firstName} ${user.lastName} (${user.roleKey ?? "no role"})`);
         }),
       createRole: (role) =>
         mutate((d) => {

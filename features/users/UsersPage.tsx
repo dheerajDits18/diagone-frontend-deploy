@@ -4,33 +4,23 @@ import { navigateTo, RouteLink } from "@/context/Router";
 
 import * as React from "react";
 import { ChevronRight, Plus, Users } from "lucide-react";
-import { toast } from "sonner";
-import type { AuditEvent, UserGroup } from "@/types/domain";
+import type { AuditEvent } from "@/types/domain";
 import { useData } from "@/context/DataStore";
 import { PageHeader, PageBody } from "@/components/shared/PageHeader";
-import { Field, FilterSelect, SearchInput } from "@/components/shared/Form";
+import { FilterSelect, SearchInput } from "@/components/shared/Form";
 import { Pagination, usePaged } from "@/components/shared/Pagination";
 import { Pill } from "@/components/shared/StatusPill";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { LogoMark } from "@/components/layout/Logo";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { LineTabs } from "@/components/ui/tabs";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { RoleMatrixEditor } from "./RoleMatrixEditor";
-import { USER_ROLES, UserDialog } from "./UserDialog";
+import { UserDialog } from "./UserDialog";
 import { diagoneLocations } from "@/mockData";
 import { DEMO_TODAY, fmtStamp, timeAgo } from "@/lib/dates";
-import { cn, uid } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
-type Tab = "users" | "groups" | "roles" | "activity";
-
-export function permissionSummary(g: UserGroup) {
-  return g.permissions
-    .filter((p) => p.type !== "all")
-    .map((p) => ({ text: `${p.category} ${p.type === "include" ? "includes" : "excludes"}: ${p.options.join(", ")}`, exclude: p.type === "exclude" }));
-}
+type Tab = "users" | "activity";
 
 export function UsersPage() {
   const [tab, setTab] = React.useState<Tab>("users");
@@ -44,8 +34,6 @@ export function UsersPage() {
             onChange={setTab}
             tabs={[
               { value: "users", label: "All users" },
-              { value: "groups", label: "Groups" },
-              { value: "roles", label: "Job roles" },
               { value: "activity", label: "Activity log" },
             ]}
           />
@@ -53,17 +41,6 @@ export function UsersPage() {
       />
       <PageBody>
         {tab === "users" && <AllUsers />}
-        {tab === "groups" && <Groups />}
-        {tab === "roles" && (
-          <RoleMatrixEditor
-            roles={[
-              { key: "Admin", label: "Admin" },
-              { key: "Staff", label: "Staff" },
-              { key: "Technician", label: "Technician" },
-              { key: "Doctor", label: "Doctor" },
-            ]}
-          />
-        )}
         {tab === "activity" && <ActivityLog />}
       </PageBody>
     </div>
@@ -74,14 +51,12 @@ function AllUsers() {
   const data = useData();
   const [q, setQ] = React.useState("");
   const [role, setRole] = React.useState("all");
-  const [group, setGroup] = React.useState("all");
   const [status, setStatus] = React.useState("all");
   const [open, setOpen] = React.useState(false);
   const rows = data.users.filter(
     (u) =>
       (!q || `${u.firstName} ${u.lastName} ${u.email}`.toLowerCase().includes(q.toLowerCase())) &&
-      (role === "all" || u.role === role) &&
-      (group === "all" || u.groupIds.includes(group)) &&
+      (role === "all" || u.roleKey === role) &&
       (status === "all" || u.status === status),
   );
   const paged = usePaged(rows, 10);
@@ -89,8 +64,7 @@ function AllUsers() {
     <>
       <div className="flex flex-wrap items-center gap-2">
         <SearchInput value={q} onChange={setQ} placeholder="Search users" className="w-60" />
-        <FilterSelect label="Role" value={role} onChange={setRole} options={[{ value: "all", label: "All" }, ...USER_ROLES.map((r) => ({ value: r, label: r }))]} />
-        <FilterSelect label="User group" value={group} onChange={setGroup} options={[{ value: "all", label: "All" }, ...data.groups.map((g) => ({ value: g.id, label: g.name }))]} />
+        <FilterSelect label="Role" value={role} onChange={setRole} options={[{ value: "all", label: "All" }, ...data.roles.map((r) => ({ value: r.key, label: r.label }))]} />
         <FilterSelect
           label="Status"
           value={status}
@@ -115,7 +89,6 @@ function AllUsers() {
                 <TR>
                   <TH>Name</TH>
                   <TH>Role</TH>
-                  <TH>User group</TH>
                   <TH>Email</TH>
                   <TH>Location</TH>
                   <TH>Status</TH>
@@ -128,8 +101,7 @@ function AllUsers() {
                     <TD className="font-medium">
                       {u.firstName} {u.lastName}
                     </TD>
-                    <TD>{u.role}</TD>
-                    <TD>{u.groupIds.map((g) => data.groups.find((x) => x.id === g)?.name).join(", ") || "—"}</TD>
+                    <TD>{data.roles.find((r) => r.key === u.roleKey)?.label ?? "No role"}</TD>
                     <TD>{u.email}</TD>
                     <TD>{diagoneLocations.find((l) => l.id === u.primaryLocationId)?.name ?? "—"}</TD>
                     <TD>
@@ -147,103 +119,6 @@ function AllUsers() {
         )}
       </section>
       <UserDialog open={open} onOpenChange={setOpen} />
-    </>
-  );
-}
-
-function Groups() {
-  const data = useData();
-  const [region, setRegion] = React.useState("all");
-  const [location, setLocation] = React.useState("all");
-  const [open, setOpen] = React.useState(false);
-  const [name, setName] = React.useState("");
-  const [tried, setTried] = React.useState(false);
-  const regions = Array.from(new Set(data.groups.flatMap((g) => g.permissions.filter((p) => p.category === "Region").flatMap((p) => p.options))));
-  const rows = data.groups.filter((g) => {
-    const reg = g.permissions.find((p) => p.category === "Region");
-    const loc = g.permissions.find((p) => p.category === "Location");
-    return (region === "all" || reg?.type === "all" || reg?.options.includes(region)) && (location === "all" || loc?.type === "all" || loc?.options.includes(location));
-  });
-  const nameError = !name.trim() ? "Group name is required." : data.groups.some((g) => g.name.toLowerCase() === name.trim().toLowerCase()) ? "A group with this name exists." : null;
-  return (
-    <>
-      <div className="flex flex-wrap items-center gap-2">
-        <FilterSelect label="Region" value={region} onChange={setRegion} options={[{ value: "all", label: "All" }, ...regions.map((r) => ({ value: r, label: r }))]} />
-        <FilterSelect label="Location" value={location} onChange={setLocation} options={[{ value: "all", label: "All" }, ...diagoneLocations.map((l) => ({ value: l.name, label: l.name }))]} />
-        <Button className="ml-auto" onClick={() => setOpen(true)}>
-          <Plus /> Add new group
-        </Button>
-      </div>
-      <section className="rounded-md border border-hairline bg-surface">
-        <Table>
-          <THead>
-            <TR>
-              <TH>Group name</TH>
-              <TH>Total user</TH>
-              <TH>Data permission</TH>
-              <TH className="w-8" />
-            </TR>
-          </THead>
-          <TBody>
-            {rows.map((g) => (
-              <TR key={g.id} className="cursor-pointer hover:bg-slate-50" onClick={() => (navigateTo(`group-${g.id}`))}>
-                <TD className="font-medium">{g.name}</TD>
-                <TD className="num">{data.users.filter((u) => u.groupIds.includes(g.id)).length}</TD>
-                <TD className="text-[12px]">
-                  {permissionSummary(g).map((s, i) => (
-                    <p key={i} className={cn(s.exclude && "text-accent")}>
-                      {s.text}
-                    </p>
-                  ))}
-                </TD>
-                <TD>
-                  <ChevronRight className="size-4 text-subtle" />
-                </TD>
-              </TR>
-            ))}
-          </TBody>
-        </Table>
-      </section>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent
-          title="Add new group"
-          footer={
-            <>
-              <Button variant="outline" onClick={() => setOpen(false)}>
-                Cancel
-              </Button>
-              <Button
-                onClick={() => {
-                  setTried(true);
-                  if (nameError) return;
-                  const id = uid("gr");
-                  data.upsertGroup({
-                    id,
-                    name: name.trim(),
-                    permissions: [
-                      { category: "Region", type: "all", options: [] },
-                      { category: "State", type: "all", options: [] },
-                      { category: "Practice", type: "all", options: [] },
-                      { category: "Location", type: "all", options: [] },
-                    ],
-                  });
-                  toast.success("Group created", { description: "Set its data permissions next." });
-                  setOpen(false);
-                  setName("");
-                  setTried(false);
-                  navigateTo(`group-${id}`);
-                }}
-              >
-                Add group
-              </Button>
-            </>
-          }
-        >
-          <Field label="Group name" error={tried ? nameError : null}>
-            <Input value={name} onChange={(e) => setName(e.target.value)} invalid={tried && !!nameError} placeholder="e.g. Hill Country Operations" />
-          </Field>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }

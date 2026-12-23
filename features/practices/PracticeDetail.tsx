@@ -9,7 +9,7 @@ import type { Patient, Practice, PracticeContact } from "@/types/domain";
 import { useData } from "@/context/DataStore";
 import { PageHeader, PageBody } from "@/components/shared/PageHeader";
 import { Section } from "@/components/shared/Section";
-import { CheckRow, Field, InfoRows, RadioGroup, SearchInput } from "@/components/shared/Form";
+import { CheckRow, Field, InfoRows, RadioGroup, SearchInput, Toggle } from "@/components/shared/Form";
 import { Pill } from "@/components/shared/StatusPill";
 import { FileDrop } from "@/components/shared/FileDrop";
 import { MaskedField } from "@/components/shared/MaskedField";
@@ -19,7 +19,6 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { LineTabs, RailTabs } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { RoleMatrixEditor, Toggle } from "@/features/users/RoleMatrixEditor";
 import { PatientForm, blankPatient, patientErrors, type PatientDraft } from "@/features/orders/PatientForm";
 import { BulkUploadDialog, ContactDialog, LocationDialog, ProviderDialog, NOTIFY_LABELS, formatPhone } from "./forms";
 import { PRACTICE_STATUS, SPECIALTIES } from "./PracticesList";
@@ -28,8 +27,8 @@ import { windowById } from "@/lib/scheduling";
 import { DEMO_TODAY, fmtStamp, fmtTime, fmtUS } from "@/lib/dates";
 import { cn, formatCurrency, uid } from "@/lib/utils";
 
-type AdminTab = "overview" | "contacts" | "roles" | "location" | "documents" | "pricing";
-type OfficeTab = "overview" | "roles" | "contacts" | "patients" | "providers" | "location" | "documents" | "summary";
+type AdminTab = "overview" | "contacts" | "location" | "documents" | "pricing";
+type OfficeTab = "overview" | "contacts" | "patients" | "providers" | "location" | "documents" | "summary";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -57,7 +56,6 @@ export function PracticeDetail({ practice, mode }: { practice: Practice; mode: "
               tabs={[
                 { value: "overview", label: "Overview" },
                 { value: "contacts", label: "Contacts" },
-                { value: "roles", label: "Role config" },
                 { value: "location", label: "Location" },
                 { value: "documents", label: "Documents" },
                 { value: "pricing", label: "Pricing" },
@@ -68,7 +66,6 @@ export function PracticeDetail({ practice, mode }: { practice: Practice; mode: "
         <PageBody>
           {adminTab === "overview" && <OverviewTab practice={practice} mode={mode} />}
           {adminTab === "contacts" && <ContactsTab practice={practice} />}
-          {adminTab === "roles" && <RoleMatrixEditor roles={[{ key: "Practice Admin", label: "Admin" }, { key: "Practice Staff", label: "Staff" }]} />}
           {adminTab === "location" && <LocationTab practice={practice} />}
           {adminTab === "documents" && <DocumentsTab practice={practice} />}
           {adminTab === "pricing" && <PricingTab practice={practice} />}
@@ -97,7 +94,6 @@ export function PracticeDetail({ practice, mode }: { practice: Practice; mode: "
               onChange={setOfficeTab}
               tabs={[
                 { value: "overview", label: "Overview" },
-                { value: "roles", label: "Role config" },
                 { value: "contacts", label: "Contacts" },
                 { value: "patients", label: "Patients" },
                 { value: "providers", label: "Providers" },
@@ -109,7 +105,6 @@ export function PracticeDetail({ practice, mode }: { practice: Practice; mode: "
           </div>
           <div className="min-w-0 flex-1 space-y-4">
             {officeTab === "overview" && <OverviewTab practice={practice} mode={mode} />}
-            {officeTab === "roles" && <RoleMatrixEditor roles={[{ key: "Practice Admin", label: "Admin" }, { key: "Practice Staff", label: "Staff" }]} />}
             {officeTab === "contacts" && <ContactsTab practice={practice} />}
             {officeTab === "patients" && <PatientsTab practice={practice} />}
             {officeTab === "providers" && <ProvidersTab practice={practice} />}
