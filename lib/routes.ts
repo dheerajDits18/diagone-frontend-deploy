@@ -8,7 +8,8 @@ import { can, canAny, viewOf, type ViewKey } from "@/lib/rbac";
  * RouteOutlet guard and the sidebar both read from here, so navigation and
  * access control can never drift apart.
  *
- * Routes use readable pathname segments, such as /orders and /order-DG-24117.
+ * Routes use readable pathname segments, such as /orders. An order route carries the order's UUID
+ * (/order-<uuid>); screens show its order number.
  */
 export type NavGroup = "main" | "admin";
 

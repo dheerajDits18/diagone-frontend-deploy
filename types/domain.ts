@@ -410,7 +410,9 @@ export interface OrderNote {
 }
 
 export interface Order {
-  id: string; // "DG-24117"
+  id: string; // UUID: use it in URLs and API calls
+  /** What people see, e.g. "DG-24117". Unique within the company. */
+  orderNumber: string;
   source: OrderSource;
   status: OrderStatus;
   practiceId: string;
@@ -519,10 +521,8 @@ export interface AppNotification {
 }
 
 /* ----------------------------------------------------------------------------
- * Users, groups, roles and open slots
+ * Users, roles and open slots
  * ------------------------------------------------------------------------- */
-
-export type UserRole = "Admin" | "Operator" | "Technician" | "Doctor" | "Leader";
 
 export interface AppUser {
   id: string;
@@ -532,11 +532,10 @@ export interface AppUser {
   phone: string;
   officePhone: string;
   officeExt: string;
-  role: UserRole;
   title: string;
-  groupIds: string[];
   state: string;
   city: string;
+  /** Diagone locations the user works at (scope `location`). Stored in `user_location`. */
   locationIds: string[];
   primaryLocationId?: string;
   status: "active" | "inactive";
@@ -544,29 +543,6 @@ export interface AppUser {
   /** Portal role (see RoleDefinition) that drives permissions and data scope. */
   roleKey?: import("./rbac").RoleKey;
 }
-
-export type PermissionType = "include" | "exclude" | "all";
-
-export interface GroupPermission {
-  category: "Region" | "State" | "Practice" | "Location";
-  type: PermissionType;
-  options: string[];
-}
-
-export interface UserGroup {
-  id: string;
-  name: string;
-  permissions: GroupPermission[];
-}
-
-export type CrudKey = "create" | "read" | "update" | "delete";
-export interface ModulePermission {
-  module: string;
-  enabled: boolean;
-  crud: Record<CrudKey, boolean>;
-  children?: ModulePermission[];
-}
-export type RoleMatrix = Record<string, ModulePermission[]>;
 
 export interface SlotConfig {
   id: string;

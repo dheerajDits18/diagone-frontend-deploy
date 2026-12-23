@@ -27,7 +27,7 @@ export function CancelOrderDialog({ order, open, onOpenChange, onCancelled }: { 
     setError(null);
     try {
       const updated = await orderApi.cancel(order.id, note.trim() ? `${reason}. ${note.trim()}` : reason);
-      toast.success("Order cancelled", { description: order.id });
+      toast.success("Order cancelled", { description: order.orderNumber });
       onOpenChange(false);
       onCancelled(updated);
     } catch (reason) {

@@ -57,7 +57,7 @@ export function OrdersList() {
   const rows = base
     .filter((o) => {
       const p = L.patientOf(o);
-      const hay = `${o.id} ${p?.firstName} ${p?.lastName}`.toLowerCase();
+      const hay = `${o.orderNumber} ${p?.firstName} ${p?.lastName}`.toLowerCase();
       return (
         (!q || hay.includes(q.toLowerCase())) &&
         (status === "all" || statusDisplay(o).label === status) &&
@@ -70,7 +70,8 @@ export function OrdersList() {
     })
     .sort((a, b) => {
       if (role === "doctor") return (isReportOverdue(b) ? 1 : 0) - (isReportOverdue(a) ? 1 : 0) || (a.results?.dueDate ?? "").localeCompare(b.results?.dueDate ?? "");
-      return b.id.localeCompare(a.id);
+      // Newest first. Ids are UUIDs, so they say nothing about order.
+      return b.createdAt.localeCompare(a.createdAt) || b.orderNumber.localeCompare(a.orderNumber, undefined, { numeric: true });
     });
   const paged = usePaged(rows, 10);
   const activeRanges = Object.values(ranges).filter(Boolean).length;
@@ -157,7 +158,7 @@ export function OrdersList() {
                     const w = o.appointment ? L.window(o.appointment.windowId) : undefined;
                     return (
                       <TR key={o.id} className="cursor-pointer hover:bg-slate-50" onClick={() => open(o)}>
-                        <TD className="font-medium text-primary">{o.id}</TD>
+                        <TD className="font-medium text-primary">{o.orderNumber}</TD>
                         <TD className="font-medium">{p?.firstName}</TD>
                         <TD className="font-medium">{p?.lastName}</TD>
                         {role === "doctor" ? (

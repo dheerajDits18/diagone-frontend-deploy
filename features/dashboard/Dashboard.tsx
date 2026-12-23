@@ -172,7 +172,7 @@ function ClinicDashboard() {
             <TBody>
               {upcoming.slice(0, 6).map((o) => (
                 <TR key={o.id} className="cursor-pointer hover:bg-slate-50" onClick={() => (navigateTo(`order-${o.id}`))}>
-                  <TD className="font-semibold">{o.id}</TD>
+                  <TD className="font-semibold">{o.orderNumber}</TD>
                   <TD>{patientName(L.patientOf(o))}</TD>
                   <TD className="num">{fmtDate(o.appointment!.date)} · {fmtTime(windowById(o.appointment!.windowId)!.start)}</TD>
                   <TD>{L.location(o.diagoneLocationId)?.name}</TD>
@@ -244,7 +244,7 @@ function TechDashboard() {
               {today.map((o) => (
                 <TR key={o.id} className="cursor-pointer hover:bg-slate-50" onClick={() => (navigateTo(`order-${o.id}`))}>
                   <TD className="num font-semibold">{fmtTime(windowById(o.appointment!.windowId)!.start)}</TD>
-                  <TD>{o.id}</TD>
+                  <TD>{o.orderNumber}</TD>
                   <TD>{patientName(L.patientOf(o))}</TD>
                   <TD>{o.tests.map((t) => L.test(t.testId)?.code).join(", ")}</TD>
                   <TD>{L.location(o.diagoneLocationId)?.name}</TD>
@@ -303,7 +303,7 @@ function DoctorDashboard() {
             <TBody>
               {toDo.map((o) => (
                 <TR key={o.id}>
-                  <TD className="font-semibold">{o.id}</TD>
+                  <TD className="font-semibold">{o.orderNumber}</TD>
                   <TD>{patientName(L.patientOf(o))}</TD>
                   <TD className="num">{fmtUS(o.appointment?.date)}</TD>
                   <TD className="num">{fmtUS(o.results?.dueDate)}</TD>

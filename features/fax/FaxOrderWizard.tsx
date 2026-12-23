@@ -132,6 +132,8 @@ export function FaxOrderWizard({ draftId, intake }: { draftId?: string; intake?:
 
   const buildOrder = (): Order => ({
     id: orderId,
+    // Sample data only: the sample order id doubles as its number.
+    orderNumber: orderId,
     source: intake ? intake.channel : "portal",
     status: "draft",
     practiceId,
@@ -169,10 +171,10 @@ export function FaxOrderWizard({ draftId, intake }: { draftId?: string; intake?:
     const order = buildOrder();
     if (faxMode && intake) {
       data.convertIntake(intake.id, order, { date: date as ISODate, windowId, technicianId: techId });
-      toast.success("Order placed from referral", { description: `${order.id} booked and confirmed for ${fmtUS(date as ISODate)}.` });
+      toast.success("Order placed from referral", { description: `${order.orderNumber} booked and confirmed for ${fmtUS(date as ISODate)}.` });
     } else {
       data.submitPortalOrder(order);
-      toast.success("Order submitted", { description: `${order.id}: the slot is held while Diagone verifies insurance.` });
+      toast.success("Order submitted", { description: `${order.orderNumber}: the slot is held while Diagone verifies insurance.` });
     }
     navigateTo(`order-${order.id}`);
   };
@@ -321,7 +323,7 @@ export function FaxOrderWizard({ draftId, intake }: { draftId?: string; intake?:
         if (!patientId || !practiceId) return toast.error("Select the practice and patient first");
         const order = buildOrder();
         data.convertIntake(intake.id, order, null, text);
-        toast.success("Held for missing information", { description: `${order.id}: the practice was asked for the missing details.` });
+        toast.success("Held for missing information", { description: `${order.orderNumber}: the practice was asked for the missing details.` });
         navigateTo(`order-${order.id}`);
       }} />}
     </div>

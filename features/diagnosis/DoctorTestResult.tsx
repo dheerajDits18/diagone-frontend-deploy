@@ -183,7 +183,7 @@ export function DoctorTestResult({ order, onChanged }: { order: ApiOrder; onChan
         )}
         <section className="rounded-md border border-hairline bg-surface px-5 py-3 text-[12.5px]">
           <span className="font-medium">{p ? patientName(p) : "Patient"}</span>
-          <span className="text-subtle"> · {p ? fmtUS(p.dob) : ""} · {L.practice(order.practiceId)?.name} · Order {order.id}</span>
+          <span className="text-subtle"> · {p ? fmtUS(p.dob) : ""} · {L.practice(order.practiceId)?.name} · Order {order.orderNumber}</span>
         </section>
         <div className="grid gap-4 xl:grid-cols-2">
           <Section title="Doctor's diagnosis">

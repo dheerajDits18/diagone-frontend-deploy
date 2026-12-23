@@ -86,7 +86,7 @@ function OpsSchedule() {
 
   const search = () => {
     if (!q.trim()) return;
-    const hit = data.orders.find((o) => o.appointment && (o.id.toLowerCase().includes(q.toLowerCase()) || patientName(L.patientOf(o)).toLowerCase().includes(q.toLowerCase())));
+    const hit = data.orders.find((o) => o.appointment && (o.orderNumber.toLowerCase().includes(q.toLowerCase()) || patientName(L.patientOf(o)).toLowerCase().includes(q.toLowerCase())));
     if (!hit) return toast.error("No appointment found", { description: q });
     setSelected(hit.appointment!.date);
     nav.setCursor(hit.appointment!.date);

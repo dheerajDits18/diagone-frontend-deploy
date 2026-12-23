@@ -1474,7 +1474,8 @@ function DailySummaryTab({ practice }: { practice: Practice }) {
             {today.map((o) => (
               <li key={o.id} className={cn("flex justify-between")}>
                 <span>
-                  {o.id} · {fmtTime(windowById(o.appointment!.windowId)!.start)}
+                  {o.orderNumber} ·{" "}
+                  {fmtTime(windowById(o.appointment!.windowId)!.start)}
                 </span>
                 <span className="text-subtle">{o.tests.length} test(s)</span>
               </li>

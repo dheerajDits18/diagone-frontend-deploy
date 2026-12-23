@@ -78,7 +78,7 @@ export function RevenueView({ practiceId }: { practiceId?: string }) {
                   const rev = done.reduce((s, t) => s + (practice.customPanel.find((c) => c.testId === t.testId)?.price ?? 0), 0);
                   return (
                     <TR key={o.id} className="cursor-pointer hover:bg-slate-50" onClick={() => (navigateTo(`order-${o.id}`))}>
-                      <TD className="font-medium text-primary">{o.id}</TD>
+                      <TD className="font-medium text-primary">{o.orderNumber}</TD>
                       <TD>{patientName(L.patientOf(o))}</TD>
                       <TD>{L.location(o.diagoneLocationId)?.name}</TD>
                       <TD className="num">{fmtUS(o.appointment?.date)}</TD>

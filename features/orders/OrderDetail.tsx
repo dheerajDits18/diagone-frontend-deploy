@@ -65,10 +65,10 @@ export function OrderDetail({ order, onChanged }: { order: ApiOrder; onChanged: 
       <PageHeader
         title={
           <>
-            Order {order.id} <span className="font-normal text-subtle">-</span> {patientName(patient)}
+            Order {order.orderNumber} <span className="font-normal text-subtle">-</span> {patientName(patient)}
           </>
         }
-        crumbs={[{ label: "Orders", to: "orders" }, { label: order.id }]}
+        crumbs={[{ label: "Orders", to: "orders" }, { label: order.orderNumber }]}
         meta={<OrderStatusPill order={order} />}
         actions={
           <>

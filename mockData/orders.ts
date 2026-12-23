@@ -105,6 +105,7 @@ export const seedOrders: Order[] = [
   /* ---------------- Operations: awaiting insurance (held slot) ---------------- */
   {
     id: "DG-24117",
+    orderNumber: "DG-24117",
     source: "portal",
     status: "new",
     practiceId: "pr_lakeside",
@@ -134,6 +135,7 @@ export const seedOrders: Order[] = [
   },
   {
     id: "DG-24121",
+    orderNumber: "DG-24121",
     source: "portal",
     status: "new",
     practiceId: "pr_lakeside",
@@ -159,6 +161,7 @@ export const seedOrders: Order[] = [
   },
   {
     id: "DG-24112",
+    orderNumber: "DG-24112",
     source: "portal",
     status: "new",
     practiceId: "pr_bayou",
@@ -182,6 +185,7 @@ export const seedOrders: Order[] = [
   /* ---------------- Operations: verified, awaiting call + confirmation ---------------- */
   {
     id: "DG-24109",
+    orderNumber: "DG-24109",
     source: "portal",
     status: "insurance_verified",
     practiceId: "pr_lakeside",
@@ -205,6 +209,7 @@ export const seedOrders: Order[] = [
   /* ---------------- Technician: today's confirmed sessions ---------------- */
   {
     id: "DG-24098",
+    orderNumber: "DG-24098",
     source: "portal",
     status: "scheduled",
     practiceId: "pr_lakeside",
@@ -227,6 +232,7 @@ export const seedOrders: Order[] = [
   },
   {
     id: "DG-24101",
+    orderNumber: "DG-24101",
     source: "fax",
     status: "scheduled",
     practiceId: "pr_lakeside",
@@ -249,6 +255,7 @@ export const seedOrders: Order[] = [
   },
   {
     id: "DG-24095",
+    orderNumber: "DG-24095",
     source: "portal",
     status: "scheduled",
     practiceId: "pr_lakeside",
@@ -272,6 +279,7 @@ export const seedOrders: Order[] = [
   /* ---------------- Doctor: results awaiting diagnosis ---------------- */
   {
     id: "DG-24088",
+    orderNumber: "DG-24088",
     source: "portal",
     status: "pending_result",
     practiceId: "pr_lakeside",
@@ -312,6 +320,7 @@ export const seedOrders: Order[] = [
   },
   {
     id: "DG-24079",
+    orderNumber: "DG-24079",
     source: "email",
     status: "report_in_progress",
     practiceId: "pr_lakeside",
@@ -355,6 +364,7 @@ export const seedOrders: Order[] = [
   },
   {
     id: "DG-24083",
+    orderNumber: "DG-24083",
     source: "portal",
     status: "pending_result",
     practiceId: "pr_lakeside",
@@ -385,6 +395,7 @@ export const seedOrders: Order[] = [
   /* ---------------- Operations: delivery failed ---------------- */
   {
     id: "DG-24071",
+    orderNumber: "DG-24071",
     source: "portal",
     status: "delivery_failed",
     practiceId: "pr_lakeside",
@@ -440,6 +451,7 @@ export const seedOrders: Order[] = [
   /* ---------------- Closed history (feeds invoices and dashboards) ---------------- */
   {
     id: "DG-24060",
+    orderNumber: "DG-24060",
     source: "portal",
     status: "closed",
     practiceId: "pr_lakeside",
@@ -486,6 +498,7 @@ export const seedOrders: Order[] = [
   },
   {
     id: "DG-24047",
+    orderNumber: "DG-24047",
     source: "portal",
     status: "closed",
     practiceId: "pr_lakeside",
@@ -514,6 +527,7 @@ export const seedOrders: Order[] = [
   },
   {
     id: "DG-24052",
+    orderNumber: "DG-24052",
     source: "fax",
     status: "closed",
     practiceId: "pr_hillcountry",
@@ -539,6 +553,7 @@ export const seedOrders: Order[] = [
   /* ---------------- Clinic: cancelled, draft ---------------- */
   {
     id: "DG-24090",
+    orderNumber: "DG-24090",
     source: "portal",
     status: "cancelled",
     practiceId: "pr_lakeside",
@@ -562,6 +577,7 @@ export const seedOrders: Order[] = [
   },
   {
     id: "DG-24125",
+    orderNumber: "DG-24125",
     source: "portal",
     status: "draft",
     practiceId: "pr_lakeside",
@@ -582,6 +598,7 @@ export const seedOrders: Order[] = [
   /* ---------------- Fax intake: needs information ---------------- */
   {
     id: "DG-24126",
+    orderNumber: "DG-24126",
     source: "fax",
     status: "needs_information",
     practiceId: "pr_hillcountry",

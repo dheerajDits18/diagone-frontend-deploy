@@ -28,7 +28,7 @@ export function AssignTechnician({ order, onChanged, callNeeded }: { order: ApiO
     setError(null);
     try {
       const updated = await orderApi.confirm(order.id, tech);
-      toast.success("Booking confirmed", { description: `${order.id} is scheduled. The practice sees the date and time.` });
+      toast.success("Booking confirmed", { description: `${order.orderNumber} is scheduled. The practice sees the date and time.` });
       onChanged(updated);
     } catch (reason) {
       setError(describeApiError(reason, "The booking could not be confirmed."));

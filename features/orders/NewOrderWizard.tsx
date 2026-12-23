@@ -199,7 +199,7 @@ function WizardForm({ initial }: { initial?: ApiOrder }) {
     if (missing.length) return toast.error("Not enough to save a draft", { description: `Choose ${missing.join(", ")} first.` });
     void run("draft", async () => {
       const order = await persist();
-      toast.success("Saved as draft", { description: `${order.id} is in your orders list.` });
+      toast.success("Saved as draft", { description: `${order.orderNumber} is in your orders list.` });
       navigateTo("orders");
     });
   };
@@ -216,7 +216,7 @@ function WizardForm({ initial }: { initial?: ApiOrder }) {
     void run("submit", async () => {
       const saved = await persist();
       const order = await orderApi.submit(saved.id);
-      toast.success("Order submitted", { description: `${order.id}: the time is held while Diagone verifies insurance.` });
+      toast.success("Order submitted", { description: `${order.orderNumber}: the time is held while Diagone verifies insurance.` });
       navigateTo(`order-${order.id}`);
     });
   };
