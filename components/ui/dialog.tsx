@@ -26,10 +26,10 @@ export function DialogContent({
 }) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[#4b5563]/60" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[#4b5563]/60 data-[state=open]:animate-overlay-in data-[state=closed]:animate-overlay-out" />
       <DialogPrimitive.Content
         className={cn(
-          "fixed left-1/2 top-1/2 z-50 flex max-h-[92vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col rounded-md bg-surface shadow-2xl outline-none",
+          "fixed left-1/2 top-1/2 z-50 flex max-h-[92vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col rounded-md bg-surface shadow-2xl outline-none data-[state=open]:animate-dialog-in data-[state=closed]:animate-dialog-out",
           className,
         )}
         {...props}

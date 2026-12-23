@@ -3,7 +3,8 @@ import { navigateTo, RouteLink } from "@/context/Router";
 
 
 import * as React from "react";
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, MapPin, Plus, Upload, User } from "lucide-react";
+import { CalendarDays, CalendarX, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, MapPin, Plus, Upload, User } from "lucide-react";
+import { EmptyState } from "@/components/shared/EmptyState";
 import { toast } from "sonner";
 import type { ISODate, Order } from "@/types/domain";
 import { useAuth } from "@/context/AuthContext";
@@ -216,7 +217,7 @@ function OpsSchedule() {
           </div>
           {!collapsed && (
             <div className="divide-y divide-hairline">
-              {day.locations.length === 0 && <p className="px-4 py-10 text-center text-[12.5px] text-subtle">No open slots are published for this day.</p>}
+              {day.locations.length === 0 && <EmptyState compact icon={CalendarX} title="No open slots this day" body="No times are published for this date." />}
               {day.locations.map((ld, i) => {
                 const loc = diagoneLocations.find((l) => l.id === ld.locationId)!;
                 const color = ["#2563eb", "#16a34a", "#f97316", "#a855f7", "#0ea5e9"][i % 5];

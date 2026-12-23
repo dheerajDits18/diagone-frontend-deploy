@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Search, X } from "lucide-react";
+import { ClipboardList, Search, X } from "lucide-react";
+import { EmptyState } from "@/components/shared/EmptyState";
 import type { Icd10Code } from "@/types/domain";
 import { useCatalog } from "@/context/Catalog";
 import { initials } from "@/lib/utils";
@@ -107,8 +108,8 @@ export function StepOrder({ practiceId, providerId, setProviderId, practiceLocat
             })}
             {panel.length === 0 && (
               <TR>
-                <TD colSpan={3} className="py-6 text-center text-subtle">
-                  No tests are available to order.
+                <TD colSpan={3}>
+                  <EmptyState compact icon={ClipboardList} title="No tests available" body="There are no tests to order for this location yet." />
                 </TD>
               </TR>
             )}

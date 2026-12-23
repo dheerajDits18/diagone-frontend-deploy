@@ -5,7 +5,8 @@ import { Building2, Plus } from "lucide-react";
 import { navigateTo, RouteLink } from "@/context/Router";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { FilterSelect, SearchInput } from "@/components/shared/Form";
-import { ErrorState, LoadingState } from "@/components/shared/LoadState";
+import { ErrorState } from "@/components/shared/LoadState";
+import { TableSkeleton } from "@/components/shared/PageSkeleton";
 import { PageBody, PageHeader } from "@/components/shared/PageHeader";
 import { Pagination } from "@/components/shared/Pagination";
 import { Button } from "@/components/ui/button";
@@ -97,7 +98,7 @@ export function CompaniesPage({ filter }: { filter?: string }) {
           {list.status === "error" ? (
             <ErrorState message={describeCompanyError(list.error)} onRetry={list.reload} />
           ) : !list.data ? (
-            <LoadingState />
+            <TableSkeleton rows={6} />
           ) : list.data.items.length === 0 ? (
             filtered ? (
               <EmptyState icon={Building2} title="No companies match" body="Change the search or the filters." />

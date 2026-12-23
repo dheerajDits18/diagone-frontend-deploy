@@ -38,6 +38,65 @@
   --color-chart-coral: #f26b5b;
 
   --radius-card: 0.375rem;
+
+  /* Subtle motion: short, eased, and switched off by prefers-reduced-motion below. */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-page-in: page-in 260ms var(--ease-out-soft) both;
+  --animate-fade-in: fade-in 180ms ease-out both;
+  --animate-rise-in: rise-in 320ms var(--ease-out-soft) both;
+  --animate-pop-in: pop-in 200ms var(--ease-out-soft) both;
+  --animate-field-error: field-error 180ms var(--ease-out-soft) both;
+  --animate-overlay-in: fade-in 160ms ease-out both;
+  --animate-overlay-out: fade-out 120ms ease-in both;
+  --animate-sheet-in: sheet-in 240ms var(--ease-out-soft) both;
+  --animate-sheet-out: sheet-out 140ms ease-in both;
+  --animate-dialog-in: dialog-in 200ms var(--ease-out-soft) both;
+  --animate-dialog-out: dialog-out 130ms ease-in both;
+}
+
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes field-error {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes dialog-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes dialog-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(4px); }
+}
+@keyframes sheet-in {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes sheet-out {
+  from { transform: none; opacity: 1; }
+  to { transform: translateX(24px); opacity: 0; }
+}
+@keyframes float-soft {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
 }
 
 @layer base {
@@ -57,7 +116,61 @@
   }
 }
 
+@layer base {
+  /* Smooth hover and focus on every interactive control, and a small press on buttons. */
+  button, a, [role="button"], [role="tab"], [role="menuitem"], [role="option"], input, select, textarea {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: 150ms;
+    transition-timing-function: ease-out;
+  }
+  button:not(:disabled):active, [role="button"]:not([aria-disabled="true"]):active {
+    transform: scale(0.98);
+  }
+  /* Table rows ease their hover colour. */
+  tbody tr { transition: background-color 120ms ease-out; }
+}
+
+/*
+ * Slim, soft scrollbars with one fixed colour (no hover change).
+ * Chrome, Edge and Safari use the -webkit- rules, which allow an exact 6 px width.
+ * Firefox ignores those and gets the standard properties below (thin is its narrowest).
+ */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: #c3cad2;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-button {
+  display: none;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+/* Only Firefox reads these: Chrome 121+ would switch off the rules above if it saw them. */
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #c3cad2 transparent;
+  }
+}
+
 @layer utilities {
+  /* Children enter one after another: put on the parent, up to 8 children. */
+  .stagger > * { animation: var(--animate-rise-in); }
+  .stagger > *:nth-child(2) { animation-delay: 40ms; }
+  .stagger > *:nth-child(3) { animation-delay: 80ms; }
+  .stagger > *:nth-child(4) { animation-delay: 120ms; }
+  .stagger > *:nth-child(5) { animation-delay: 160ms; }
+  .stagger > *:nth-child(6) { animation-delay: 200ms; }
+  .stagger > *:nth-child(7) { animation-delay: 240ms; }
+  .stagger > *:nth-child(n + 8) { animation-delay: 280ms; }
+  .animate-float-soft { animation: float-soft 4s ease-in-out infinite; }
   .num {
     font-variant-numeric: tabular-nums;
   }
@@ -73,6 +186,8 @@
   *,
   *::before,
   *::after {
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }

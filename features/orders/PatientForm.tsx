@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Field, RadioGroup } from "@/components/shared/Form";
 import { formatPhone } from "@/features/practices/forms";
 import { todayISO } from "@/lib/dates";
+import { fieldErrors, patientSchema } from "@/lib/validation";
 
 export type PatientDraft = Omit<Patient, "id" | "mrn">;
 
@@ -28,14 +29,9 @@ export function blankPatient(practiceId: string, city = "Austin"): PatientDraft 
   };
 }
 
-export function patientErrors(p: PatientDraft) {
-  return {
-    firstName: !p.firstName.trim() ? "First name is required." : null,
-    lastName: !p.lastName.trim() ? "Last name is required." : null,
-    dob: !p.dob ? "Date of birth is required." : p.dob > todayISO() ? "Date of birth can't be in the future." : null,
-    phone: p.phone.replace(/\D/g, "").length !== 10 ? "Enter a 10-digit phone number." : null,
-    email: p.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email) ? "Enter a valid email address." : null,
-  };
+export function patientErrors(p: PatientDraft): Record<"firstName" | "lastName" | "dob" | "phone" | "email", string | null> {
+  const found = fieldErrors(patientSchema(todayISO()), p);
+  return { firstName: found.firstName ?? null, lastName: found.lastName ?? null, dob: found.dob ?? null, phone: found.phone ?? null, email: found.email ?? null };
 }
 
 /** Patient information form: "*All fields required unless optional". */

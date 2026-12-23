@@ -19,7 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { LineTabs } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ApiError, describeApiError } from "@/lib/api";
+import { ApiError } from "@/lib/api";
 import { orderApi, resultFileUrl, type OutcomeInput } from "@/lib/orders-api";
 import { patientName } from "@/lib/order-status";
 import { fmtStamp, fmtUS } from "@/lib/dates";
@@ -64,8 +64,8 @@ export function TestResult({ order, onChanged }: Props) {
     try {
       onChanged(await work());
       toast.success(done);
-    } catch (reason) {
-      toast.error("Not done", { description: describeApiError(reason) });
+    } catch {
+      // The API client has already toasted the failure.
     } finally {
       setBusy(false);
     }
@@ -100,7 +100,7 @@ export function TestResult({ order, onChanged }: Props) {
       setPreviewOpen(false);
       const ids = reason instanceof ApiError ? reason.details?.questionIds : undefined;
       if (Array.isArray(ids) && ids.length) setTab("history");
-      toast.error("Results were not submitted", { description: describeApiError(reason) });
+      // The API client has already toasted the failure.
     } finally {
       setBusy(false);
     }
@@ -323,8 +323,8 @@ function HistoryTab({ order, readOnly, patientName, techName, onChanged, onSaved
       onChanged(next);
       toast.success("Medical history saved", { description: "Next: record each test on the Order tab." });
       onSaved();
-    } catch (reason) {
-      toast.error("Not saved", { description: describeApiError(reason) });
+    } catch {
+      // The API client has already toasted the failure.
     } finally {
       setBusy(false);
     }
@@ -451,8 +451,8 @@ function OrderTab({ order, readOnly, patientName, techName, onChanged, onSaved }
       onChanged(next);
       toast.success("Patient testing information saved", { description: "Next: upload the result files." });
       onSaved();
-    } catch (reason) {
-      toast.error("Not saved", { description: describeApiError(reason) });
+    } catch {
+      // The API client has already toasted the failure.
     } finally {
       setBusy(false);
     }
@@ -538,8 +538,8 @@ function DocumentTab({ order, readOnly, onChanged }: { order: ApiOrder; readOnly
     try {
       onChanged(await orderApi.uploadResult(order.id, t.id, file));
       toast.success("Result uploaded", { description: file.name });
-    } catch (reason) {
-      toast.error("The file was not uploaded", { description: describeApiError(reason) });
+    } catch {
+      // The API client has already toasted the failure.
     } finally {
       setBusyTest(null);
     }
@@ -549,8 +549,8 @@ function DocumentTab({ order, readOnly, onChanged }: { order: ApiOrder; readOnly
     setBusyTest(t.id);
     try {
       onChanged(await orderApi.removeResult(order.id, t.id, fileId));
-    } catch (reason) {
-      toast.error("The file was not removed", { description: describeApiError(reason) });
+    } catch {
+      // The API client has already toasted the failure.
     } finally {
       setBusyTest(null);
     }

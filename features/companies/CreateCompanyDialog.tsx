@@ -7,6 +7,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/api";
 import { adminApi, type CompanyCreated } from "@/lib/admin-api";
+import { createCompanySchema, fieldErrors } from "@/lib/validation";
 import { describeCompanyError } from "./company-ui";
 
 const EMPTY = { name: "", firstName: "", lastName: "", email: "" };
@@ -14,12 +15,7 @@ type FormValues = typeof EMPTY;
 type Errors = Partial<Record<keyof FormValues | "form", string>>;
 
 function check(v: FormValues): Errors {
-  const e: Errors = {};
-  if (v.name.trim().length < 2) e.name = "Enter the company name.";
-  if (!v.firstName.trim()) e.firstName = "Enter the owner's first name.";
-  if (!v.lastName.trim()) e.lastName = "Enter the owner's last name.";
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email.trim())) e.email = "Enter a valid email address.";
-  return e;
+  return fieldErrors(createCompanySchema, v) as Errors;
 }
 
 /** Puts an API refusal beside the field it is about. What was typed stays in the form. */

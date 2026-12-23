@@ -12,8 +12,9 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { AUTH_INPUT_CLASS, PasswordField } from "@/components/auth/PasswordField";
 import { PasswordRules } from "@/components/auth/PasswordRules";
 import { cn } from "@/lib/utils";
-import { AuthApiError, describeAuthError } from "@/lib/auth-api";
-import { PASSWORD_MESSAGE, PASSWORD_RULE } from "@/types/auth";
+import { AuthApiError } from "@/lib/auth-api";
+import { FieldError } from "@/components/shared/Form";
+import { forgotPasswordSchema, resetPasswordSchema, signInSchema, validate, type FieldErrors } from "@/lib/validation";
 import { LogoMark } from "./Logo";
 
 /** Final stretch of the warning when screen readers hear the countdown once more. */
@@ -91,7 +92,7 @@ export function SignInScreen() {
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [newPassword, setNewPassword] = React.useState("");
-  const [error, setError] = React.useState<string | null>(null);
+  const [fields, setFields] = React.useState<FieldErrors>({});
   const [notice, setNotice] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
 
@@ -100,31 +101,32 @@ export function SignInScreen() {
   const backToSignIn = () => {
     setStep("password");
     setLinkInvalid(false);
-    setError(null);
+    setFields({});
     setNotice(null);
   };
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setError(null);
     setNotice(null);
+    const checked =
+      step === "password" ? validate(signInSchema, { email, password })
+      : step === "forgot" ? validate(forgotPasswordSchema, { email })
+      : validate(resetPasswordSchema, { newPassword, confirmPassword });
+    setFields(checked.ok ? {} : checked.errors);
+    if (!checked.ok) return;
     setSubmitting(true);
 
     void (async () => {
       try {
         if (step === "password") {
-          if (!email.trim() || !password) throw new Error("Enter your email and password.");
           const home = await signIn(email.trim(), password);
           setPassword("");
           navigate(home);
         } else if (step === "forgot") {
-          if (!email.trim()) throw new Error("Enter your account email.");
           const message = await forgotPassword(email.trim());
           // The API's message says whether reset emails are set up. Never claim one was sent on our own.
           setNotice(message ?? "Request received. If no email arrives, ask your administrator for a new sign-in link.");
         } else {
-          if (!PASSWORD_RULE.test(newPassword)) throw new Error(PASSWORD_MESSAGE);
-          if (newPassword !== confirmPassword) throw new Error("The passwords do not match.");
           await resetPassword(resetToken, newPassword);
           setNewPassword("");
           setConfirmPassword("");
@@ -138,9 +140,8 @@ export function SignInScreen() {
           setLinkInvalid(true);
           setResetToken("");
           clearPendingLink();
-        } else {
-          setError(describeAuthError(reason));
         }
+        // Any other failure was already toasted by the API client.
       } finally {
         setSubmitting(false);
       }
@@ -192,9 +193,11 @@ export function SignInScreen() {
                   autoComplete="username"
                   className={AUTH_INPUT_CLASS}
                   value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  required
+                  onChange={(event) => { setEmail(event.target.value); if (fields.email) setFields((f) => ({ ...f, email: undefined })); }}
+                  invalid={!!fields.email}
+                  aria-describedby={fields.email ? "si-email-error" : undefined}
                 />
+                <FieldError id="si-email-error">{fields.email}</FieldError>
               </div>
               {step === "password" && (
                 <div className="space-y-1.5">
@@ -204,11 +207,11 @@ export function SignInScreen() {
                     name="password"
                     autoComplete="current-password"
                     value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    invalid={!!error}
-                    aria-describedby={error ? "si-error" : undefined}
-                    required
+                    onChange={(event) => { setPassword(event.target.value); if (fields.password) setFields((f) => ({ ...f, password: undefined })); }}
+                    invalid={!!fields.password}
+                    aria-describedby={fields.password ? "si-pass-error" : undefined}
                   />
+                  <FieldError id="si-pass-error">{fields.password}</FieldError>
                 </div>
               )}
             </div>
@@ -224,11 +227,11 @@ export function SignInScreen() {
                   autoComplete="new-password"
                   autoFocus
                   value={newPassword}
-                  onChange={(event) => setNewPassword(event.target.value)}
-                  invalid={!!error}
-                  aria-describedby="si-password-rules"
-                  required
+                  onChange={(event) => { setNewPassword(event.target.value); if (fields.newPassword) setFields((f) => ({ ...f, newPassword: undefined })); }}
+                  invalid={!!fields.newPassword}
+                  aria-describedby={fields.newPassword ? "si-new-password-error si-password-rules" : "si-password-rules"}
                 />
+                <FieldError id="si-new-password-error">{fields.newPassword}</FieldError>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="si-confirm-password">Confirm new password</Label>
@@ -237,22 +240,21 @@ export function SignInScreen() {
                   name="confirm-password"
                   autoComplete="new-password"
                   value={confirmPassword}
-                  onChange={(event) => setConfirmPassword(event.target.value)}
-                  invalid={!!error}
-                  required
+                  onChange={(event) => { setConfirmPassword(event.target.value); if (fields.confirmPassword) setFields((f) => ({ ...f, confirmPassword: undefined })); }}
+                  invalid={!!fields.confirmPassword}
+                  aria-describedby={fields.confirmPassword ? "si-confirm-error" : undefined}
                 />
+                <FieldError id="si-confirm-error">{fields.confirmPassword}</FieldError>
               </div>
               <PasswordRules id="si-password-rules" password={newPassword} />
             </div>
           )}
-
-          {error && <p id="si-error" className="mt-3 text-sm text-rose-700" role="alert">{error}</p>}
           {notice && <p className="mt-3 text-sm text-emerald-700" role="status">{notice}</p>}
           {linkInvalid ? (
             link.invite ? (
               <Button type="button" className={AUTH_BUTTON_CLASS} onClick={backToSignIn}>Back to sign in</Button>
             ) : (
-              <Button type="button" className={AUTH_BUTTON_CLASS} onClick={() => { setLinkInvalid(false); setStep("forgot"); setError(null); }}>
+              <Button type="button" className={AUTH_BUTTON_CLASS} onClick={() => { setLinkInvalid(false); setStep("forgot"); }}>
                 Request a new link
               </Button>
             )
@@ -264,7 +266,7 @@ export function SignInScreen() {
           )}
           {step === "password" && (
             <div className="mt-2 text-center">
-              <button type="button" onClick={() => { setStep("forgot"); setError(null); setNotice(null); }} className={AUTH_LINK_CLASS}>
+              <button type="button" onClick={() => { setStep("forgot"); setFields({}); setNotice(null); }} className={AUTH_LINK_CLASS}>
                 Forgot password?
               </button>
             </div>
