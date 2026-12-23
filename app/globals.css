@@ -79,12 +79,12 @@
   to { opacity: 1; transform: none; }
 }
 @keyframes dialog-in {
-  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
 @keyframes dialog-out {
   from { opacity: 1; transform: none; }
-  to { opacity: 0; transform: translateY(4px) scale(0.98); }
+  to { opacity: 0; transform: translateY(4px); }
 }
 @keyframes sheet-in {
   from { transform: translateX(24px); opacity: 0; }
@@ -128,7 +128,6 @@
   }
   /* Table rows ease their hover colour. */
   tbody tr { transition: background-color 120ms ease-out; }
-  html { scroll-behavior: smooth; }
 }
 
 @layer utilities {
@@ -154,7 +153,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
   *,
   *::before,
   *::after {
