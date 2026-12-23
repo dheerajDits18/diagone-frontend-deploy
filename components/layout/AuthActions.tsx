@@ -13,7 +13,7 @@ import { PasswordRules } from "@/components/auth/PasswordRules";
 import { FieldError } from "@/components/shared/Form";
 import { changePasswordSchema, impersonateSchema, validate, type FieldErrors } from "@/lib/validation";
 
-export function AuthActions() {
+export function AuthActions({ part = "all", buttonClassName }: { part?: "all" | "header" | "password"; buttonClassName?: string }) {
   const { apiAuthenticated, isSuperAdmin, isImpersonating, changePassword, impersonate, stopImpersonating } = useAuth();
   const [passwordOpen, setPasswordOpen] = React.useState(false);
   const [impersonateOpen, setImpersonateOpen] = React.useState(false);
@@ -79,16 +79,19 @@ export function AuthActions() {
 
   return (
     <>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        onClick={() => { setFields({}); setPasswordOpen(true); }}
-        aria-label="Change password"
-        title="Change password"
-      >
-        <KeyRound />
-      </Button>
-      {isImpersonating ? (
+      {part !== "header" && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className={buttonClassName}
+          onClick={() => { setFields({}); setPasswordOpen(true); }}
+          aria-label="Change password"
+          title="Change password"
+        >
+          <KeyRound />
+        </Button>
+      )}
+      {part === "password" ? null : isImpersonating ? (
         <Button variant="ghost" size="icon-sm" onClick={endImpersonation} disabled={busy} aria-label="Stop impersonating" title="Stop impersonating">
           <Undo2 />
         </Button>
@@ -104,7 +107,7 @@ export function AuthActions() {
         </Button>
       ) : null}
 
-      <Dialog open={passwordOpen} onOpenChange={setPasswordOpen}>
+      {part !== "header" && <Dialog open={passwordOpen} onOpenChange={setPasswordOpen}>
         <DialogContent
           title="Change password"
           description="Enter your current password and choose a new one."
@@ -134,9 +137,9 @@ export function AuthActions() {
             <PasswordRules id="change-password-rules" password={newPassword} />
           </form>
         </DialogContent>
-      </Dialog>
+      </Dialog>}
 
-      {isSuperAdmin && !isImpersonating && (
+      {part !== "password" && isSuperAdmin && !isImpersonating && (
         <Dialog open={impersonateOpen} onOpenChange={setImpersonateOpen}>
           <DialogContent
             title="Impersonate user"

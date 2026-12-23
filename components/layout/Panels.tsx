@@ -14,13 +14,13 @@ import { LineTabs } from "@/components/ui/tabs";
 import { fmtDate, timeAgo } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
-/** Slide-out panel next to the navigation rail (Tasks, Notifications). */
+/** Right-hand drawer (Tasks, Notifications). */
 function SidePanel({ open, onOpenChange, title, children, right }: { open: boolean; onOpenChange: (o: boolean) => void; title: string; children: React.ReactNode; right?: React.ReactNode }) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-900/20" />
-        <DialogPrimitive.Content className="fixed inset-y-0 left-0 z-50 flex w-full max-w-[380px] flex-col border-r border-hairline bg-surface shadow-2xl outline-none md:left-[200px]">
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-900/25 data-[state=open]:animate-overlay-in data-[state=closed]:animate-overlay-out" />
+        <DialogPrimitive.Content className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[400px] flex-col border-l border-hairline bg-surface shadow-2xl outline-none data-[state=open]:animate-drawer-in data-[state=closed]:animate-drawer-out">
           <div className="flex items-center gap-3 border-b border-hairline px-4 py-3">
             <DialogPrimitive.Title className="text-[15px] font-semibold">{title}</DialogPrimitive.Title>
             <DialogPrimitive.Description className="sr-only">{title}</DialogPrimitive.Description>

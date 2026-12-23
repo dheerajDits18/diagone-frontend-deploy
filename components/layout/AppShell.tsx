@@ -69,19 +69,19 @@ function Frame() {
 
   return (
     <div className="flex min-h-screen bg-canvas">
-      {!fullscreen && <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((value) => !value)} onOpenPanel={setPanel} />}
+      {!fullscreen && <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((value) => !value)} />}
       <DialogPrimitive.Root open={mobileOpen} onOpenChange={(open) => setMobileOpenOn(open ? match.path : null)}>
         <DialogPrimitive.Portal>
           <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-900/40 md:hidden" />
-          <DialogPrimitive.Content className="fixed inset-y-0 left-0 z-50 w-[240px] outline-none md:hidden">
+          <DialogPrimitive.Content className="fixed inset-y-0 left-0 z-50 w-[272px] max-w-[85vw] outline-none md:hidden">
             <DialogPrimitive.Title className="sr-only">Navigation</DialogPrimitive.Title>
             <DialogPrimitive.Description className="sr-only">Main navigation</DialogPrimitive.Description>
-            <Sidebar mobile collapsed={false} onToggle={() => setMobileOpenOn(null)} onOpenPanel={(nextPanel) => { setMobileOpenOn(null); setPanel(nextPanel); }} />
+            <Sidebar mobile collapsed={false} onToggle={() => setMobileOpenOn(null)} />
           </DialogPrimitive.Content>
         </DialogPrimitive.Portal>
       </DialogPrimitive.Root>
       <div className="flex min-w-0 flex-1 flex-col">
-        {!fullscreen && <TopBar onMenu={() => setMobileOpenOn(match.path)} />}
+        {!fullscreen && <TopBar onMenu={() => setMobileOpenOn(match.path)} onOpenPanel={setPanel} />}
         <main className="w-full flex-1">
           <RouteOutlet />
         </main>
