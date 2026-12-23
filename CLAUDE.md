@@ -16,4 +16,5 @@ If these disagree with older design documents, these win. If a line is marked `[
 
 - Plan first when a change touches sign-in, the server routes in `app/api/`, or how data is loaded.
 - Check the API's real response shape at `/api/docs` or in `types/domain.ts`. Do not guess field names.
+- Run `npx prettier --write <files you changed>` before you finish (config: `.prettierrc.json`). Do not run `npm run format` on the whole repo unless asked.
 - Finish with `npm run typecheck`, `npm run lint` and `npm run build`, then open the screen and use it. There is no test framework yet, so say what you checked by hand.

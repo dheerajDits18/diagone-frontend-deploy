@@ -1,7 +1,6 @@
 "use client";
 import { navigateTo } from "@/context/Router";
 
-
 import * as React from "react";
 import { useData } from "@/context/DataStore";
 import { PageHeader, PageBody } from "@/components/shared/PageHeader";
@@ -27,16 +26,30 @@ export function RevenueView({ practiceId }: { practiceId?: string }) {
       data.practices
         .filter((p) => p.status !== "onboarding")
         .map((p, i) => {
-          const orders = data.orders.filter((o) => o.practiceId === p.id && o.status !== "draft");
-          const performed = orders.flatMap((o) => o.tests.filter((t) => t.status === "performed").map((t) => ({ o, t })));
-          const revenue = performed.reduce((s, { t }) => s + (p.customPanel.find((c) => c.testId === t.testId)?.price ?? 0), 0);
+          const orders = data.orders.filter(
+            (o) => o.practiceId === p.id && o.status !== "draft",
+          );
+          const performed = orders.flatMap((o) =>
+            o.tests
+              .filter((t) => t.status === "performed")
+              .map((t) => ({ o, t })),
+          );
+          const revenue = performed.reduce(
+            (s, { t }) =>
+              s +
+              (p.customPanel.find((c) => c.testId === t.testId)?.price ?? 0),
+            0,
+          );
           // Seeded history so smaller practices still show a believable year.
           const base = [182, 96, 74, 61, 58, 43, 39, 22, 18, 12][i] ?? 10;
           return {
             practice: p,
             location: p.locations[0]?.address.city ?? "—",
             referrals: orders.length + base,
-            verified: orders.filter((o) => o.status !== "new" && o.status !== "needs_information").length + Math.round(base * 0.92),
+            verified:
+              orders.filter(
+                (o) => o.status !== "new" && o.status !== "needs_information",
+              ).length + Math.round(base * 0.92),
             performed: performed.length + Math.round(base * 0.81),
             revenue: revenue + base * 18_500,
           };
@@ -47,14 +60,25 @@ export function RevenueView({ practiceId }: { practiceId?: string }) {
   const paged = usePaged(rows, 10);
 
   if (practice) {
-    const orders = data.orders.filter((o) => o.practiceId === practice.id && o.tests.some((t) => t.status === "performed"));
+    const orders = data.orders.filter(
+      (o) =>
+        o.practiceId === practice.id &&
+        o.tests.some((t) => t.status === "performed"),
+    );
     return (
       <div>
         <PageHeader
           title={practice.name}
-          crumbs={[{ label: "Dashboard", to: "dashboard" }, { label: "Revenue", to: "dashboard-revenue" }, { label: practice.name }]}
+          crumbs={[
+            { label: "Dashboard", to: "dashboard" },
+            { label: "Revenue", to: "dashboard-revenue" },
+            { label: practice.name },
+          ]}
           actions={
-            <Button variant="outline-primary" onClick={() => (navigateTo("dashboard"))}>
+            <Button
+              variant="outline-primary"
+              onClick={() => navigateTo("dashboard")}
+            >
               Filter dashboard to this practice
             </Button>
           }
@@ -75,14 +99,28 @@ export function RevenueView({ practiceId }: { practiceId?: string }) {
               <TBody>
                 {orders.map((o) => {
                   const done = o.tests.filter((t) => t.status === "performed");
-                  const rev = done.reduce((s, t) => s + (practice.customPanel.find((c) => c.testId === t.testId)?.price ?? 0), 0);
+                  const rev = done.reduce(
+                    (s, t) =>
+                      s +
+                      (practice.customPanel.find((c) => c.testId === t.testId)
+                        ?.price ?? 0),
+                    0,
+                  );
                   return (
-                    <TR key={o.id} className="cursor-pointer hover:bg-slate-50" onClick={() => (navigateTo(`order-${o.id}`))}>
-                      <TD className="font-medium text-primary">{o.id}</TD>
+                    <TR
+                      key={o.id}
+                      className="cursor-pointer hover:bg-slate-50"
+                      onClick={() => navigateTo(`order-${o.id}`)}
+                    >
+                      <TD className="font-medium text-primary">
+                        {o.orderNumber}
+                      </TD>
                       <TD>{patientName(L.patientOf(o))}</TD>
                       <TD>{L.location(o.diagoneLocationId)?.name}</TD>
                       <TD className="num">{fmtUS(o.appointment?.date)}</TD>
-                      <TD>{done.map((t) => L.test(t.testId)?.code).join(", ")}</TD>
+                      <TD>
+                        {done.map((t) => L.test(t.testId)?.code).join(", ")}
+                      </TD>
                       <TD className="num text-right">{formatCurrency(rev)}</TD>
                     </TR>
                   );
@@ -104,7 +142,10 @@ export function RevenueView({ practiceId }: { practiceId?: string }) {
 
   return (
     <div>
-      <PageHeader title="Revenue" crumbs={[{ label: "Dashboard", to: "dashboard" }, { label: "Revenue" }]} />
+      <PageHeader
+        title="Revenue"
+        crumbs={[{ label: "Dashboard", to: "dashboard" }, { label: "Revenue" }]}
+      />
       <PageBody>
         <section className="rounded-md border border-hairline bg-surface">
           <Table>
@@ -120,13 +161,21 @@ export function RevenueView({ practiceId }: { practiceId?: string }) {
             </THead>
             <TBody>
               {paged.slice.map((r) => (
-                <TR key={r.practice.id} className="cursor-pointer hover:bg-slate-50" onClick={() => (navigateTo(`revenue-${r.practice.id}`))}>
-                  <TD className="font-medium text-primary">{r.practice.name}</TD>
+                <TR
+                  key={r.practice.id}
+                  className="cursor-pointer hover:bg-slate-50"
+                  onClick={() => navigateTo(`revenue-${r.practice.id}`)}
+                >
+                  <TD className="font-medium text-primary">
+                    {r.practice.name}
+                  </TD>
                   <TD>{r.location}</TD>
                   <TD className="num text-right">{r.referrals}</TD>
                   <TD className="num text-right">{r.verified}</TD>
                   <TD className="num text-right">{r.performed}</TD>
-                  <TD className="num text-right font-medium">{formatCurrency(r.revenue)}</TD>
+                  <TD className="num text-right font-medium">
+                    {formatCurrency(r.revenue)}
+                  </TD>
                 </TR>
               ))}
             </TBody>

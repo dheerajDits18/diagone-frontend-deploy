@@ -8,7 +8,8 @@ import { can, canAny, viewOf, type ViewKey } from "@/lib/rbac";
  * RouteOutlet guard and the sidebar both read from here, so navigation and
  * access control can never drift apart.
  *
- * Routes use readable pathname segments, such as /orders and /order-DG-24117.
+ * Routes use readable pathname segments, such as /orders. An order route carries the order's UUID
+ * (/order-<uuid>); screens show its order number.
  */
 export type NavGroup = "main" | "admin";
 
@@ -26,43 +27,210 @@ export interface RouteDef {
   fullscreen?: boolean;
   /** Which nav item stays highlighted for detail pages. */
   navParent?: string;
-  nav?: { label: string; icon: string; group: NavGroup; badge?: "fax" | "orders" };
+  nav?: {
+    label: string;
+    icon: string;
+    group: NavGroup;
+    badge?: "fax" | "orders";
+  };
 }
 
 const ALL: ViewKey[] = ["clinic", "doctor", "technician", "operations"];
 /** The Super Admin's platform view. It has no order, schedule or practice screens (D2). */
 const PLATFORM: ViewKey[] = ["platform"];
-const ORDER_VIEW: Permission[] = ["order:view_own_practice", "order:view_all", "order:view_assigned"];
+const ORDER_VIEW: Permission[] = [
+  "order:view_own_practice",
+  "order:view_all",
+  "order:view_assigned",
+];
 
 export const ROUTES: RouteDef[] = [
-  { id: "dashboard", title: "Dashboard", roles: [...ALL, ...PLATFORM], nav: { label: "Dashboard", icon: "LayoutDashboard", group: "main" } },
-  { id: "dashboard-revenue", title: "Revenue", roles: ["operations"], permission: "billing:manage", navParent: "dashboard" },
-  { id: "revenue-", prefix: true, title: "Revenue", roles: ["operations"], permission: "billing:manage", navParent: "dashboard" },
-  { id: "schedule", title: "Schedule", roles: ["clinic", "technician", "operations"], permission: "schedule:view", nav: { label: "Schedule", icon: "CalendarDays", group: "main" } },
-  { id: "orders", title: "Orders", roles: ALL, anyPermission: ORDER_VIEW, nav: { label: "Orders", icon: "ClipboardList", group: "main", badge: "orders" } },
-  { id: "order-", prefix: true, title: "Order", roles: ALL, anyPermission: ORDER_VIEW, navParent: "orders" },
-  { id: "new-order", title: "Create patient order", roles: ["clinic", "doctor", "operations"], permission: "order:create", fullscreen: true, navParent: "orders" },
-  { id: "new-order-", prefix: true, title: "Create patient order", roles: ["clinic", "doctor", "operations"], permission: "order:create", fullscreen: true, navParent: "orders" },
-  { id: "test-", prefix: true, title: "Test result", roles: ["technician"], permission: "testing:perform", navParent: "orders" },
-  { id: "diagnosis-", prefix: true, title: "Test result", roles: ["doctor"], permission: "report:diagnose", navParent: "orders" },
-  { id: "fax", title: "Faxes", roles: ["operations"], permission: "intake:manage", nav: { label: "Fax", icon: "Printer", group: "main", badge: "fax" } },
-  { id: "fax-order-", prefix: true, title: "Create patient order", roles: ["operations"], permission: "intake:manage", fullscreen: true, navParent: "fax" },
-  { id: "invoice", title: "Invoice", roles: ["operations"], permission: "billing:manage", nav: { label: "Invoice", icon: "CircleDollarSign", group: "main" } },
+  {
+    id: "dashboard",
+    title: "Dashboard",
+    roles: [...ALL, ...PLATFORM],
+    nav: { label: "Dashboard", icon: "LayoutDashboard", group: "main" },
+  },
+  {
+    id: "dashboard-revenue",
+    title: "Revenue",
+    roles: ["operations"],
+    permission: "billing:manage",
+    navParent: "dashboard",
+  },
+  {
+    id: "revenue-",
+    prefix: true,
+    title: "Revenue",
+    roles: ["operations"],
+    permission: "billing:manage",
+    navParent: "dashboard",
+  },
+  {
+    id: "schedule",
+    title: "Schedule",
+    roles: ["clinic", "technician", "operations"],
+    permission: "schedule:view",
+    nav: { label: "Schedule", icon: "CalendarDays", group: "main" },
+  },
+  {
+    id: "orders",
+    title: "Orders",
+    roles: ALL,
+    anyPermission: ORDER_VIEW,
+    nav: {
+      label: "Orders",
+      icon: "ClipboardList",
+      group: "main",
+      badge: "orders",
+    },
+  },
+  {
+    id: "order-",
+    prefix: true,
+    title: "Order",
+    roles: ALL,
+    anyPermission: ORDER_VIEW,
+    navParent: "orders",
+  },
+  {
+    id: "new-order",
+    title: "Create patient order",
+    roles: ["clinic", "doctor", "operations"],
+    permission: "order:create",
+    fullscreen: true,
+    navParent: "orders",
+  },
+  {
+    id: "new-order-",
+    prefix: true,
+    title: "Create patient order",
+    roles: ["clinic", "doctor", "operations"],
+    permission: "order:create",
+    fullscreen: true,
+    navParent: "orders",
+  },
+  {
+    id: "test-",
+    prefix: true,
+    title: "Test result",
+    roles: ["technician"],
+    permission: "testing:perform",
+    navParent: "orders",
+  },
+  {
+    id: "diagnosis-",
+    prefix: true,
+    title: "Test result",
+    roles: ["doctor"],
+    permission: "report:diagnose",
+    navParent: "orders",
+  },
+  {
+    id: "fax",
+    title: "Faxes",
+    roles: ["operations"],
+    permission: "intake:manage",
+    nav: { label: "Fax", icon: "Printer", group: "main", badge: "fax" },
+  },
+  {
+    id: "fax-order-",
+    prefix: true,
+    title: "Create patient order",
+    roles: ["operations"],
+    permission: "intake:manage",
+    fullscreen: true,
+    navParent: "fax",
+  },
+  {
+    id: "invoice",
+    title: "Invoice",
+    roles: ["operations"],
+    permission: "billing:manage",
+    nav: { label: "Invoice", icon: "CircleDollarSign", group: "main" },
+  },
 
-  { id: "companies", title: "Companies", roles: PLATFORM, nav: { label: "Companies", icon: "Building2", group: "admin" } },
-  { id: "companies-", prefix: true, title: "Companies", roles: PLATFORM, navParent: "companies" },
-  { id: "company-", prefix: true, title: "Company", roles: PLATFORM, navParent: "companies" },
+  {
+    id: "companies",
+    title: "Companies",
+    roles: PLATFORM,
+    nav: { label: "Companies", icon: "Building2", group: "admin" },
+  },
+  {
+    id: "companies-",
+    prefix: true,
+    title: "Companies",
+    roles: PLATFORM,
+    navParent: "companies",
+  },
+  {
+    id: "company-",
+    prefix: true,
+    title: "Company",
+    roles: PLATFORM,
+    navParent: "companies",
+  },
 
-  { id: "practices", title: "Practices", roles: ["operations"], permission: "practice:admin", nav: { label: "Practices", icon: "Building2", group: "admin" } },
-  { id: "practice-", prefix: true, title: "Practice", roles: ["operations"], permission: "practice:admin", navParent: "practices" },
-  { id: "office", title: "Office", roles: ["clinic"], permission: "practice:manage", nav: { label: "Office", icon: "Hospital", group: "admin" } },
-  { id: "onboarding", title: "Onboarding process", roles: ["clinic"], permission: "practice:manage", fullscreen: true, navParent: "office" },
-  { id: "users", title: "Users", roles: ["operations"], permission: "user:manage", nav: { label: "Users", icon: "Users", group: "admin" } },
-  { id: "roles", title: "Roles & permissions", roles: ["operations"], permission: "role:manage", nav: { label: "Roles & permissions", icon: "ShieldCheck", group: "admin" } },
-  { id: "role-", prefix: true, title: "Role", roles: ["operations"], permission: "role:manage", navParent: "roles" },
-  { id: "user-", prefix: true, title: "User", roles: ["operations"], permission: "user:manage", navParent: "users" },
-  { id: "group-", prefix: true, title: "Group", roles: ["operations"], permission: "user:manage", navParent: "users" },
-
+  {
+    id: "practices",
+    title: "Practices",
+    roles: ["operations"],
+    permission: "practice:admin",
+    nav: { label: "Practices", icon: "Building2", group: "admin" },
+  },
+  {
+    id: "practice-",
+    prefix: true,
+    title: "Practice",
+    roles: ["operations"],
+    permission: "practice:admin",
+    navParent: "practices",
+  },
+  {
+    id: "office",
+    title: "Office",
+    roles: ["clinic"],
+    permission: "practice:manage",
+    nav: { label: "Office", icon: "Hospital", group: "admin" },
+  },
+  {
+    id: "onboarding",
+    title: "Onboarding process",
+    roles: ["clinic"],
+    permission: "practice:manage",
+    fullscreen: true,
+    navParent: "office",
+  },
+  {
+    id: "users",
+    title: "Users",
+    roles: ["operations"],
+    permission: "user:manage",
+    nav: { label: "Users", icon: "Users", group: "admin" },
+  },
+  {
+    id: "roles",
+    title: "Roles & permissions",
+    roles: ["operations"],
+    permission: "role:manage",
+    nav: { label: "Roles & permissions", icon: "ShieldCheck", group: "admin" },
+  },
+  {
+    id: "role-",
+    prefix: true,
+    title: "Role",
+    roles: ["operations"],
+    permission: "role:manage",
+    navParent: "roles",
+  },
+  {
+    id: "user-",
+    prefix: true,
+    title: "User",
+    roles: ["operations"],
+    permission: "user:manage",
+    navParent: "users",
+  },
 ];
 
 export interface RouteMatch {
@@ -75,8 +243,11 @@ export function matchRoute(path: string): RouteMatch {
   const clean = path.replace(/^\/+|\/+$/g, "");
   const exact = ROUTES.find((r) => !r.prefix && r.id === clean);
   if (exact) return { def: exact, path: clean };
-  const pref = ROUTES.filter((r) => r.prefix && clean.startsWith(r.id)).sort((a, b) => b.id.length - a.id.length)[0];
-  if (pref) return { def: pref, path: clean, param: clean.slice(pref.id.length) };
+  const pref = ROUTES.filter((r) => r.prefix && clean.startsWith(r.id)).sort(
+    (a, b) => b.id.length - a.id.length,
+  )[0];
+  if (pref)
+    return { def: pref, path: clean, param: clean.slice(pref.id.length) };
   return { def: null, path: clean };
 }
 

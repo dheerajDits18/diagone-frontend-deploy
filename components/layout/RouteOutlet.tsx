@@ -5,7 +5,11 @@ import { useAuth } from "@/context/AuthContext";
 import { useData } from "@/context/DataStore";
 import { useRouter } from "@/context/Router";
 import { routeAllowed } from "@/lib/routes";
-import { DashboardSkeleton, PageSkeleton, ScheduleSkeleton } from "@/components/shared/PageSkeleton";
+import {
+  DashboardSkeleton,
+  PageSkeleton,
+  ScheduleSkeleton,
+} from "@/components/shared/PageSkeleton";
 import { useSimulatedLoad } from "@/components/shared/useSimulatedLoad";
 import { AccessDenied, NotFound } from "./AccessDenied";
 
@@ -28,7 +32,6 @@ import { PracticeDetail } from "@/features/practices/PracticeDetail";
 import { Onboarding } from "@/features/practices/Onboarding";
 import { UsersPage } from "@/features/users/UsersPage";
 import { UserDetail } from "@/features/users/UserDetail";
-import { GroupDetail } from "@/features/users/GroupDetail";
 import { RolesPage } from "@/features/roles/RolesPage";
 import { RoleEditor } from "@/features/roles/RoleEditor";
 
@@ -48,8 +51,22 @@ function RouteContent() {
   const data = useData();
   const { match } = useRouter();
   // Order screens load from the API and show their own loading state; the others still fake a short load.
-  const isLive = role === "platform" || (!!match.def && ["orders", "order-", "new-order", "new-order-", "test-", "diagnosis-"].includes(match.def.id));
-  const simulated = useSimulatedLoad(match.def?.prefix ? match.def.id + (match.param ?? "") + roleKey : match.path + roleKey);
+  const isLive =
+    role === "platform" ||
+    (!!match.def &&
+      [
+        "orders",
+        "order-",
+        "new-order",
+        "new-order-",
+        "test-",
+        "diagnosis-",
+      ].includes(match.def.id));
+  const simulated = useSimulatedLoad(
+    match.def?.prefix
+      ? match.def.id + (match.param ?? "") + roleKey
+      : match.path + roleKey,
+  );
   const loading = simulated && !isLive;
   const deniedLogged = React.useRef<string | null>(null);
 
@@ -59,13 +76,25 @@ function RouteContent() {
   React.useEffect(() => {
     if (def && !allowed && deniedLogged.current !== match.path + roleKey) {
       deniedLogged.current = match.path + roleKey;
-      data.log("phi_access", "Access denied", `${roleDef.shortLabel} attempted to open ${def.title}.`, { sensitive: true });
+      data.log(
+        "phi_access",
+        "Access denied",
+        `${roleDef.shortLabel} attempted to open ${def.title}.`,
+        { sensitive: true },
+      );
     }
   }, [def, allowed, match.path, roleKey, roleDef, data]);
 
   if (!def) return <NotFound />;
   if (!allowed) return <AccessDenied what={def.title.toLowerCase()} />;
-  if (loading) return def.id === "dashboard" ? <DashboardSkeleton /> : def.id === "schedule" ? <ScheduleSkeleton /> : <PageSkeleton />;
+  if (loading)
+    return def.id === "dashboard" ? (
+      <DashboardSkeleton />
+    ) : def.id === "schedule" ? (
+      <ScheduleSkeleton />
+    ) : (
+      <PageSkeleton />
+    );
 
   const param = match.param ?? "";
   switch (def.id) {
@@ -107,7 +136,11 @@ function RouteContent() {
       return <PracticesList />;
     case "practice-": {
       const p = data.practices.find((x) => x.id === param);
-      return p ? <PracticeDetail key={p.id} practice={p} mode="admin" /> : <NotFound />;
+      return p ? (
+        <PracticeDetail key={p.id} practice={p} mode="admin" />
+      ) : (
+        <NotFound />
+      );
     }
     case "office": {
       const p = data.practices.find((x) => x.id === roleDef.persona.scopeId)!;
@@ -120,10 +153,6 @@ function RouteContent() {
     case "user-": {
       const u = data.users.find((x) => x.id === param);
       return u ? <UserDetail key={u.id} user={u} /> : <NotFound />;
-    }
-    case "group-": {
-      const g = data.groups.find((x) => x.id === param);
-      return g ? <GroupDetail key={g.id} group={g} /> : <NotFound />;
     }
     case "roles":
       return <RolesPage />;

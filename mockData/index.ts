@@ -7,18 +7,33 @@ import { diagoneLocations } from "./locations";
 import { practices, referringProviders } from "./practices";
 import { patients } from "./patients";
 import { technicians, technicianLeave } from "./staff";
-import { testCatalog, medicalHistorySet, icd10Library, declineReasons } from "./tests";
+import {
+  testCatalog,
+  medicalHistorySet,
+  icd10Library,
+  declineReasons,
+} from "./tests";
 import { seedOrders } from "./orders";
 import { seedIntake } from "./intake";
 import { seedInvoices } from "./billing";
 import { seedAudit, seedNotifications, seedTasks } from "./activity";
-import { seedUsers, seedGroups, seedRoleMatrix } from "./users";
+import { seedUsers } from "./users";
 import { BUILT_IN_PERMISSION_DEFS, seedRoles } from "@/lib/rbac";
 import { seedSlotConfigs } from "./content";
 import { generateBackgroundBookings } from "@/lib/scheduling";
 import { businessDaysBetween } from "@/lib/dates";
 
-export { diagoneLocations, practices, referringProviders, technicians, technicianLeave, testCatalog, medicalHistorySet, icd10Library, declineReasons };
+export {
+  diagoneLocations,
+  practices,
+  referringProviders,
+  technicians,
+  technicianLeave,
+  testCatalog,
+  medicalHistorySet,
+  icd10Library,
+  declineReasons,
+};
 
 /** Other clinics' bookings that already occupy technician sessions. */
 export const backgroundBookings = generateBackgroundBookings(
@@ -34,8 +49,6 @@ export function createSeedState() {
     roles: seedRoles(),
     permissions: structuredClone(BUILT_IN_PERMISSION_DEFS),
     users: structuredClone(seedUsers),
-    groups: structuredClone(seedGroups),
-    roleMatrix: structuredClone(seedRoleMatrix),
     slotConfigs: structuredClone(seedSlotConfigs),
     customIcd: [] as { code: string; description: string }[],
     patients: structuredClone(patients),

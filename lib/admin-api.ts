@@ -1,7 +1,16 @@
 import { api, type Paged } from "@/lib/api";
 import type { InvitationResult } from "@/types/auth";
-import type { Company, CompanyStatus, InvitationState, PlatformOverview } from "@/types/domain";
-import type { PermissionDefinition, RoleDefinition, RoleScope } from "@/types/rbac";
+import type {
+  Company,
+  CompanyStatus,
+  InvitationState,
+  PlatformOverview,
+} from "@/types/domain";
+import type {
+  PermissionDefinition,
+  RoleDefinition,
+  RoleScope,
+} from "@/types/rbac";
 
 /**
  * Super admin calls (`/admin/*` on the API, which answers 404 to anyone else) and role calls.
@@ -39,21 +48,67 @@ export interface RoleFields {
 }
 
 /** Whose roles: the caller's own (templates for a Super Admin), or one company's, for a Super Admin. */
-const rolesPath = (companyId?: string) => (companyId ? `admin/companies/${encodeURIComponent(companyId)}/roles` : "roles");
+const rolesPath = (companyId?: string) =>
+  companyId
+    ? `admin/companies/${encodeURIComponent(companyId)}/roles`
+    : "roles";
 
 export const adminApi = {
   overview: () => api.get<PlatformOverview>("admin/overview"),
-  companies: (query: CompanyQuery = {}): Promise<Paged<Company>> => api.list<Company>("admin/companies", { ...query }),
-  company: (id: string) => api.get<Company>(`admin/companies/${encodeURIComponent(id)}`),
-  createCompany: (body: NewCompany) => api.post<CompanyCreated>("admin/companies", body),
-  updateCompany: (id: string, body: { name?: string; status?: CompanyStatus; version: number }) => api.patch<Company>(`admin/companies/${encodeURIComponent(id)}`, body),
-  inviteOwner: (id: string) => api.post<InvitationResult>(`admin/companies/${encodeURIComponent(id)}/owner/invitation`),
+  companies: (query: CompanyQuery = {}): Promise<Paged<Company>> =>
+    api.list<Company>("admin/companies", { ...query }),
+  company: (id: string) =>
+    api.get<Company>(`admin/companies/${encodeURIComponent(id)}`),
+  createCompany: (body: NewCompany) =>
+    api.post<CompanyCreated>("admin/companies", body),
+  updateCompany: (
+    id: string,
+    body: { name?: string; status?: CompanyStatus; version: number },
+  ) => api.patch<Company>(`admin/companies/${encodeURIComponent(id)}`, body),
+  inviteOwner: (id: string) =>
+    api.post<InvitationResult>(
+      `admin/companies/${encodeURIComponent(id)}/owner/invitation`,
+    ),
 
   roles: (companyId?: string) => api.get<RoleWithCount[]>(rolesPath(companyId)),
-  role: (key: string, companyId?: string) => api.get<RoleDefinition>(`${rolesPath(companyId)}/${encodeURIComponent(key)}`),
-  createRole: (body: RoleFields & { key: string; label: string; scope: RoleScope; permissions: string[] }, companyId?: string) => api.post<RoleDefinition>(rolesPath(companyId), body),
-  updateRole: (key: string, body: RoleFields, companyId?: string) => api.patch<RoleDefinition>(`${rolesPath(companyId)}/${encodeURIComponent(key)}`, body),
-  setRolePermissions: (key: string, permissions: string[], companyId?: string) => api.put<RoleDefinition>(`${rolesPath(companyId)}/${encodeURIComponent(key)}/permissions`, { permissions }),
-  deleteRole: (key: string, companyId?: string) => api.delete(`${rolesPath(companyId)}/${encodeURIComponent(key)}`),
+  role: (key: string, companyId?: string) =>
+    api.get<RoleDefinition>(
+      `${rolesPath(companyId)}/${encodeURIComponent(key)}`,
+    ),
+  createRole: (
+    body: RoleFields & {
+      key: string;
+      label: string;
+      scope: RoleScope;
+      permissions: string[];
+    },
+    companyId?: string,
+  ) => api.post<RoleDefinition>(rolesPath(companyId), body),
+  updateRole: (key: string, body: RoleFields, companyId?: string) =>
+    api.patch<RoleDefinition>(
+      `${rolesPath(companyId)}/${encodeURIComponent(key)}`,
+      body,
+    ),
+  setRolePermissions: (
+    key: string,
+    permissions: string[],
+    companyId?: string,
+  ) =>
+    api.put<RoleDefinition>(
+      `${rolesPath(companyId)}/${encodeURIComponent(key)}/permissions`,
+      { permissions },
+    ),
+  /** A copy of a role as a new custom role of that set: how a company changes a shared built-in role. */
+  cloneRole: (
+    key: string,
+    body: { key: string; label?: string },
+    companyId?: string,
+  ) =>
+    api.post<RoleDefinition>(
+      `${rolesPath(companyId)}/${encodeURIComponent(key)}/clone`,
+      body,
+    ),
+  deleteRole: (key: string, companyId?: string) =>
+    api.delete(`${rolesPath(companyId)}/${encodeURIComponent(key)}`),
   permissions: () => api.get<PermissionDefinition[]>("permissions"),
 };

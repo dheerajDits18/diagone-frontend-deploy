@@ -1,9 +1,8 @@
 "use client";
 import { navigateTo } from "@/context/Router";
 
-
 import * as React from "react";
-import { Lock, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { Lock, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type { Permission, RoleDefinition, RoleScope } from "@/types/rbac";
 import { useAuth } from "@/context/AuthContext";
@@ -15,9 +14,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { ROLE_KEY_RULE, SCOPE_INFO, VIEW_LABEL, personaForCustomRole, viewForScope, viewOf } from "@/lib/rbac";
+import {
+  ROLE_KEY_RULE,
+  SCOPE_INFO,
+  VIEW_LABEL,
+  personaForCustomRole,
+  viewForScope,
+  viewOf,
+} from "@/lib/rbac";
 import { cn } from "@/lib/utils";
-import { NewPermissionDialog } from "./RolesPage";
 
 const SCOPES: RoleScope[] = ["practice", "assigned", "location", "all"];
 
@@ -33,7 +38,9 @@ const slug = (s: string) =>
 export function RoleEditor({ roleKey }: { roleKey?: string }) {
   const data = useData();
   const { def: me } = useAuth();
-  const existing = roleKey ? data.roles.find((r) => r.key === roleKey) : undefined;
+  const existing = roleKey
+    ? data.roles.find((r) => r.key === roleKey)
+    : undefined;
   const isNew = !existing;
   const locked = Boolean(existing?.isSuperAdmin);
 
@@ -48,10 +55,12 @@ export function RoleEditor({ roleKey }: { roleKey?: string }) {
   const [keyTouched, setKeyTouched] = React.useState(false);
   const [tried, setTried] = React.useState(false);
   const [confirmDelete, setConfirmDelete] = React.useState(false);
-  const [newPerm, setNewPerm] = React.useState(false);
 
-  const assignedUsers = existing ? data.users.filter((u) => u.roleKey === existing.key) : [];
-  const canGrant = (p: Permission) => me.isSuperAdmin || me.permissions.includes(p);
+  const assignedUsers = existing
+    ? data.users.filter((u) => u.roleKey === existing.key)
+    : [];
+  const canGrant = (p: Permission) =>
+    me.isSuperAdmin || me.permissions.includes(p);
   const modules = [...new Set(data.permissions.map((p) => p.module))];
 
   const errors = {
@@ -75,11 +84,24 @@ export function RoleEditor({ roleKey }: { roleKey?: string }) {
         existing.permissions.length !== f.permissions.length ||
         existing.permissions.some((p) => !f.permissions.includes(p))));
 
-  const toggle = (p: Permission, on: boolean) => setF((s) => ({ ...s, permissions: on ? [...s.permissions, p] : s.permissions.filter((x) => x !== p) }));
+  const toggle = (p: Permission, on: boolean) =>
+    setF((s) => ({
+      ...s,
+      permissions: on
+        ? [...s.permissions, p]
+        : s.permissions.filter((x) => x !== p),
+    }));
   const toggleModule = (m: string, on: boolean) =>
     setF((s) => {
-      const keys = data.permissions.filter((p) => p.module === m && canGrant(p.key)).map((p) => p.key);
-      return { ...s, permissions: on ? [...new Set([...s.permissions, ...keys])] : s.permissions.filter((x) => !keys.includes(x)) };
+      const keys = data.permissions
+        .filter((p) => p.module === m && canGrant(p.key))
+        .map((p) => p.key);
+      return {
+        ...s,
+        permissions: on
+          ? [...new Set([...s.permissions, ...keys])]
+          : s.permissions.filter((x) => !keys.includes(x)),
+      };
     });
 
   const save = () => {
@@ -97,11 +119,15 @@ export function RoleEditor({ roleKey }: { roleKey?: string }) {
         permissions: f.permissions,
         home: "dashboard",
         persona: personaForCustomRole(label, f.scope, f.permissions),
+        kind: f.scope === "practice" ? "practice" : "operator",
         isSuperAdmin: false,
+        shared: false,
         builtIn: false,
       };
       data.createRole(role);
-      toast.success("Role created", { description: `${label} with ${f.permissions.length} permission(s).` });
+      toast.success("Role created", {
+        description: `${label} with ${f.permissions.length} permission(s).`,
+      });
       navigateTo(`role-${f.key}`);
     } else {
       data.updateRole(existing.key, {
@@ -110,23 +136,43 @@ export function RoleEditor({ roleKey }: { roleKey?: string }) {
         description: f.description.trim(),
         scope: f.scope,
         permissions: f.permissions,
-        ...(existing.builtIn ? {} : { persona: { ...existing.persona, ...personaForCustomRole(label, f.scope, f.permissions), name: existing.persona.name } }),
+        ...(existing.builtIn
+          ? {}
+          : {
+              persona: {
+                ...existing.persona,
+                ...personaForCustomRole(label, f.scope, f.permissions),
+                name: existing.persona.name,
+              },
+            }),
       });
-      toast.success("Role saved", { description: "Users with this role get the change on their next request." });
+      toast.success("Role saved", {
+        description:
+          "Users with this role get the change on their next request.",
+      });
     }
   };
 
-  const view = existing && (existing.builtIn || existing.isSuperAdmin) ? viewOf(existing) : viewForScope(f.scope, f.permissions);
+  const view =
+    existing && (existing.builtIn || existing.isSuperAdmin)
+      ? viewOf(existing)
+      : viewForScope(f.scope, f.permissions);
 
   return (
     <div>
       <PageHeader
         title={isNew ? "New role" : existing.label}
-        crumbs={[{ label: "Roles & permissions", to: "roles" }, { label: isNew ? "New role" : existing.label }]}
+        crumbs={[
+          { label: "Roles & permissions", to: "roles" },
+          { label: isNew ? "New role" : existing.label },
+        ]}
         actions={
           <div className="flex items-center gap-2">
             {existing && !existing.builtIn && (
-              <Button variant="destructive-outline" onClick={() => setConfirmDelete(true)}>
+              <Button
+                variant="destructive-outline"
+                onClick={() => setConfirmDelete(true)}
+              >
                 <Trash2 /> Delete
               </Button>
             )}
@@ -140,14 +186,24 @@ export function RoleEditor({ roleKey }: { roleKey?: string }) {
       />
       <PageBody>
         {locked && (
-          <Banner tone="info" icon={<ShieldCheck className="mt-0.5 size-4 text-primary" />} title="Super Admin has every permission">
-            This role passes every permission check, including permissions created later, and sees every record. It cannot be edited or deleted, and at least one active Super Admin must remain.
+          <Banner
+            tone="info"
+            icon={<ShieldCheck className="mt-0.5 size-4 text-primary" />}
+            title="Super Admin has every permission"
+          >
+            This role passes every permission check, including permissions
+            created later, and sees every record. It cannot be edited or
+            deleted, and at least one active Super Admin must remain.
           </Banner>
         )}
 
         <Section title="Details">
           <div className="grid gap-3 md:grid-cols-2">
-            <Field label="Role name" htmlFor="role-label" error={tried ? errors.label : null}>
+            <Field
+              label="Role name"
+              htmlFor="role-label"
+              error={tried ? errors.label : null}
+            >
               <Input
                 id="role-label"
                 value={f.label}
@@ -155,11 +211,20 @@ export function RoleEditor({ roleKey }: { roleKey?: string }) {
                 placeholder="Billing clerk"
                 onChange={(e) => {
                   const label = e.target.value;
-                  setF((s) => ({ ...s, label, key: isNew && !keyTouched ? slug(label) : s.key }));
+                  setF((s) => ({
+                    ...s,
+                    label,
+                    key: isNew && !keyTouched ? slug(label) : s.key,
+                  }));
                 }}
               />
             </Field>
-            <Field label="Key" htmlFor="role-key" error={tried ? errors.key : null} hint={isNew ? "Used by the API. Cannot change later." : undefined}>
+            <Field
+              label="Key"
+              htmlFor="role-key"
+              error={tried ? errors.key : null}
+              hint={isNew ? "Used by the API. Cannot change later." : undefined}
+            >
               <Input
                 id="role-key"
                 value={f.key}
@@ -171,16 +236,36 @@ export function RoleEditor({ roleKey }: { roleKey?: string }) {
                 }}
               />
             </Field>
-            <Field label="Short label" htmlFor="role-short" optional hint="Shown in tight spaces such as the activity log.">
-              <Input id="role-short" value={f.shortLabel} disabled={locked} placeholder="Billing" onChange={(e) => setF({ ...f, shortLabel: e.target.value })} />
+            <Field
+              label="Short label"
+              htmlFor="role-short"
+              optional
+              hint="Shown in tight spaces such as the activity log."
+            >
+              <Input
+                id="role-short"
+                value={f.shortLabel}
+                disabled={locked}
+                placeholder="Billing"
+                onChange={(e) => setF({ ...f, shortLabel: e.target.value })}
+              />
             </Field>
             <Field label="Description" htmlFor="role-desc" optional>
-              <Textarea id="role-desc" rows={2} value={f.description} disabled={locked} onChange={(e) => setF({ ...f, description: e.target.value })} />
+              <Textarea
+                id="role-desc"
+                rows={2}
+                value={f.description}
+                disabled={locked}
+                onChange={(e) => setF({ ...f, description: e.target.value })}
+              />
             </Field>
           </div>
           {existing && (
             <p className="mt-3 text-[12px] text-subtle">
-              {assignedUsers.length ? `${assignedUsers.length} user(s) have this role.` : "No users have this role yet."} Portal: {VIEW_LABEL[view]}.
+              {assignedUsers.length
+                ? `${assignedUsers.length} user(s) have this role.`
+                : "No users have this role yet."}{" "}
+              Portal: {VIEW_LABEL[view]}.
             </p>
           )}
         </Section>
@@ -192,42 +277,60 @@ export function RoleEditor({ roleKey }: { roleKey?: string }) {
                 key={s}
                 className={cn(
                   "flex cursor-pointer items-start gap-2.5 rounded-md border p-3",
-                  f.scope === s ? "border-primary bg-primary-soft/50" : "border-hairline hover:bg-slate-50",
+                  f.scope === s
+                    ? "border-primary bg-primary-soft/50"
+                    : "border-hairline hover:bg-slate-50",
                   (locked || existing?.builtIn) && "cursor-default opacity-80",
                 )}
               >
-                <input type="radio" name="scope" className="mt-0.5 accent-[#0b6a9a]" checked={f.scope === s} disabled={locked || existing?.builtIn} onChange={() => setF({ ...f, scope: s })} />
+                <input
+                  type="radio"
+                  name="scope"
+                  className="mt-0.5 accent-[#0b6a9a]"
+                  checked={f.scope === s}
+                  disabled={locked || existing?.builtIn}
+                  onChange={() => setF({ ...f, scope: s })}
+                />
                 <span>
-                  <span className="block text-[13px] font-medium">{SCOPE_INFO[s].label}</span>
-                  <span className="block text-[12px] text-subtle">{SCOPE_INFO[s].description}</span>
+                  <span className="block text-[13px] font-medium">
+                    {SCOPE_INFO[s].label}
+                  </span>
+                  <span className="block text-[12px] text-subtle">
+                    {SCOPE_INFO[s].description}
+                  </span>
                 </span>
               </label>
             ))}
           </div>
           <p className="mt-2 text-[12px] text-subtle">
-            Portal: {VIEW_LABEL[view]}.{existing?.builtIn && !locked ? " Built-in roles keep their scope." : ""}
+            Portal: {VIEW_LABEL[view]}.
+            {existing?.builtIn && !locked
+              ? " Built-in roles keep their scope."
+              : ""}
           </p>
         </Section>
 
         <Section
           title={`Permissions${locked ? "" : ` (${f.permissions.length} of ${data.permissions.length})`}`}
-          actions={
-            !locked && me.isSuperAdmin ? (
-              <Button size="sm" variant="outline-primary" onClick={() => setNewPerm(true)}>
-                <Plus className="!size-3" /> New permission
-              </Button>
-            ) : null
-          }
         >
           <div className="grid gap-3 lg:grid-cols-2">
             {modules.map((m) => {
               const perms = data.permissions.filter((p) => p.module === m);
               const grantable = perms.filter((p) => canGrant(p.key));
-              const allOn = locked || (grantable.length > 0 && grantable.every((p) => f.permissions.includes(p.key)));
+              const allOn =
+                locked ||
+                (grantable.length > 0 &&
+                  grantable.every((p) => f.permissions.includes(p.key)));
               return (
                 <div key={m} className="rounded-md border border-hairline">
                   <label className="flex items-center gap-2 border-b border-hairline bg-slate-50 px-3 py-2 text-[12.5px] font-semibold">
-                    <input type="checkbox" className="size-3.5 accent-[#0b6a9a]" checked={allOn} disabled={locked || !grantable.length} onChange={(e) => toggleModule(m, e.target.checked)} />
+                    <input
+                      type="checkbox"
+                      className="size-3.5 accent-[#0b6a9a]"
+                      checked={allOn}
+                      disabled={locked || !grantable.length}
+                      onChange={(e) => toggleModule(m, e.target.checked)}
+                    />
                     {m}
                   </label>
                   <ul className="divide-y divide-hairline">
@@ -235,7 +338,14 @@ export function RoleEditor({ roleKey }: { roleKey?: string }) {
                       const grantableP = canGrant(p.key);
                       return (
                         <li key={p.key}>
-                          <label className={cn("flex items-start gap-2 px-3 py-2", locked || !grantableP ? "cursor-default" : "cursor-pointer hover:bg-slate-50")}>
+                          <label
+                            className={cn(
+                              "flex items-start gap-2 px-3 py-2",
+                              locked || !grantableP
+                                ? "cursor-default"
+                                : "cursor-pointer hover:bg-slate-50",
+                            )}
+                          >
                             <input
                               type="checkbox"
                               className="mt-0.5 size-3.5 accent-[#0b6a9a]"
@@ -246,8 +356,12 @@ export function RoleEditor({ roleKey }: { roleKey?: string }) {
                             <span className="min-w-0">
                               <span className="flex items-center gap-1.5 text-[12.5px] font-medium">
                                 {p.label}
-                                {!p.builtIn && <span className="rounded bg-sky-50 px-1 text-[10px] font-semibold text-sky-700">Custom</span>}
-                                {!grantableP && !locked && <Lock className="size-3 text-subtle" aria-label="You do not hold this permission" />}
+                                {!grantableP && !locked && (
+                                  <Lock
+                                    className="size-3 text-subtle"
+                                    aria-label="You do not hold this permission"
+                                  />
+                                )}
                               </span>
                               <span className="block text-[11.5px] text-subtle">
                                 <code>{p.key}</code> · {p.description}
@@ -262,16 +376,22 @@ export function RoleEditor({ roleKey }: { roleKey?: string }) {
               );
             })}
           </div>
-          {!me.isSuperAdmin && !locked && <p className="mt-2 text-[12px] text-subtle">You can only grant permissions your own role holds.</p>}
+          {!me.isSuperAdmin && !locked && (
+            <p className="mt-2 text-[12px] text-subtle">
+              You can only grant permissions your own role holds.
+            </p>
+          )}
         </Section>
       </PageBody>
-
-      <NewPermissionDialog open={newPerm} onOpenChange={setNewPerm} onCreated={(k) => toggle(k, true)} />
 
       <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <DialogContent
           title="Delete role?"
-          description={existing ? `${existing.label} will be removed.${assignedUsers.length ? ` ${assignedUsers.length} user(s) lose this role and need a new one.` : ""}` : undefined}
+          description={
+            existing
+              ? `${existing.label} will be removed.${assignedUsers.length ? ` ${assignedUsers.length} user(s) lose this role and need a new one.` : ""}`
+              : undefined
+          }
           footer={
             <>
               <Button variant="outline" onClick={() => setConfirmDelete(false)}>
@@ -282,7 +402,9 @@ export function RoleEditor({ roleKey }: { roleKey?: string }) {
                 onClick={() => {
                   if (!existing) return;
                   data.deleteRole(existing.key);
-                  toast.success("Role deleted", { description: existing.label });
+                  toast.success("Role deleted", {
+                    description: existing.label,
+                  });
                   setConfirmDelete(false);
                   navigateTo("roles");
                 }}
@@ -292,7 +414,10 @@ export function RoleEditor({ roleKey }: { roleKey?: string }) {
             </>
           }
         >
-          <p className="text-[13px] text-subtle">The API refuses this while users still have the role. This cannot be undone.</p>
+          <p className="text-[13px] text-subtle">
+            The API refuses this while users still have the role. This cannot be
+            undone.
+          </p>
         </DialogContent>
       </Dialog>
     </div>
