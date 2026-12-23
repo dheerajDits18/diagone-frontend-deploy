@@ -1,7 +1,6 @@
 "use client";
 import { navigateTo, RouteLink } from "@/context/Router";
 
-
 import * as React from "react";
 import { ChevronRight, Plus, Users } from "lucide-react";
 import type { AuditEvent } from "@/types/domain";
@@ -55,7 +54,10 @@ function AllUsers() {
   const [open, setOpen] = React.useState(false);
   const rows = data.users.filter(
     (u) =>
-      (!q || `${u.firstName} ${u.lastName} ${u.email}`.toLowerCase().includes(q.toLowerCase())) &&
+      (!q ||
+        `${u.firstName} ${u.lastName} ${u.email}`
+          .toLowerCase()
+          .includes(q.toLowerCase())) &&
       (role === "all" || u.roleKey === role) &&
       (status === "all" || u.status === status),
   );
@@ -63,8 +65,21 @@ function AllUsers() {
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <SearchInput value={q} onChange={setQ} placeholder="Search users" className="w-60" />
-        <FilterSelect label="Role" value={role} onChange={setRole} options={[{ value: "all", label: "All" }, ...data.roles.map((r) => ({ value: r.key, label: r.label }))]} />
+        <SearchInput
+          value={q}
+          onChange={setQ}
+          placeholder="Search users"
+          className="w-60"
+        />
+        <FilterSelect
+          label="Role"
+          value={role}
+          onChange={setRole}
+          options={[
+            { value: "all", label: "All" },
+            ...data.roles.map((r) => ({ value: r.key, label: r.label })),
+          ]}
+        />
         <FilterSelect
           label="Status"
           value={status}
@@ -81,7 +96,16 @@ function AllUsers() {
       </div>
       <section className="rounded-md border border-hairline bg-surface">
         {rows.length === 0 ? (
-          <EmptyState icon={Users} title="No users found" body="Change the filters, or add a new user." action={<Button onClick={() => setOpen(true)}><Plus /> Add new</Button>} />
+          <EmptyState
+            icon={Users}
+            title="No users found"
+            body="Change the filters, or add a new user."
+            action={
+              <Button onClick={() => setOpen(true)}>
+                <Plus /> Add new
+              </Button>
+            }
+          />
         ) : (
           <>
             <Table>
@@ -97,15 +121,28 @@ function AllUsers() {
               </THead>
               <TBody>
                 {paged.slice.map((u) => (
-                  <TR key={u.id} className="cursor-pointer hover:bg-slate-50" onClick={() => (navigateTo(`user-${u.id}`))}>
+                  <TR
+                    key={u.id}
+                    className="cursor-pointer hover:bg-slate-50"
+                    onClick={() => navigateTo(`user-${u.id}`)}
+                  >
                     <TD className="font-medium">
                       {u.firstName} {u.lastName}
                     </TD>
-                    <TD>{data.roles.find((r) => r.key === u.roleKey)?.label ?? "No role"}</TD>
-                    <TD>{u.email}</TD>
-                    <TD>{diagoneLocations.find((l) => l.id === u.primaryLocationId)?.name ?? "—"}</TD>
                     <TD>
-                      <Pill tone={u.status === "active" ? "blue" : "neutral"}>{u.status === "active" ? "Active" : "Inactive"}</Pill>
+                      {data.roles.find((r) => r.key === u.roleKey)?.label ??
+                        "No role"}
+                    </TD>
+                    <TD>{u.email}</TD>
+                    <TD>
+                      {diagoneLocations.find(
+                        (l) => l.id === u.primaryLocationId,
+                      )?.name ?? "—"}
+                    </TD>
+                    <TD>
+                      <Pill tone={u.status === "active" ? "blue" : "neutral"}>
+                        {u.status === "active" ? "Active" : "Inactive"}
+                      </Pill>
                     </TD>
                     <TD>
                       <ChevronRight className="size-4 text-subtle" />
@@ -134,7 +171,12 @@ const DAY_FILTERS = [
 
 function dayLabel(date: string) {
   if (date === DEMO_TODAY) return "Today";
-  return new Date(`${date}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+  return new Date(`${date}T12:00:00`).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 }
 
 export function ActivityLog({ entityId }: { entityId?: string }) {
@@ -142,15 +184,25 @@ export function ActivityLog({ entityId }: { entityId?: string }) {
   const [q, setQ] = React.useState("");
   const [day, setDay] = React.useState("all");
   const [actor, setActor] = React.useState("all");
-  const [applied, setApplied] = React.useState({ q: "", day: "all", actor: "all" });
+  const [applied, setApplied] = React.useState({
+    q: "",
+    day: "all",
+    actor: "all",
+  });
   const actors = Array.from(new Set(data.audit.map((e) => e.actorName))).sort();
-  const minDate = { all: "0000", today: DEMO_TODAY, "7d": "2026-12-08", "30d": "2026-11-15" }[applied.day] ?? "0000";
+  const minDate =
+    { all: "0000", today: DEMO_TODAY, "7d": "2026-12-08", "30d": "2026-11-15" }[
+      applied.day
+    ] ?? "0000";
   const events = data.audit.filter(
     (e) =>
       (!entityId || e.entityId === entityId) &&
       e.at.slice(0, 10) >= minDate &&
       (applied.actor === "all" || e.actorName === applied.actor) &&
-      (!applied.q || `${e.action} ${e.detail} ${e.entityId ?? ""} ${e.actorName}`.toLowerCase().includes(applied.q.toLowerCase())),
+      (!applied.q ||
+        `${e.action} ${e.detail} ${e.entityId ?? ""} ${e.actorName}`
+          .toLowerCase()
+          .includes(applied.q.toLowerCase())),
   );
   const groups = events.reduce<Record<string, AuditEvent[]>>((acc, e) => {
     (acc[e.at.slice(0, 10)] ??= []).push(e);
@@ -160,12 +212,34 @@ export function ActivityLog({ entityId }: { entityId?: string }) {
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <SearchInput value={q} onChange={setQ} placeholder="Search activity" className="w-60" />
-        <FilterSelect label="Date" value={day} onChange={setDay} options={DAY_FILTERS} />
-        <FilterSelect label="Users" value={actor} onChange={setActor} options={[{ value: "all", label: "All" }, ...actors.map((a) => ({ value: a, label: a }))]} />
+        <SearchInput
+          value={q}
+          onChange={setQ}
+          placeholder="Search activity"
+          className="w-60"
+        />
+        <FilterSelect
+          label="Date"
+          value={day}
+          onChange={setDay}
+          options={DAY_FILTERS}
+        />
+        <FilterSelect
+          label="Users"
+          value={actor}
+          onChange={setActor}
+          options={[
+            { value: "all", label: "All" },
+            ...actors.map((a) => ({ value: a, label: a })),
+          ]}
+        />
         <Button onClick={() => setApplied({ q, day, actor })}>Apply</Button>
       </div>
-      {days.length === 0 && <p className="py-10 text-center text-[12.5px] text-subtle">No activity for these filters.</p>}
+      {days.length === 0 && (
+        <p className="py-10 text-center text-[12.5px] text-subtle">
+          No activity for these filters.
+        </p>
+      )}
       {days.map((d) => (
         <section key={d} className="space-y-2">
           <h3 className="text-[13px] font-semibold">{dayLabel(d)}</h3>
@@ -173,24 +247,45 @@ export function ActivityLog({ entityId }: { entityId?: string }) {
             {groups[d].map((e) => {
               const system = e.actorRole === "System";
               return (
-                <li key={e.id} className="flex items-start gap-3 rounded-md border border-hairline bg-surface px-3 py-2.5 text-[12.5px]">
-                  <span className={cn("mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-[10px] font-semibold", system ? "bg-navy" : "bg-[#e0e7ff] text-[#4f46e5]")}>
-                    {system ? <LogoMark className="size-4" /> : e.actorName.replace("Dr. ", "")[0]}
+                <li
+                  key={e.id}
+                  className="flex items-start gap-3 rounded-md border border-hairline bg-surface px-3 py-2.5 text-[12.5px]"
+                >
+                  <span
+                    className={cn(
+                      "mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-[10px] font-semibold",
+                      system ? "bg-navy" : "bg-[#e0e7ff] text-[#4f46e5]",
+                    )}
+                  >
+                    {system ? (
+                      <LogoMark className="size-4" />
+                    ) : (
+                      e.actorName.replace("Dr. ", "")[0]
+                    )}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p>
-                      <span className="font-medium text-primary">{e.actorName}</span> <span>{e.action.toLowerCase()}</span>
-                      {e.entityId && (
-                        e.entityId.startsWith("DG-") ? (
-                          <RouteLink to={`order-${e.entityId}`} className="ml-1 text-primary hover:underline">
+                      <span className="font-medium text-primary">
+                        {e.actorName}
+                      </span>{" "}
+                      <span>{e.action.toLowerCase()}</span>
+                      {e.entityId &&
+                        (e.entityId.startsWith("DG-") ? (
+                          <RouteLink
+                            to={`order-${e.entityId}`}
+                            className="ml-1 text-primary hover:underline"
+                          >
                             #{e.entityId}
                           </RouteLink>
-                        ) : <span className="ml-1">#{e.entityId}</span>
-                      )}
+                        ) : (
+                          <span className="ml-1">#{e.entityId}</span>
+                        ))}
                     </p>
                     <p className="mt-0.5 text-subtle">{e.detail}</p>
                   </div>
-                  <span className="shrink-0 text-right text-[11.5px] text-subtle">{d === DEMO_TODAY ? timeAgo(e.at) : fmtStamp(e.at)}</span>
+                  <span className="shrink-0 text-right text-[11.5px] text-subtle">
+                    {d === DEMO_TODAY ? timeAgo(e.at) : fmtStamp(e.at)}
+                  </span>
                 </li>
               );
             })}
