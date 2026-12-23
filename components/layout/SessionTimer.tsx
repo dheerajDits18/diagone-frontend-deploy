@@ -12,7 +12,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { AUTH_INPUT_CLASS, PasswordField } from "@/components/auth/PasswordField";
 import { PasswordRules } from "@/components/auth/PasswordRules";
 import { cn } from "@/lib/utils";
-import { AuthApiError, describeAuthError } from "@/lib/auth-api";
+import { AuthApiError } from "@/lib/auth-api";
 import { FieldError } from "@/components/shared/Form";
 import { forgotPasswordSchema, resetPasswordSchema, signInSchema, validate, type FieldErrors } from "@/lib/validation";
 import { LogoMark } from "./Logo";
@@ -92,7 +92,6 @@ export function SignInScreen() {
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [newPassword, setNewPassword] = React.useState("");
-  const [error, setError] = React.useState<string | null>(null);
   const [fields, setFields] = React.useState<FieldErrors>({});
   const [notice, setNotice] = React.useState<string | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
@@ -102,14 +101,12 @@ export function SignInScreen() {
   const backToSignIn = () => {
     setStep("password");
     setLinkInvalid(false);
-    setError(null);
     setFields({});
     setNotice(null);
   };
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setError(null);
     setNotice(null);
     const checked =
       step === "password" ? validate(signInSchema, { email, password })
@@ -143,9 +140,8 @@ export function SignInScreen() {
           setLinkInvalid(true);
           setResetToken("");
           clearPendingLink();
-        } else {
-          setError(describeAuthError(reason));
         }
+        // Any other failure was already toasted by the API client.
       } finally {
         setSubmitting(false);
       }
@@ -212,8 +208,8 @@ export function SignInScreen() {
                     autoComplete="current-password"
                     value={password}
                     onChange={(event) => { setPassword(event.target.value); if (fields.password) setFields((f) => ({ ...f, password: undefined })); }}
-                    invalid={!!error || !!fields.password}
-                    aria-describedby={fields.password ? "si-pass-error" : error ? "si-error" : undefined}
+                    invalid={!!fields.password}
+                    aria-describedby={fields.password ? "si-pass-error" : undefined}
                   />
                   <FieldError id="si-pass-error">{fields.password}</FieldError>
                 </div>
@@ -232,7 +228,7 @@ export function SignInScreen() {
                   autoFocus
                   value={newPassword}
                   onChange={(event) => { setNewPassword(event.target.value); if (fields.newPassword) setFields((f) => ({ ...f, newPassword: undefined })); }}
-                  invalid={!!error || !!fields.newPassword}
+                  invalid={!!fields.newPassword}
                   aria-describedby={fields.newPassword ? "si-new-password-error si-password-rules" : "si-password-rules"}
                 />
                 <FieldError id="si-new-password-error">{fields.newPassword}</FieldError>
@@ -245,7 +241,7 @@ export function SignInScreen() {
                   autoComplete="new-password"
                   value={confirmPassword}
                   onChange={(event) => { setConfirmPassword(event.target.value); if (fields.confirmPassword) setFields((f) => ({ ...f, confirmPassword: undefined })); }}
-                  invalid={!!error || !!fields.confirmPassword}
+                  invalid={!!fields.confirmPassword}
                   aria-describedby={fields.confirmPassword ? "si-confirm-error" : undefined}
                 />
                 <FieldError id="si-confirm-error">{fields.confirmPassword}</FieldError>
@@ -253,14 +249,12 @@ export function SignInScreen() {
               <PasswordRules id="si-password-rules" password={newPassword} />
             </div>
           )}
-
-          {error && <p id="si-error" className="mt-3 text-sm text-rose-700" role="alert">{error}</p>}
           {notice && <p className="mt-3 text-sm text-emerald-700" role="status">{notice}</p>}
           {linkInvalid ? (
             link.invite ? (
               <Button type="button" className={AUTH_BUTTON_CLASS} onClick={backToSignIn}>Back to sign in</Button>
             ) : (
-              <Button type="button" className={AUTH_BUTTON_CLASS} onClick={() => { setLinkInvalid(false); setStep("forgot"); setError(null); }}>
+              <Button type="button" className={AUTH_BUTTON_CLASS} onClick={() => { setLinkInvalid(false); setStep("forgot"); }}>
                 Request a new link
               </Button>
             )
@@ -272,7 +266,7 @@ export function SignInScreen() {
           )}
           {step === "password" && (
             <div className="mt-2 text-center">
-              <button type="button" onClick={() => { setStep("forgot"); setError(null); setFields({}); setNotice(null); }} className={AUTH_LINK_CLASS}>
+              <button type="button" onClick={() => { setStep("forgot"); setFields({}); setNotice(null); }} className={AUTH_LINK_CLASS}>
                 Forgot password?
               </button>
             </div>

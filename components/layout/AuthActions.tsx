@@ -4,7 +4,6 @@ import * as React from "react";
 import { Eye, KeyRound, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
-import { describeAuthError } from "@/lib/auth-api";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -23,7 +22,6 @@ export function AuthActions() {
   const [confirmPassword, setConfirmPassword] = React.useState("");
   const [userId, setUserId] = React.useState("");
   const [busy, setBusy] = React.useState(false);
-  const [error, setError] = React.useState<string | null>(null);
   const [fields, setFields] = React.useState<FieldErrors>({});
   const clear = (key: string) => setFields((f) => (f[key] ? { ...f, [key]: undefined } : f));
 
@@ -31,7 +29,6 @@ export function AuthActions() {
 
   const submitPasswordChange = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setError(null);
     const checked = validate(changePasswordSchema, { currentPassword, newPassword, confirmPassword });
     setFields(checked.ok ? {} : checked.errors);
     if (!checked.ok) return;
@@ -43,8 +40,8 @@ export function AuthActions() {
       setNewPassword("");
       setConfirmPassword("");
       toast.success("Password changed", { description: "You stay signed in on this device; other devices were signed out." });
-    } catch (reason) {
-      setError(describeAuthError(reason, "Unable to update password."));
+    } catch {
+      // The API client has already toasted the failure.
     } finally {
       setBusy(false);
     }
@@ -52,7 +49,6 @@ export function AuthActions() {
 
   const beginImpersonation = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setError(null);
     const checked = validate(impersonateSchema, { userId });
     setFields(checked.ok ? {} : checked.errors);
     if (!checked.ok) return;
@@ -62,8 +58,8 @@ export function AuthActions() {
       setImpersonateOpen(false);
       setUserId("");
       toast.success("Impersonation started");
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to impersonate user.");
+    } catch {
+      // The API client has already toasted the failure.
     } finally {
       setBusy(false);
     }
@@ -74,8 +70,8 @@ export function AuthActions() {
     try {
       await stopImpersonating();
       toast.success("Returned to your administrator session");
-    } catch (reason) {
-      toast.error(reason instanceof Error ? reason.message : "Unable to restore the administrator session.");
+    } catch {
+      // The API client has already toasted the failure.
     } finally {
       setBusy(false);
     }
@@ -86,7 +82,7 @@ export function AuthActions() {
       <Button
         variant="ghost"
         size="icon-sm"
-        onClick={() => { setError(null); setFields({}); setPasswordOpen(true); }}
+        onClick={() => { setFields({}); setPasswordOpen(true); }}
         aria-label="Change password"
         title="Change password"
       >
@@ -100,7 +96,7 @@ export function AuthActions() {
         <Button
           variant="ghost"
           size="icon-sm"
-          onClick={() => { setError(null); setFields({}); setImpersonateOpen(true); }}
+          onClick={() => { setFields({}); setImpersonateOpen(true); }}
           aria-label="Impersonate user"
           title="Impersonate user"
         >
@@ -136,7 +132,6 @@ export function AuthActions() {
               <FieldError id="confirm-password-error">{fields.confirmPassword}</FieldError>
             </div>
             <PasswordRules id="change-password-rules" password={newPassword} />
-            {error && <p className="text-sm text-rose-700" role="alert">{error}</p>}
           </form>
         </DialogContent>
       </Dialog>
@@ -159,7 +154,6 @@ export function AuthActions() {
                 <Input id="impersonate-user-id" value={userId} onChange={(event) => { setUserId(event.target.value); clear("userId"); }} invalid={!!fields.userId} aria-describedby={fields.userId ? "impersonate-user-id-error" : undefined} />
                 <FieldError id="impersonate-user-id-error">{fields.userId}</FieldError>
               </div>
-              {error && <p className="text-xs text-rose-600" role="alert">{error}</p>}
             </form>
           </DialogContent>
         </Dialog>

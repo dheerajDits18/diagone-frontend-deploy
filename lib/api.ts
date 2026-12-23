@@ -3,6 +3,7 @@
  * API directly; the server route adds the token. Responses are { success, data, message?, meta? }.
  */
 
+import { safeMessage } from "@/lib/http-message";
 import { notifyFailure, notifySuccess } from "@/lib/notify";
 
 export class ApiError extends Error {
@@ -65,7 +66,7 @@ async function request(method: string, path: string, body?: unknown, query?: Que
       await new Promise((resolve) => setTimeout(resolve, RACE_RETRY_DELAY_MS));
       return request(method, path, body, query, true);
     }
-    const message = typeof payload.message === "string" ? payload.message : typeof error.message === "string" ? error.message : `The request failed (${response.status}).`;
+    const message = safeMessage(typeof payload.message === "string" ? payload.message : typeof error.message === "string" ? error.message : undefined, response.status);
     // Reads show their own error state; only a change the user asked for gets a toast.
     const failure = new ApiError(message, response.status, code, asRecord(error.details));
     if (method !== "GET") notifyFailure(describeApiError(failure), response.status, code);

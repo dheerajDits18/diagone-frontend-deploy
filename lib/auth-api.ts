@@ -1,5 +1,6 @@
 import type { AuthErrorCode } from "@/types/auth";
-import { notifyFailure } from "@/lib/notify";
+import { looksLikeMarkup, safeMessage } from "@/lib/http-message";
+import { notifyFailure, notifySuccess } from "@/lib/notify";
 
 /** An error from the auth routes. `code` is the API's error code when it sent one. */
 export class AuthApiError extends Error {
@@ -40,7 +41,7 @@ async function authRequestWithMessage<T>(path: string, method = "GET", body?: un
 
   if (!response.ok || outer.success === false) {
     const error = typeof outer.error === "object" && outer.error !== null ? outer.error as Record<string, unknown> : {};
-    const message = typeof outer.message === "string" ? outer.message : `Authentication request failed (${response.status}).`;
+    const message = safeMessage(typeof outer.message === "string" ? outer.message : undefined, response.status);
     // The API answered REFRESH_RACE: a parallel request rotated the token and its cookie is on the way.
     // Retry once with the newer cookie. This is not a sign-out.
     if (typeof error.code === "string" && error.code === "REFRESH_RACE" && !retried) {
@@ -58,7 +59,10 @@ async function authRequestWithMessage<T>(path: string, method = "GET", body?: un
     if (!QUIET_AUTH_PATHS.has(path)) notifyFailure(describeAuthError(failure), response.status, failure.code);
     throw failure;
   }
-  return { data: ("data" in outer ? outer.data : payload) as T, message: typeof outer.message === "string" ? outer.message : undefined };
+  const message = typeof outer.message === "string" ? outer.message : undefined;
+  // Signing in has no message of its own from the API, so say it here.
+  if (path === "login") notifySuccess(message && !looksLikeMarkup(message) ? message : "Signed in successfully");
+  return { data: ("data" in outer ? outer.data : payload) as T, message };
 }
 
 /** A plain message for each sign-in error code. Falls back to the API's own message. */
