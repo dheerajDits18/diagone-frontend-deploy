@@ -20,7 +20,12 @@ export interface AuthProfile {
 
 const REFRESH_RETRY_DELAY_MS = 400;
 
-async function authRequest<T>(path: string, method = "GET", body?: unknown, retried = false): Promise<T> {
+async function authRequest<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+  return (await authRequestWithMessage<T>(path, method, body)).data;
+}
+
+/** Like authRequest, and also returns the API's message, for replies whose text depends on what happened. */
+async function authRequestWithMessage<T>(path: string, method = "GET", body?: unknown, retried = false): Promise<{ data: T; message?: string }> {
   const response = await fetch(`/api/auth/${path}`, {
     method,
     cache: "no-store",
@@ -38,7 +43,7 @@ async function authRequest<T>(path: string, method = "GET", body?: unknown, retr
     // Retry once with the newer cookie. This is not a sign-out.
     if (typeof error.code === "string" && error.code === "REFRESH_RACE" && !retried) {
       await new Promise((resolve) => setTimeout(resolve, REFRESH_RETRY_DELAY_MS));
-      return authRequest<T>(path, method, body, true);
+      return authRequestWithMessage<T>(path, method, body, true);
     }
     const retryAfter = Number(response.headers.get("retry-after"));
     throw new AuthApiError(
@@ -48,7 +53,7 @@ async function authRequest<T>(path: string, method = "GET", body?: unknown, retr
       Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined,
     );
   }
-  return ("data" in outer ? outer.data : payload) as T;
+  return { data: ("data" in outer ? outer.data : payload) as T, message: typeof outer.message === "string" ? outer.message : undefined };
 }
 
 /** A plain message for each sign-in error code. Falls back to the API's own message. */
@@ -102,8 +107,12 @@ export async function signOutFromApi() {
   }
 }
 
-export async function requestPasswordReset(email: string) {
-  await authRequest<unknown>("forgot-password", "POST", { email });
+/**
+ * Returns the API's message. It says whether reset emails are set up, and is the same whether or not
+ * the account exists. Show it as is: never claim an email was sent on the browser's own say-so.
+ */
+export async function requestPasswordReset(email: string): Promise<string | undefined> {
+  return (await authRequestWithMessage<unknown>("forgot-password", "POST", { email })).message;
 }
 
 export async function resetPassword(token: string, newPassword: string) {
