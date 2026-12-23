@@ -32,7 +32,7 @@ export function PlatformDashboard() {
   const [invite, setInvite] = React.useState<InvitationResult | null>(null);
   const o = overview.data;
 
-  if (!o && overview.status !== "error") return <LoadingState />;
+  if (!o && overview.status !== "error") return <LoadingState variant="dashboard" />;
 
   return (
     <div>

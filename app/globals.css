@@ -130,6 +130,36 @@
   tbody tr { transition: background-color 120ms ease-out; }
 }
 
+/*
+ * Slim, soft scrollbars with one fixed colour (no hover change).
+ * Chrome, Edge and Safari use the -webkit- rules, which allow an exact 6 px width.
+ * Firefox ignores those and gets the standard properties below (thin is its narrowest).
+ */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: #c3cad2;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-button {
+  display: none;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+/* Only Firefox reads these: Chrome 121+ would switch off the rules above if it saw them. */
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #c3cad2 transparent;
+  }
+}
+
 @layer utilities {
   /* Children enter one after another: put on the parent, up to 8 children. */
   .stagger > * { animation: var(--animate-rise-in); }

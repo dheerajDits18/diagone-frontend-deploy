@@ -5,7 +5,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useData } from "@/context/DataStore";
 import { useRouter } from "@/context/Router";
 import { routeAllowed } from "@/lib/routes";
-import { PageSkeleton } from "@/components/shared/PageSkeleton";
+import { DashboardSkeleton, PageSkeleton, ScheduleSkeleton } from "@/components/shared/PageSkeleton";
 import { useSimulatedLoad } from "@/components/shared/useSimulatedLoad";
 import { AccessDenied, NotFound } from "./AccessDenied";
 
@@ -65,7 +65,7 @@ function RouteContent() {
 
   if (!def) return <NotFound />;
   if (!allowed) return <AccessDenied what={def.title.toLowerCase()} />;
-  if (loading) return <PageSkeleton />;
+  if (loading) return def.id === "dashboard" ? <DashboardSkeleton /> : def.id === "schedule" ? <ScheduleSkeleton /> : <PageSkeleton />;
 
   const param = match.param ?? "";
   switch (def.id) {
