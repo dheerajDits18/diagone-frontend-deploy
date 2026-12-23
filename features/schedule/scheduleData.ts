@@ -1,20 +1,15 @@
-import type { ISODate, Order, SlotConfig } from "@/types/domain";
-import { backgroundBookings, diagoneLocations, technicianLeave, technicians } from "@/mockData";
-import { buildOccupancy, freeTechnicians, TIME_WINDOWS, type Occupancy } from "@/lib/scheduling";
-import { addDays, isBusinessDay } from "@/lib/dates";
-
-export interface WindowState {
-  windowId: string;
-  capacity: number; // technicians working this window
-  booked: number; // sessions taken (background + demo orders)
-  free: number;
-  isNew: boolean;
-}
+import type {
+  CalendarSession,
+  CapacityDay,
+  CapacityWindow,
+  ISODate,
+} from "@/types/domain";
+import { addDays } from "@/lib/dates";
 
 export interface LocationDay {
   locationId: string;
-  windows: WindowState[];
-  orders: Order[];
+  windows: CapacityWindow[];
+  sessions: CalendarSession[];
 }
 
 export interface DaySummary {
@@ -27,45 +22,47 @@ export interface DaySummary {
   issues: number;
 }
 
-/** Windows a location publishes on a date, from its open-slot configs. */
-export function windowsFor(configs: SlotConfig[], locationId: string, date: ISODate): { id: string; isNew: boolean }[] {
-  if (!isBusinessDay(date)) return [];
-  const active = configs.filter((c) => c.locationId === locationId && c.startDate <= date && c.endDate >= date);
-  const ids = new Set(active.flatMap((c) => c.windows));
-  const fresh = new Set(active.filter((c) => c.createdAt >= "2026-12-15").flatMap((c) => c.windows));
-  return TIME_WINDOWS.filter((w) => ids.has(w.id)).map((w) => ({ id: w.id, isNew: fresh.has(w.id) }));
+/** Sessions that still need the operations team: not yet verified, not yet called, or a no-show. */
+export function needsAttention(s: CalendarSession): boolean {
+  return (
+    s.orderStatus === "new" ||
+    (s.orderStatus === "insurance_verified" && !s.patientCallConfirmed) ||
+    s.orderStatus === "no_show"
+  );
 }
 
-export function makeOccupancy(orders: Order[]): Occupancy {
-  return buildOccupancy(orders, backgroundBookings);
-}
-
-export function summarizeDay(date: ISODate, orders: Order[], configs: SlotConfig[], occ: Occupancy, locationIds: string[]): DaySummary {
-  const locations: LocationDay[] = [];
+/**
+ * One day of the operations schedule, from the API's capacity and calendar. Nothing here works out
+ * slots: capacity, booked and free come from the API. A day the API does not list is closed.
+ */
+export function summarizeDay(
+  date: ISODate,
+  capacity: CapacityDay | undefined,
+  sessions: CalendarSession[],
+  locationIds: Set<string>,
+): DaySummary {
+  const locations: LocationDay[] = (capacity?.locations ?? [])
+    .filter((l) => locationIds.has(l.locationId))
+    .map((l) => ({
+      locationId: l.locationId,
+      windows: l.windows,
+      sessions: sessions.filter(
+        (s) =>
+          s.date === date &&
+          s.locationId === l.locationId &&
+          s.status !== "cancelled",
+      ),
+    }));
   let open = 0;
   let booked = 0;
   let total = 0;
-  for (const locationId of locationIds) {
-    const techs = technicians.filter((t) => t.locationId === locationId && !technicianLeave.some((l) => l.technicianId === t.id && l.date === date));
-    const wins = windowsFor(configs, locationId, date);
-    if (!wins.length) continue;
-    const dayOrders = orders.filter(
-      (o) => o.diagoneLocationId === locationId && o.appointment?.date === date && !["cancelled", "draft"].includes(o.status) && o.appointment.status !== "cancelled",
-    );
-    const windows = wins.map(({ id, isNew }) => {
-      const free = freeTechnicians(occ, techs, date, id).length;
-      const holds = occ.unassignedHolds.get(`${locationId}|${date}|${id}`) ?? 0;
-      const f = Math.max(0, free - holds);
-      return { windowId: id, capacity: techs.length, booked: techs.length - f, free: f, isNew };
-    });
-    windows.forEach((w) => {
+  for (const l of locations)
+    for (const w of l.windows) {
       open += w.free;
       booked += w.booked;
       total += w.capacity;
-    });
-    locations.push({ locationId, windows, orders: dayOrders });
-  }
-  const appts = locations.flatMap((l) => l.orders);
+    }
+  const appts = locations.flatMap((l) => l.sessions);
   return {
     date,
     locations,
@@ -73,7 +70,7 @@ export function summarizeDay(date: ISODate, orders: Order[], configs: SlotConfig
     booked,
     total,
     appointments: appts.length,
-    issues: appts.filter((o) => o.status === "new" || (o.status === "insurance_verified" && !o.patientCallConfirmed) || o.status === "no_show").length,
+    issues: appts.filter(needsAttention).length,
   };
 }
 
@@ -98,5 +95,17 @@ export function weekOf(date: ISODate): ISODate[] {
   return [0, 1, 2, 3, 4].map((i) => addDays(mon, i));
 }
 
-export const ALL_LOCATION_IDS = diagoneLocations.map((l) => l.id);
-export const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+export const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
