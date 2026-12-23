@@ -1,4 +1,4 @@
-# Diagone frontend mockup
+# Diagone frontend
 
 An interactive mockup of the Diagone diagnostic testing platform. Authentication runs through the hosted API via Next.js server routes; operational flows still use a mock relational dataset in the browser so you can explore the full order lifecycle.
 
