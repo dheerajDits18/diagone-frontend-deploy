@@ -18,6 +18,7 @@ import { fmtStamp } from "@/lib/dates";
 import { useLoad } from "@/lib/use-load";
 import type { InvitationResult } from "@/types/auth";
 import type { Company } from "@/types/domain";
+import { CompanyLetterhead } from "./CompanyLetterhead";
 import { InviteLinkDialog } from "./InviteLinkDialog";
 import {
   CompanyStatusPill,
@@ -28,7 +29,7 @@ import {
 
 type Tab = "overview" | "owner" | "roles";
 
-/** One company, for the Super Admin: rename, suspend or reactivate, and the owner's link (SA6 to SA8). */
+/** One company, for the Super Admin: rename, suspend or reactivate, the report letterhead, and the owner's link (SA6 to SA8). */
 export function CompanyDetail({ id }: { id: string }) {
   const company = useLoad(`company:${id}`, () => adminApi.company(id));
   const [tab, setTab] = React.useState<Tab>("overview");
@@ -120,7 +121,18 @@ export function CompanyDetail({ id }: { id: string }) {
       />
       <PageBody>
         {tab === "overview" && (
-          <Overview company={c} onSaved={company.mutate} onConflict={refresh} />
+          <div className="space-y-4">
+            <Overview
+              company={c}
+              onSaved={company.mutate}
+              onConflict={refresh}
+            />
+            <CompanyLetterhead
+              company={c}
+              onSaved={company.mutate}
+              onConflict={refresh}
+            />
+          </div>
         )}
         {tab === "owner" && <Owner company={c} onInvited={refresh} />}
         {tab === "roles" && <Roles companyId={c.id} />}
