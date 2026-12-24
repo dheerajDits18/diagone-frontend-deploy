@@ -144,11 +144,12 @@ export const api = {
     path: string,
     file: File,
     fields: Record<string, string> = {},
+    method: "POST" | "PUT" = "POST",
   ): Promise<T> {
     const form = new FormData();
     for (const [key, value] of Object.entries(fields)) form.append(key, value);
     form.append("file", file);
-    return (await request("POST", path, form)).data as T;
+    return (await request(method, path, form)).data as T;
   },
 };
 
