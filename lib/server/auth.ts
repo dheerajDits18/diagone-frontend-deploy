@@ -769,6 +769,12 @@ const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
     method: "GET",
     pattern: /^orders\/[\w-]+\/tests\/[\w-]+\/result-files\/[\w-]+\/download$/,
   },
+  // Company users (user:manage) and the activity log (audit:view). The API scopes both to the company.
+  { method: "GET", pattern: /^users(\/[\w-]+)?$/ },
+  { method: "POST", pattern: /^users$/ },
+  { method: "PATCH", pattern: /^users\/[\w-]+$/ },
+  { method: "POST", pattern: /^users\/[\w-]+\/resend-invitation$/ },
+  { method: "GET", pattern: /^audit$/ },
   // Super admin (the API answers 404 to anyone else) and roles.
   { method: "GET", pattern: /^admin\/overview$/ },
   { method: "GET", pattern: /^admin\/companies(\/[\w-]+)?$/ },

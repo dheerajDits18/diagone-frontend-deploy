@@ -31,7 +31,7 @@ import { PracticesList } from "@/features/practices/PracticesList";
 import { PracticeDetail } from "@/features/practices/PracticeDetail";
 import { Onboarding } from "@/features/practices/Onboarding";
 import { UsersPage } from "@/features/users/UsersPage";
-import { UserDetail } from "@/features/users/UserDetail";
+import { LiveUserDetail } from "@/features/users/UserDetail";
 import { RolesPage } from "@/features/roles/RolesPage";
 import { RoleEditor } from "@/features/roles/RoleEditor";
 
@@ -61,6 +61,8 @@ function RouteContent() {
         "new-order-",
         "test-",
         "diagnosis-",
+        "users",
+        "user-",
       ].includes(match.def.id));
   const simulated = useSimulatedLoad(
     match.def?.prefix
@@ -150,10 +152,8 @@ function RouteContent() {
       return <Onboarding />;
     case "users":
       return <UsersPage />;
-    case "user-": {
-      const u = data.users.find((x) => x.id === param);
-      return u ? <UserDetail key={u.id} user={u} /> : <NotFound />;
-    }
+    case "user-":
+      return <LiveUserDetail key={param} id={param} />;
     case "roles":
       return <RolesPage />;
     case "role-": {

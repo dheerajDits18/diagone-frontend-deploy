@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import type {
-  AppUser,
   AppointmentRecord,
   OrderNote,
   PanelEntry,
@@ -181,9 +180,6 @@ export interface DataStore extends State {
     price: number,
   ) => void;
   addPractice: (practice: Practice) => void;
-
-  /* users and admin */
-  upsertUser: (user: AppUser) => void;
 
   /* roles (the permission catalog is fixed in code) */
   createRole: (role: RoleDefinition) => void;
@@ -1277,18 +1273,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           pushAudit(d, "admin", "Practice added", practice.name, {
             entityId: practice.id,
           });
-        }),
-      upsertUser: (user) =>
-        mutate((d) => {
-          const i = d.users.findIndex((u) => u.id === user.id);
-          if (i >= 0) d.users[i] = user;
-          else d.users.unshift(user);
-          pushAudit(
-            d,
-            "admin",
-            i >= 0 ? "User updated" : "User added",
-            `${user.firstName} ${user.lastName} (${user.roleKey ?? "no role"})`,
-          );
         }),
       createRole: (role) =>
         mutate((d) => {
