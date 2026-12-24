@@ -30,6 +30,12 @@ export interface NewCompany {
   owner: { firstName: string; lastName: string; email: string };
 }
 
+/** The report letterhead's contact details. An empty string clears one. */
+export type CompanyContact = Pick<
+  Company,
+  "phone" | "fax" | "email" | "website"
+>;
+
 export interface CompanyCreated {
   company: Company;
   invitation: InvitationResult;
@@ -63,8 +69,25 @@ export const adminApi = {
     api.post<CompanyCreated>("admin/companies", body),
   updateCompany: (
     id: string,
-    body: { name?: string; status?: CompanyStatus; version: number },
+    body: {
+      name?: string;
+      status?: CompanyStatus;
+      version: number;
+    } & Partial<CompanyContact>,
   ) => api.patch<Company>(`admin/companies/${encodeURIComponent(id)}`, body),
+  /** Sets the report letterhead logo: PNG or JPEG, up to 1 MB, checked by content on the API. */
+  uploadLogo: (id: string, file: File) =>
+    api.upload<Company>(
+      `admin/companies/${encodeURIComponent(id)}/logo`,
+      file,
+      {},
+      "PUT",
+    ),
+  removeLogo: (id: string) =>
+    api.delete<Company>(`admin/companies/${encodeURIComponent(id)}/logo`),
+  /** Where the browser loads the logo from (this app's proxy). `version` busts the image cache. */
+  logoSrc: (id: string, version: number) =>
+    `/api/data/admin/companies/${encodeURIComponent(id)}/logo?v=${version}`,
   inviteOwner: (id: string) =>
     api.post<InvitationResult>(
       `admin/companies/${encodeURIComponent(id)}/owner/invitation`,
