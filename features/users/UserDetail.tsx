@@ -2,25 +2,92 @@
 
 import * as React from "react";
 import { KeyRound, Pencil } from "lucide-react";
-import { toast } from "sonner";
-import type { AppUser } from "@/types/domain";
-import { useData } from "@/context/DataStore";
+import { useAuth } from "@/context/AuthContext";
+import { useCatalog } from "@/context/Catalog";
 import { PageHeader, PageBody } from "@/components/shared/PageHeader";
 import { Section } from "@/components/shared/Section";
 import { InfoRows } from "@/components/shared/Form";
 import { Pill } from "@/components/shared/StatusPill";
+import { ErrorState, LoadingState } from "@/components/shared/LoadState";
+import { NotFound } from "@/components/layout/AccessDenied";
 import { Button } from "@/components/ui/button";
 import { UserDialog } from "./UserDialog";
-import { diagoneLocations } from "@/mockData";
+import { useAudit, useUser, usersApi, type ApiUser } from "@/lib/users-api";
+import { can } from "@/lib/rbac";
 import { fmtStamp } from "@/lib/dates";
 
-export function UserDetail({ user }: { user: AppUser }) {
-  const data = useData();
+/**
+ * Loads one user from the API. The API answers 404 for a user who does not exist and for one in another
+ * company, so both show the same "not found" page.
+ */
+export function LiveUserDetail({ id }: { id: string }) {
+  const load = useUser(id);
+  if (load.status === "notfound") return <NotFound />;
+  if (load.status === "error")
+    return (
+      <ErrorState
+        message={load.error ?? "The user could not be loaded."}
+        onRetry={load.reload}
+      />
+    );
+  if (load.status !== "ready" || !load.user) return <LoadingState />;
+  return <UserDetail user={load.user} onChanged={load.setUser} />;
+}
+
+function UserDetail({
+  user,
+  onChanged,
+}: {
+  user: ApiUser;
+  onChanged: (user: ApiUser) => void;
+}) {
+  const { def } = useAuth();
+  const catalog = useCatalog();
   const [open, setOpen] = React.useState(false);
+  const [busy, setBusy] = React.useState<"status" | "invite" | null>(null);
   const name = `${user.firstName} ${user.lastName}`;
-  const activity = data.audit
-    .filter((e) => e.actorName === name || e.actorName === `Dr. ${name}`)
-    .slice(0, 8);
+  const activity = useAudit(
+    can(def, "audit:view")
+      ? { actorUserId: user.id, limit: 8, offset: 0 }
+      : null,
+  );
+  const active = user.status === "active";
+  const practice = user.practiceId
+    ? catalog.practice(user.practiceId)
+    : undefined;
+  const provider = user.referringProviderId
+    ? catalog.provider(user.referringProviderId)
+    : undefined;
+  const technician = user.technicianId
+    ? catalog.technician(user.technicianId)
+    : undefined;
+
+  // The client shows the API's reply message, so nothing here claims more than the API did.
+  const toggleStatus = async () => {
+    setBusy("status");
+    try {
+      onChanged(
+        await usersApi.update(user.id, {
+          status: active ? "inactive" : "active",
+        }),
+      );
+    } catch {
+      // Shown by the client.
+    } finally {
+      setBusy(null);
+    }
+  };
+  const resend = async () => {
+    setBusy("invite");
+    try {
+      await usersApi.resendInvitation(user.id);
+    } catch {
+      // Shown by the client.
+    } finally {
+      setBusy(null);
+    }
+  };
+
   return (
     <div>
       <PageHeader
@@ -31,40 +98,31 @@ export function UserDetail({ user }: { user: AppUser }) {
           { label: name },
         ]}
         meta={
-          <Pill tone={user.status === "active" ? "blue" : "neutral"}>
-            {user.status === "active" ? "Active" : "Inactive"}
+          <Pill tone={active ? "blue" : "neutral"}>
+            {active ? "Active" : "Inactive"}
           </Pill>
         }
         actions={
           <>
-            <Button
-              variant="outline"
-              onClick={() => {
-                data.upsertUser({
-                  ...user,
-                  status: user.status === "active" ? "inactive" : "active",
-                });
-                toast.success(
-                  user.status === "active"
-                    ? "User deactivated"
-                    : "User reactivated",
-                  { description: name },
-                );
-              }}
-            >
-              {user.status === "active" ? "Deactivate" : "Reactivate"}
+            <Button variant="outline" disabled={!!busy} onClick={toggleStatus}>
+              {busy === "status"
+                ? "Saving…"
+                : active
+                  ? "Deactivate"
+                  : "Reactivate"}
             </Button>
-            <Button
-              variant="outline"
-              onClick={() =>
-                toast.success("Token resent", {
-                  description: `A new sign-up link was emailed to ${user.email}.`,
-                })
-              }
-            >
-              <KeyRound className="!size-3.5" /> Resend Token
-            </Button>
-            <Button onClick={() => setOpen(true)}>
+            {active && (
+              <Button
+                variant="outline"
+                disabled={!!busy}
+                onClick={resend}
+                title="Creates a new set-password link. Earlier unused links stop working."
+              >
+                <KeyRound className="!size-3.5" />{" "}
+                {busy === "invite" ? "Sending…" : "Send set-password link"}
+              </Button>
+            )}
+            <Button disabled={!!busy} onClick={() => setOpen(true)}>
               <Pencil className="!size-3.5" /> Edit
             </Button>
           </>
@@ -87,7 +145,7 @@ export function UserDetail({ user }: { user: AppUser }) {
                 [
                   "Office phone",
                   <span key="o" className="num">
-                    {user.officePhone}
+                    {user.officePhone || "—"}
                     {user.officeExt ? ` ext. ${user.officeExt}` : ""}
                   </span>,
                 ],
@@ -98,67 +156,105 @@ export function UserDetail({ user }: { user: AppUser }) {
             <Section title="User Type" onEdit={() => setOpen(true)}>
               <InfoRows
                 rows={[
-                  [
-                    "Portal access",
-                    data.roles.find((r) => r.key === user.roleKey)?.label ??
-                      "No role",
-                  ],
-                  ["Title", user.title],
+                  ["Portal access", user.roleLabel || "No role"],
+                  ["Title", user.title || "—"],
+                  ...(practice
+                    ? ([["Practice", practice.name]] as [
+                        string,
+                        React.ReactNode,
+                      ][])
+                    : []),
+                  ...(provider
+                    ? ([["Referring provider", provider.name]] as [
+                        string,
+                        React.ReactNode,
+                      ][])
+                    : []),
+                  ...(technician
+                    ? ([["Technician profile", technician.name]] as [
+                        string,
+                        React.ReactNode,
+                      ][])
+                    : []),
                 ]}
               />
             </Section>
-            <Section title="Territory" onEdit={() => setOpen(true)}>
-              <InfoRows
-                rows={[
-                  [
-                    "Location",
-                    <ul key="l" className="space-y-1">
-                      {user.locationIds.map((id) => {
-                        const l = diagoneLocations.find((x) => x.id === id)!;
-                        return (
-                          <li key={id} className="flex items-center gap-2">
-                            {l.name}, {l.address.city}, {l.address.state}
-                            {id === user.primaryLocationId && (
-                              <Pill tone="emerald" dot={false}>
-                                Primary
-                              </Pill>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>,
-                  ],
-                ]}
-              />
-            </Section>
+            {user.locationIds.length > 0 && (
+              <Section title="Territory" onEdit={() => setOpen(true)}>
+                <InfoRows
+                  rows={[
+                    [
+                      "Location",
+                      <ul key="l" className="space-y-1">
+                        {user.locationIds.map((id) => {
+                          const l = catalog.location(id);
+                          return (
+                            <li key={id} className="flex items-center gap-2">
+                              {l
+                                ? `${l.name}, ${l.address.city}, ${l.address.state}`
+                                : "Unknown location"}
+                              {id === user.primaryLocationId && (
+                                <Pill tone="emerald" dot={false}>
+                                  Primary
+                                </Pill>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>,
+                    ],
+                  ]}
+                />
+              </Section>
+            )}
           </div>
         </div>
-        <Section title="Recent activity">
-          {activity.length === 0 ? (
-            <p className="text-[12.5px] text-subtle">
-              No activity recorded for this user in the demo period.
-            </p>
-          ) : (
-            <ul className="divide-y divide-hairline text-[12.5px]">
-              {activity.map((e) => (
-                <li key={e.id} className="flex gap-3 py-2">
-                  <span className="flex-1">
-                    {e.action}
-                    {e.entityId && (
-                      <span className="text-subtle"> · {e.entityId}</span>
-                    )}
-                    <span className="block text-subtle">{e.detail}</span>
-                  </span>
-                  <span className="shrink-0 text-[11.5px] text-subtle">
-                    {fmtStamp(e.at)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Section>
+        {activity.status !== "idle" && (
+          <Section title="Recent activity">
+            {activity.status === "error" ? (
+              <p className="text-[12.5px] text-subtle">
+                {activity.error}{" "}
+                <button
+                  type="button"
+                  className="text-primary hover:underline"
+                  onClick={activity.reload}
+                >
+                  Try again
+                </button>
+              </p>
+            ) : activity.status === "loading" ? (
+              <p className="text-[12.5px] text-subtle">Loading activity…</p>
+            ) : (activity.page?.items.length ?? 0) === 0 ? (
+              <p className="text-[12.5px] text-subtle">
+                No activity recorded for this user yet.
+              </p>
+            ) : (
+              <ul className="divide-y divide-hairline text-[12.5px]">
+                {activity.page!.items.map((e) => (
+                  <li key={e.id} className="flex gap-3 py-2">
+                    <span className="flex-1">
+                      {e.action}
+                      <span className="block text-subtle">{e.detail}</span>
+                    </span>
+                    <span className="shrink-0 text-[11.5px] text-subtle">
+                      {fmtStamp(e.at)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+        )}
       </PageBody>
-      <UserDialog user={user} open={open} onOpenChange={setOpen} />
+      <UserDialog
+        user={user}
+        open={open}
+        onOpenChange={setOpen}
+        onSaved={(u) => {
+          onChanged(u);
+          setOpen(false);
+        }}
+      />
     </div>
   );
 }

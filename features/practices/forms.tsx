@@ -78,7 +78,7 @@ function ContactForm({ practice, contact, onOpenChange }: { practice: Practice; 
     setTried(true);
     if (!valid) return;
     data.upsertContact(practice.id, { ...form, name: `${first.trim()} ${last.trim()}` });
-    toast.success(contact ? "User updated" : "User added", { description: contact ? undefined : `An invitation was emailed to ${form.email}.` });
+    toast.success(contact ? "User updated" : "User added");
     onOpenChange(false);
   };
 
