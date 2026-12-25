@@ -209,6 +209,13 @@ export const ROUTES: RouteDef[] = [
     nav: { label: "Users", icon: "Users", group: "admin" },
   },
   {
+    id: "company-profile",
+    title: "Company profile",
+    roles: ["operations"],
+    permission: "company:profile",
+    nav: { label: "Company profile", icon: "Building", group: "admin" },
+  },
+  {
     id: "roles",
     title: "Roles & permissions",
     roles: ["operations"],

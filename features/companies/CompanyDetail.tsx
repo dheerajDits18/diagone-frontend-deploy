@@ -18,7 +18,7 @@ import { fmtStamp } from "@/lib/dates";
 import { useLoad } from "@/lib/use-load";
 import type { InvitationResult } from "@/types/auth";
 import type { Company } from "@/types/domain";
-import { CompanyLetterhead } from "./CompanyLetterhead";
+import { CompanyProfileEditor } from "./CompanyProfileEditor";
 import { InviteLinkDialog } from "./InviteLinkDialog";
 import {
   CompanyStatusPill,
@@ -29,7 +29,7 @@ import {
 
 type Tab = "overview" | "owner" | "roles";
 
-/** One company, for the Super Admin: rename, suspend or reactivate, the report letterhead, and the owner's link (SA6 to SA8). */
+/** One company, for the Super Admin: rename, suspend or reactivate, its logo and contact details, and the owner's link (SA6 to SA8). */
 export function CompanyDetail({ id }: { id: string }) {
   const company = useLoad(`company:${id}`, () => adminApi.company(id));
   const [tab, setTab] = React.useState<Tab>("overview");
@@ -127,8 +127,14 @@ export function CompanyDetail({ id }: { id: string }) {
               onSaved={company.mutate}
               onConflict={refresh}
             />
-            <CompanyLetterhead
+            <CompanyProfileEditor
               company={c}
+              actions={{
+                update: (body) => adminApi.updateCompany(c.id, body),
+                uploadLogo: (file) => adminApi.uploadLogo(c.id, file),
+                removeLogo: () => adminApi.removeLogo(c.id),
+                logoSrc: (version) => adminApi.logoSrc(c.id, version),
+              }}
               onSaved={company.mutate}
               onConflict={refresh}
             />

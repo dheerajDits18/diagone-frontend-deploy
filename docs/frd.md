@@ -153,6 +153,7 @@ Added 22 Dec 2026 (Anirudh). Diagone runs many operators on one system. Each ope
 | SA10 | Each company has its own roles, copied from the templates when it is created. Template changes do not reach existing companies. | Edit a template; check an existing company | Yes |
 | SA11 | A company role is never a Super Admin role, and nobody grants a permission they do not hold. | Try both | Yes |
 | SA12 | The owner role cannot be deleted or lose `user:manage` or `role:manage`. | Try both | Yes |
+| SA13 | A company's owner edits the company's own logo and report contact details (phone, fax, email, website) on a Company profile screen. Not its name or status (SA6). Other roles may not, and no company reaches another's. (Added 25 Dec 2026, Anirudh.) | As the owner, change a phone and the logo, then sign a report. As operations: refused. As company B's owner: only B's profile | Yes |
 
 **Not in this phase:** invitation email, owner screens for users and roles (owners use the API until then), a per-company order prefix (C11), deleting a company, moving a user between companies.
 
