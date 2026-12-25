@@ -1,23 +1,62 @@
 import { cn } from "@/lib/utils";
 
-/** Diagone emblem: a ring with a balance line through it. */
-export function LogoMark({ className, tone = "light" }: { className?: string; tone?: "light" | "brand" }) {
-  const ring = tone === "light" ? "#ffffff" : "#0b6a9a";
-  const accent = tone === "light" ? "#7dd3fc" : "#d92d20";
+/** Brand red of the plus badge. The same on light and dark backgrounds. */
+const BADGE_RED = "#E11D2E";
+
+/** The red badge with a white plus: the Diagone symbol on its own (favicon, small avatars, collapsed menu). */
+export function LogoMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" className={cn("size-7", className)} aria-hidden>
-      <circle cx="16" cy="16" r="13" fill="none" stroke={ring} strokeWidth="2.4" />
-      <path d="M6 17h5l2.5-6 4 11 2.5-5H26" fill="none" stroke={accent} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    <svg
+      viewBox="0 0 48 48"
+      className={cn("size-7 shrink-0", className)}
+      aria-hidden
+    >
+      <rect width="48" height="48" rx="12" fill={BADGE_RED} />
+      <rect x="20" y="10" width="8" height="28" rx="4" fill="#fff" />
+      <rect x="10" y="20" width="28" height="8" rx="4" fill="#fff" />
     </svg>
   );
 }
 
-export function Logo({ collapsed, tone = "light" }: { collapsed?: boolean; tone?: "light" | "brand" }) {
+/**
+ * The full logo, "Diag", the plus badge, then "One", on a transparent background.
+ * The letters take the text colour, so the same logo works on light screens (navy) and dark ones (white).
+ * Letters are outlines of Inter Bold, so the logo does not depend on a font loading.
+ */
+export function Wordmark({ className }: { className?: string }) {
   return (
-    <div className="flex flex-col items-center gap-0.5">
-      <LogoMark tone={tone} />
-      <span className={cn("text-[9px] font-bold tracking-[0.18em]", tone === "light" ? "text-white" : "text-primary", collapsed && "sr-only")}>DIAGONE</span>
-    </div>
+    <svg
+      viewBox="0 0 272.8 53.3"
+      className={cn("h-7 w-auto shrink-0", className)}
+      role="img"
+      aria-label="Diagone"
+    >
+      <path
+        fill="currentColor"
+        d="M13.82 41.64L0 41.64L0 2.36L13.95 2.36Q19.85 2.36 24.11 4.72Q28.37 7.08 30.67 11.47Q32.96 15.86 32.96 21.97Q32.96 28.12 30.67 32.52Q28.37 36.92 24.09 39.28Q19.80 41.64 13.82 41.64M8.04 9.29L8.04 34.71L13.42 34.71Q17.22 34.71 19.79 33.36Q22.36 32.02 23.65 29.20Q24.94 26.38 24.94 21.97Q24.94 17.60 23.64 14.79Q22.33 11.98 19.79 10.64Q17.24 9.29 13.47 9.29L8.04 9.29M45.10 41.64L37.19 41.64L37.19 12.17L45.10 12.17L45.10 41.64M41.15 8.32Q39.35 8.32 38.09 7.13Q36.82 5.94 36.82 4.25Q36.82 2.57 38.09 1.38Q39.35 0.19 41.15 0.19Q42.94 0.19 44.22 1.37Q45.50 2.54 45.50 4.25Q45.50 5.94 44.22 7.13Q42.94 8.32 41.15 8.32M58.43 42.22Q55.64 42.22 53.41 41.23Q51.18 40.25 49.90 38.28Q48.62 36.32 48.62 33.39Q48.62 30.94 49.53 29.28Q50.44 27.62 52.01 26.61Q53.58 25.61 55.57 25.08Q57.56 24.56 59.75 24.35Q62.31 24.08 63.88 23.86Q65.45 23.63 66.17 23.15Q66.90 22.66 66.90 21.71L66.90 21.58Q66.90 20.31 66.37 19.44Q65.84 18.57 64.80 18.11Q63.76 17.65 62.28 17.65Q60.75 17.65 59.62 18.11Q58.49 18.57 57.77 19.34Q57.06 20.10 56.72 21.05L49.47 19.86Q50.23 17.28 52 15.49Q53.77 13.69 56.39 12.75Q59.01 11.80 62.31 11.80Q64.68 11.80 66.92 12.36Q69.16 12.93 70.94 14.12Q72.72 15.30 73.77 17.21Q74.81 19.13 74.81 21.79L74.81 41.64L67.32 41.64L67.32 37.56L67.05 37.56Q66.34 38.93 65.16 39.97Q63.97 41.01 62.30 41.62Q60.62 42.22 58.43 42.22M60.67 36.66Q62.55 36.66 63.96 35.92Q65.37 35.18 66.16 33.92Q66.95 32.65 66.95 31.10L66.95 27.91Q66.61 28.17 65.89 28.38Q65.18 28.59 64.31 28.75Q63.44 28.91 62.60 29.04Q61.76 29.17 61.10 29.25Q59.65 29.46 58.54 29.94Q57.43 30.41 56.82 31.19Q56.22 31.97 56.22 33.18Q56.22 34.31 56.80 35.09Q57.38 35.87 58.38 36.26Q59.38 36.66 60.67 36.66M93.04 53.30Q89.35 53.30 86.61 52.36Q83.87 51.43 82.15 49.79Q80.44 48.16 79.78 46.07L86.58 44.17Q86.95 44.99 87.73 45.77Q88.51 46.55 89.80 47.05Q91.09 47.55 92.99 47.55Q96.02 47.55 97.75 46.17Q99.47 44.78 99.47 41.85L99.47 36.42L98.87 36.42Q98.34 37.61 97.34 38.72Q96.34 39.82 94.72 40.52Q93.09 41.22 90.69 41.22Q87.37 41.22 84.66 39.67Q81.94 38.11 80.32 34.92Q78.70 31.73 78.70 26.85Q78.70 21.87 80.35 18.52Q81.99 15.17 84.72 13.48Q87.45 11.80 90.72 11.80Q93.20 11.80 94.89 12.63Q96.57 13.46 97.62 14.71Q98.66 15.96 99.18 17.12L99.53 17.12L99.53 12.17L107.31 12.17L107.31 41.41Q107.31 45.39 105.47 48.02Q103.64 50.66 100.42 51.98Q97.21 53.30 93.04 53.30M93.17 35.21Q95.20 35.21 96.61 34.21Q98.02 33.21 98.76 31.32Q99.50 29.44 99.50 26.80Q99.50 24.19 98.76 22.24Q98.02 20.29 96.61 19.21Q95.20 18.12 93.17 18.12Q91.09 18.12 89.68 19.24Q88.27 20.37 87.54 22.32Q86.82 24.27 86.82 26.80Q86.82 29.38 87.54 31.27Q88.27 33.15 89.69 34.18Q91.12 35.21 93.17 35.21M191.48 42.17Q186.29 42.17 182.14 39.80Q177.98 37.42 175.57 32.92Q173.16 28.41 173.16 22.03Q173.16 15.62 175.57 11.10Q177.98 6.58 182.14 4.20Q186.29 1.83 191.48 1.83Q196.71 1.83 200.85 4.20Q204.98 6.58 207.40 11.10Q209.81 15.62 209.81 22.03Q209.81 28.41 207.40 32.92Q204.98 37.42 200.85 39.80Q196.71 42.17 191.48 42.17M191.48 35.03Q194.54 35.03 196.82 33.54Q199.10 32.05 200.37 29.13Q201.64 26.22 201.64 22.03Q201.64 17.78 200.37 14.87Q199.10 11.95 196.82 10.46Q194.54 8.97 191.48 8.97Q188.45 8.97 186.16 10.48Q183.86 11.98 182.60 14.89Q181.33 17.81 181.33 22.03Q181.33 26.22 182.60 29.12Q183.86 32.02 186.16 33.52Q188.45 35.03 191.48 35.03M221.95 24.58L221.95 41.64L214.04 41.64L214.04 12.17L221.51 12.17L221.61 18.26Q222.74 15.46 224.70 13.80Q227.04 11.80 230.79 11.80Q233.85 11.80 236.13 13.13Q238.41 14.46 239.66 16.95Q240.91 19.44 240.91 22.90L240.91 41.64L233 41.64L233 24.27Q233 21.53 231.59 19.97Q230.18 18.41 227.68 18.41Q226.01 18.41 224.71 19.14Q223.40 19.86 222.68 21.24Q221.95 22.61 221.95 24.58M259.36 42.22Q254.85 42.22 251.58 40.38Q248.31 38.53 246.56 35.13Q244.80 31.73 244.80 27.06Q244.80 22.50 246.54 19.07Q248.28 15.65 251.47 13.72Q254.66 11.80 258.96 11.80Q261.86 11.80 264.37 12.72Q266.87 13.64 268.77 15.50Q270.67 17.36 271.74 20.15Q272.80 22.95 272.80 26.75L272.80 28.96L252.63 28.96Q252.71 31.20 253.50 32.78Q254.35 34.52 255.89 35.39Q257.43 36.26 259.49 36.26Q260.89 36.26 262.02 35.87Q263.15 35.47 263.96 34.70Q264.76 33.92 265.18 32.78L272.36 34.13Q271.64 36.55 269.88 38.39Q268.11 40.22 265.46 41.22Q262.81 42.22 259.36 42.22M252.69 24L265.18 24Q265.03 22.53 264.55 21.31Q263.84 19.63 262.46 18.69Q261.07 17.75 259.04 17.75Q256.98 17.75 255.55 18.70Q254.11 19.65 253.37 21.26Q252.82 22.50 252.69 24"
+      />
+      <g transform="translate(118.68 0) scale(0.9166666666666666)">
+        <rect width="48" height="48" rx="12" fill={BADGE_RED} />
+        <rect x="20" y="10" width="8" height="28" rx="4" fill="#fff" />
+        <rect x="10" y="20" width="28" height="8" rx="4" fill="#fff" />
+      </g>
+    </svg>
+  );
+}
+
+/** The logo in the menu: the full logo when open, the badge alone when collapsed. */
+export function Logo({
+  collapsed,
+  tone = "light",
+}: {
+  collapsed?: boolean;
+  tone?: "light" | "brand";
+}) {
+  if (collapsed) return <LogoMark className="size-8" />;
+  return (
+    <Wordmark
+      className={cn("h-7", tone === "light" ? "text-white" : "text-navy")}
+    />
   );
 }
 
@@ -35,10 +74,7 @@ export function Letterhead({ title }: { title: string }) {
           <p className="text-primary underline">www.diagone.example</p>
         </div>
       </div>
-      <div className="flex flex-col items-center">
-        <LogoMark tone="brand" className="size-12" />
-        <span className="mt-1 text-lg font-bold tracking-wide text-accent">DIAGONE</span>
-      </div>
+      <Wordmark className="h-10 text-navy" />
     </div>
   );
 }
