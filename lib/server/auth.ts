@@ -784,6 +784,12 @@ const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
   { method: "GET", pattern: /^admin\/companies\/[\w-]+\/logo$/ },
   { method: "PUT", pattern: /^admin\/companies\/[\w-]+\/logo$/ },
   { method: "DELETE", pattern: /^admin\/companies\/[\w-]+\/logo$/ },
+  // The caller's own company profile (SA13): the API takes the company from the token, never the path.
+  { method: "GET", pattern: /^company$/ },
+  { method: "PATCH", pattern: /^company$/ },
+  { method: "GET", pattern: /^company\/logo$/ },
+  { method: "PUT", pattern: /^company\/logo$/ },
+  { method: "DELETE", pattern: /^company\/logo$/ },
   { method: "GET", pattern: /^(admin\/companies\/[\w-]+\/)?roles(\/[\w-]+)?$/ },
   { method: "POST", pattern: /^(admin\/companies\/[\w-]+\/)?roles$/ },
   {

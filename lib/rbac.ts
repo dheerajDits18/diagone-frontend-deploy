@@ -186,6 +186,12 @@ export const BUILT_IN_PERMISSION_DEFS: PermissionDefinition[] = [
     "Create custom roles, clone built-in ones and choose their permissions.",
   ),
   P(
+    "company:profile",
+    "Company",
+    "Edit company profile",
+    "Change the company's logo and contact details shown on its reports.",
+  ),
+  P(
     "company:manage",
     "Platform",
     "Manage companies",

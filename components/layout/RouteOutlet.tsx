@@ -33,6 +33,7 @@ import { Onboarding } from "@/features/practices/Onboarding";
 import { UsersPage } from "@/features/users/UsersPage";
 import { LiveUserDetail } from "@/features/users/UserDetail";
 import { RolesPage } from "@/features/roles/RolesPage";
+import { CompanyProfilePage } from "@/features/companies/CompanyProfilePage";
 import { RoleEditor } from "@/features/roles/RoleEditor";
 
 /** Keyed by the path, so each screen eases in when you move between them. */
@@ -154,6 +155,8 @@ function RouteContent() {
       return <UsersPage />;
     case "user-":
       return <LiveUserDetail key={param} id={param} />;
+    case "company-profile":
+      return <CompanyProfilePage />;
     case "roles":
       return <RolesPage />;
     case "role-": {
