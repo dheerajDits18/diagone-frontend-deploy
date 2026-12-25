@@ -1,4 +1,5 @@
 import {
+  Building,
   Building2,
   CalendarDays,
   CircleDollarSign,
@@ -14,6 +15,7 @@ import {
 } from "lucide-react";
 
 export const NAV_ICONS: Record<string, LucideIcon> = {
+  Building,
   Building2,
   CalendarDays,
   CircleDollarSign,

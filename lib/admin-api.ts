@@ -25,7 +25,7 @@ export interface CompanyQuery {
   offset?: number;
 }
 
-export interface NewCompany {
+export interface NewCompany extends Partial<CompanyContact> {
   name: string;
   owner: { firstName: string; lastName: string; email: string };
 }
