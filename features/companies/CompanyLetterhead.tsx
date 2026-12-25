@@ -210,7 +210,7 @@ export function CompanyLetterhead({
             />
           ) : (
             <>
-              <LogoMark tone="brand" className="size-11" />
+              <LogoMark className="size-11" />
               <span className="mt-1 max-w-36 truncate text-center text-[13px] font-bold tracking-wide text-accent">
                 {company.name.toUpperCase()}
               </span>
