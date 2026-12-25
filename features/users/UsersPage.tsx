@@ -25,7 +25,6 @@ import {
 } from "@/lib/users-api";
 import { can } from "@/lib/rbac";
 import { fmtStamp, todayISO } from "@/lib/dates";
-import { cn } from "@/lib/utils";
 
 type Tab = "users" | "activity";
 
@@ -301,18 +300,13 @@ function ActivityItem({
   const system = e.actorRole === "System" || !e.actorName;
   return (
     <li className="flex items-start gap-3 rounded-md border border-hairline bg-surface px-3 py-2.5 text-[12.5px]">
-      <span
-        className={cn(
-          "mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-[10px] font-semibold",
-          system ? "bg-navy" : "bg-[#e0e7ff] text-[#4f46e5]",
-        )}
-      >
-        {system ? (
-          <LogoMark className="size-4" />
-        ) : (
-          e.actorName.replace("Dr. ", "")[0]
-        )}
-      </span>
+      {system ? (
+        <LogoMark className="mt-0.5 size-6" />
+      ) : (
+        <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-[#e0e7ff] text-[10px] font-semibold text-[#4f46e5]">
+          {e.actorName.replace("Dr. ", "")[0]}
+        </span>
+      )}
       <div className="min-w-0 flex-1">
         <p>
           <span className="font-medium text-primary">
