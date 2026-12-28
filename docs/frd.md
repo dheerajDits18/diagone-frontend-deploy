@@ -41,6 +41,7 @@ Diagone is sold to companies such as Topple that provide vestibular diagnosis to
 | Operations | Operator | All orders |
 | Technician | Operator | Visits assigned to them |
 | Doctor | Practice | Their practice's orders `[CODE]` |
+| Lab specialist | Operator | Orders at their Diagone locations (L2) |
 
 | ID | Requirement | How to check | API today |
 |---|---|---|---|
@@ -134,6 +135,21 @@ Medical history is the 14-question form already in the API. The API also has a `
 | Recommendation | Text | Yes |
 
 Use the same required fields in the API `[GUESS]`. **For a clinician:** the CST result is always required, but CST is not one of the nine orderable tests. Calorics, cVEMP and active head rotation can be ordered but have no field. Are both intended?
+
+**Who signs: the lab's own specialist** (Added 28 Dec 2026, Anirudh.)
+
+| ID  | Requirement |
+| --- | ----------- |
+| L1  | Each Diagone location chooses who signs its test reports: the referring doctor (the default, as before) or the lab's own specialist. A company admin (`practice:admin`) changes it. A report keeps the signer it had when its results were first submitted. |
+| L2  | The lab specialist (built-in role, location scope, permission `report:sign_lab`) reads the results and signs the reports at their locations. Where the lab signs, the referring doctor cannot write or sign the report, and does not see the unsigned draft. |
+| L3  | The specialist signs only with a valid licence on their account: profession (audiologist or physician), number, state and expiry date, not expired. The licence is part of the signed content and shows under the signature on the PDF. The signer's name comes from the account. |
+| L4  | In a technician-run lab, the person who ran the test (submitted the results, or was the booked technician) cannot write or sign its report. An audiologist who ran the test can. |
+| L5  | Before signing, the specialist can send the results back to the technician with a reason. The order returns to testing, the technician sees the reason, fixes the results and submits again. The reason is not written to the activity record. |
+| L6  | Once the specialist has signed, the referring doctor sees the signed report and can add their own diagnosis as a separate entry. The signed report and its PDF never change, and an entry is never edited. |
+
+Refused attempts (wrong signer, invalid licence, ran the test) are recorded under N7.
+
+Screens: the report screen serves both signers; the specialist can send results back; the technician's screen shows the reason; the referring doctor adds their diagnosis beside the signed report; the company profile has the per-location setting; the user form has the licence.
 
 ## 7a. Super admin and companies
 

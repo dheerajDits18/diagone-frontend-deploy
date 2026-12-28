@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { licenceLine } from "@/lib/report";
 import { KeyRound, Pencil } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useCatalog } from "@/context/Catalog";
@@ -172,6 +173,13 @@ function UserDetail({
                     : []),
                   ...(technician
                     ? ([["Technician profile", technician.name]] as [
+                        string,
+                        React.ReactNode,
+                      ][])
+                    : []),
+                  // L3: the licence a lab specialist signs with.
+                  ...(user.licence
+                    ? ([["Licence", licenceLine(user.licence)]] as [
                         string,
                         React.ReactNode,
                       ][])
