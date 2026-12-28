@@ -6,7 +6,7 @@ import { CheckRow } from "@/components/shared/Form";
 import { Banner } from "@/components/shared/Section";
 import { Button } from "@/components/ui/button";
 import type { TestAvailability } from "@/types/domain";
-import { NumberInput } from "./NumberInput";
+import { NumberInput } from "@/components/shared/NumberInput";
 
 /** Which clinics may order the test and at what price, and who performs it. Saved apart from the draft. */
 export function AvailabilitySection({

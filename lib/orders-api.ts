@@ -9,6 +9,7 @@ import type {
   Icd10Code,
   ISODate,
   QuestionAnswer,
+  RecordedValue,
 } from "@/types/domain";
 
 /** The fields the order form can send. The API checks them again; nothing here decides status or slots. */
@@ -167,7 +168,12 @@ export interface SignatureInput {
 }
 
 export type OutcomeInput =
-  | { status: "performed" | "pending"; notes?: string }
+  | {
+      status: "performed";
+      notes?: string;
+      answers: QuestionAnswer[];
+      values: Pick<RecordedValue, "valueId" | "side" | "value">[];
+    }
   | {
       status: "declined";
       notes?: string;
