@@ -10,6 +10,7 @@ import {
   History,
   Info,
   MapPin,
+  Printer,
   UserCheck,
 } from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -31,6 +32,7 @@ import {
   documentUrl,
   isOpenableKind,
   orderApi,
+  preparationUrl,
   resultFileUrl,
 } from "@/lib/orders-api";
 import {
@@ -456,11 +458,24 @@ function AppointmentTab({
       <Section
         title="Appointment"
         actions={
-          canConfirm && a && MOVABLE.includes(order.status) ? (
-            <Button size="sm" variant="outline-primary" onClick={onMove}>
-              Reschedule
-            </Button>
-          ) : undefined
+          <>
+            {order.hasPreparation && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  window.open(preparationUrl(order.id), "_blank", "noopener")
+                }
+              >
+                <Printer className="!size-3.5" /> Preparation sheet
+              </Button>
+            )}
+            {canConfirm && a && MOVABLE.includes(order.status) && (
+              <Button size="sm" variant="outline-primary" onClick={onMove}>
+                Reschedule
+              </Button>
+            )}
+          </>
         }
       >
         {a && w ? (
