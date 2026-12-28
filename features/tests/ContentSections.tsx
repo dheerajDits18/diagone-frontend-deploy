@@ -7,12 +7,15 @@ import { CheckRow, Field, FieldError } from "@/components/shared/Form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { hasPart } from "@/lib/report-parts";
 import type {
   DraftProblem,
   Question,
   TestContent,
   TestReportWording,
 } from "@/types/domain";
+import { ReportPartsEditor } from "./ReportPartsEditor";
+import { ReportPreviewButton } from "./ReportPreviewButton";
 
 interface SectionProps {
   content: TestContent;
@@ -164,7 +167,12 @@ export function PreparationSection({ content, onChange }: SectionProps) {
   );
 }
 
-export function ReportSection({ content, onChange, problems }: SectionProps) {
+export function ReportSection({
+  testId,
+  content,
+  onChange,
+  problems,
+}: SectionProps & { testId: string }) {
   const { report } = content.profile;
   const { phrases } = report;
   const set = (change: Partial<TestReportWording>) =>
@@ -173,7 +181,14 @@ export function ReportSection({ content, onChange, problems }: SectionProps) {
       profile: { ...content.profile, report: { ...report, ...change } },
     });
   return (
-    <div className="max-w-2xl space-y-4">
+    <div className="max-w-2xl space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-md text-[12.5px] text-muted">
+          How this test looks in the signed report. The patient details, summary
+          and signatures are the same for every test.
+        </p>
+        <ReportPreviewButton testId={testId} content={content} />
+      </div>
       <Field
         label="Heading"
         htmlFor="report-heading"
@@ -186,26 +201,19 @@ export function ReportSection({ content, onChange, problems }: SectionProps) {
           onChange={(e) => set({ heading: e.target.value })}
         />
       </Field>
-      <Field
-        label="Text in every report"
-        htmlFor="report-text"
-        optional
-        hint="Printed under the heading, such as what the test measures."
-      >
-        <Textarea
-          id="report-text"
-          rows={5}
-          maxLength={4000}
-          value={report.text}
-          onChange={(e) => set({ text: e.target.value })}
-        />
-      </Field>
+      <ReportPartsEditor
+        report={report}
+        onChange={set}
+        problem={problemAt(problems, "report.parts")}
+      />
       <fieldset className="space-y-2">
         <legend className="text-[13px] font-medium text-ink">
           Ready-made sentences
         </legend>
         <p className="text-[12px] text-subtle">
-          The doctor picks the ones that apply. Diagone never picks one.
+          {hasPart(report, "impression")
+            ? "The doctor picks the ones that apply for the impression. Diagone never picks one."
+            : "Not offered now, because the impression is turned off above."}
         </p>
         {phrases.map((p, i) => (
           <div key={i} className="flex items-start gap-1">

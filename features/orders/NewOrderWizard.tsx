@@ -526,6 +526,7 @@ function WizardForm({ initial }: { initial?: ApiOrder }) {
             window={chosenWindow}
             tests={tests}
             codes={codes}
+            documents={documents}
             note={note}
             setNote={setNote}
             onEdit={setStep}

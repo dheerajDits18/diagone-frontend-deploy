@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { limitText } from "@/lib/limits";
+import { hasPart, partName, reportParts } from "@/lib/report-parts";
 import type { AgeLimit, Question, TestContent } from "@/types/domain";
+import { ReportPreviewButton } from "./ReportPreviewButton";
 
 const nothing = () => {};
 
@@ -14,11 +16,13 @@ const ages = (l: AgeLimit) =>
   l.toAge === null ? `${l.fromAge} and over` : `${l.fromAge} to ${l.toAge}`;
 /** Everything one version of a test says, read-only: a draft before publishing, or a past version. */
 export function TestPreview({
+  testId,
   title,
   content: t,
   history,
   onClose,
 }: {
+  testId: string;
   title: string;
   content: TestContent;
   /** The company's medical history list, for the wording of the questions the test needs. */
@@ -36,9 +40,12 @@ export function TestPreview({
         title={title}
         description="Read-only. Nothing here is saved."
         footer={
-          <Button variant="outline" onClick={onClose}>
-            Close
-          </Button>
+          <>
+            <ReportPreviewButton testId={testId} content={t} />
+            <Button variant="outline" onClick={onClose}>
+              Close
+            </Button>
+          </>
         }
       >
         <div className="space-y-6 text-[13px]">
@@ -167,12 +174,24 @@ export function TestPreview({
             )}
           </Part>
 
-          <Part title="Report wording">
+          <Part title="Report template">
             <p className="font-medium">{report.heading || "No heading"}</p>
-            {report.text && (
-              <p className="mt-1 whitespace-pre-line">{report.text}</p>
-            )}
-            {report.phrases.length > 0 && (
+            <ol className="mt-1 list-decimal space-y-1 pl-5">
+              {reportParts(report)
+                .filter((p) => p.isOn)
+                .map((p) => {
+                  const text = p.kind === "about" ? report.text : p.text;
+                  return (
+                    <li key={p.id}>
+                      {partName(p)}
+                      {text && (
+                        <p className="whitespace-pre-line text-muted">{text}</p>
+                      )}
+                    </li>
+                  );
+                })}
+            </ol>
+            {hasPart(report, "impression") && report.phrases.length > 0 && (
               <>
                 <p className="mt-2 text-muted">
                   Sentences the doctor can choose:

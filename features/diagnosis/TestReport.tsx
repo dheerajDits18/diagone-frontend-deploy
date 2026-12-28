@@ -242,8 +242,11 @@ export function TestReport({
               </Button>
             }
           >
-            {correction.reason} You can finish the report once the technician
-            has corrected and signed the results.
+            <p className="whitespace-pre-line">{correction.reason}</p>
+            <p className="mt-1">
+              You can finish the report once the technician has corrected and
+              signed the results.
+            </p>
           </Banner>
         )}
         {!finalized && !correction && order.results?.dueDate && (

@@ -110,8 +110,8 @@ export function AppShell() {
 
   return (
     <DataProvider>
-      {/* Outside Frame, so toasts also show on the sign-in screen. */}
-      <Toaster position="bottom-right" richColors closeButton toastOptions={{ className: "font-sans" }} />
+      {/* Outside Frame, so toasts also show on the sign-in screen. At the top, clear of Save and the signature boxes. */}
+      <Toaster position="top-center" richColors closeButton toastOptions={{ className: "font-sans" }} />
       <AuthProvider>
         <CatalogProvider>
           <RouterProvider>

@@ -43,7 +43,7 @@ const SECTIONS = [
   { value: "history", label: "Medical history" },
   { value: "values", label: "Values and limits" },
   { value: "preparation", label: "Preparation" },
-  { value: "report", label: "Report wording" },
+  { value: "report", label: "Report template" },
   { value: "availability", label: "Clinics and technicians" },
   { value: "versions", label: "Versions" },
 ] as const;
@@ -294,7 +294,9 @@ function TestEditor({
               />
             )}
             {section === "preparation" && <PreparationSection {...props} />}
-            {section === "report" && <ReportSection {...props} />}
+            {section === "report" && (
+              <ReportSection {...props} testId={test.id} />
+            )}
             {section === "availability" && (
               <AvailabilitySection
                 value={availability}
@@ -320,6 +322,7 @@ function TestEditor({
       {preview && (
         <TestPreview
           {...preview}
+          testId={test.id}
           history={history}
           onClose={() => setPreview(null)}
         />

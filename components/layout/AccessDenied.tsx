@@ -17,7 +17,7 @@ export function AccessDenied({ what }: { what: string }) {
       </div>
       <h1 className="text-lg font-semibold">You do not have access to this page</h1>
       <p className="mt-2 text-sm text-muted">
-        The <span className="font-medium text-ink">{def.label}</span> role cannot open {what}. The attempt was recorded in the activity log.
+        The <span className="font-medium text-ink">{def.label}</span> role cannot open {what}.
       </p>
       <Button className="mt-6" onClick={() => (navigateTo(def.home))}>
         Go to my dashboard

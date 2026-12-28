@@ -1,8 +1,9 @@
 "use client";
 
 import { Calendar, MapPin, Pencil } from "lucide-react";
-import type { Icd10Code, ISODate, Patient, ReferringProvider, TestType } from "@/types/domain";
+import type { Icd10Code, ISODate, OrderDocument, Patient, ReferringProvider, TestType } from "@/types/domain";
 import { fmtTime, fmtUS } from "@/lib/dates";
+import { UPLOAD_KINDS } from "@/lib/orders-api";
 import { initials } from "@/lib/utils";
 import { NoteEditor } from "@/components/shared/Form";
 import { Button } from "@/components/ui/button";
@@ -29,13 +30,14 @@ interface Props {
   window?: { start: string; end: string };
   tests: TestType[];
   codes: Icd10Code[];
+  documents: OrderDocument[];
   note: string;
   setNote: (v: string) => void;
   onEdit: (s: number) => void;
 }
 
 /** Step 5: everything the user chose, before it is submitted. */
-export function StepReview({ patient, provider, locationName, date, window: w, tests, codes, note, setNote, onEdit }: Props) {
+export function StepReview({ patient, provider, locationName, date, window: w, tests, codes, documents, note, setNote, onEdit }: Props) {
   return (
     <div className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-2">
@@ -108,7 +110,17 @@ export function StepReview({ patient, provider, locationName, date, window: w, t
             </div>
             <div>
               <p className="mb-1.5 font-medium">Uploaded documents</p>
-              <p className="text-subtle">None. Upload is not available yet.</p>
+              {documents.length ? (
+                <ul className="space-y-1">
+                  {documents.map((d) => (
+                    <li key={d.id} className="break-words">
+                      <span className="text-subtle">{UPLOAD_KINDS.find((k) => k.kind === d.kind)?.label ?? "Document"}:</span> {d.fileName}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-subtle">None</p>
+              )}
             </div>
           </div>
         </div>

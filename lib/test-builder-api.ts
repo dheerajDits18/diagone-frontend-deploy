@@ -24,6 +24,9 @@ export const testBuilderApi = {
     api.put<CompanyTest>(`company/tests/${id}/draft`, { ...content, savedAt }),
   publish: (id: string, savedAt: string) =>
     api.post<CompanyTest>(`company/tests/${id}/publish`, { savedAt }),
+  /** The report as a PDF with made-up data. Saves nothing. */
+  reportPreview: (id: string, content: TestContent) =>
+    api.post<Blob>(`company/tests/${id}/report-preview`, content),
   /** Replaces both lists. Prices are in cents. */
   setAvailability: (
     id: string,

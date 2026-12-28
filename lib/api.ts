@@ -76,6 +76,12 @@ async function request(
     if (method !== "GET") notifyFailure(offline, 0, "NETWORK");
     throw new ApiError(offline, 0, "NETWORK");
   }
+  // A file made from what was sent, such as the report preview.
+  if (
+    response.ok &&
+    response.headers.get("content-type")?.startsWith("application/pdf")
+  )
+    return { data: await response.blob() };
   const payload = asRecord(await response.json().catch(() => null));
   if (!response.ok || payload.success === false) {
     const error = asRecord(payload.error);
