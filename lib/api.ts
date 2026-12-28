@@ -188,7 +188,10 @@ export function describeApiError(
     case "HOLD_EXPIRED":
       return "The held time was released. Move the order to a new time first.";
     case "VERSION_CONFLICT":
-      return "Someone else changed this order. It has been reloaded; check it and try again.";
+      // Only order screens reload by themselves. The API names what changed on the others.
+      return !reason.message || /\border\b/.test(reason.message)
+        ? "Someone else changed this order. It has been reloaded; check it and try again."
+        : reason.message;
     case "ORDER_INVALID_STATE":
       return (
         reason.message || "This order can't be changed in its current state."
