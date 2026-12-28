@@ -18,7 +18,6 @@ import {
 import { useData } from "@/context/DataStore";
 import {
   changePassword as changePasswordWithApi,
-  impersonateUser,
   requestPasswordReset,
   refreshApiSession,
   resetPassword as resetPasswordWithApi,
@@ -54,7 +53,6 @@ interface AuthState {
     currentPassword: string,
     newPassword: string,
   ) => Promise<void>;
-  impersonate: (userId: string) => Promise<void>;
   stopImpersonating: () => Promise<void>;
   /** Live permission check: reads the role from the data store, so edits apply at once. */
   can: (p: Permission) => boolean;
@@ -379,20 +377,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       changePasswordWithApi(currentPassword, newPassword),
     [],
   );
-  const impersonate = React.useCallback(
-    async (userId: string) => {
-      if (!def.isSuperAdmin)
-        throw new Error("Only a Super Admin can impersonate another user.");
-      const profile = await impersonateUser(userId);
-      applyApiProfile(profile, true);
-      data.log(
-        "session",
-        "Impersonation started",
-        `Acting as ${roleFromProfile(profile).persona.name}.`,
-      );
-    },
-    [applyApiProfile, data, def.isSuperAdmin],
-  );
   const stopImpersonating = React.useCallback(async () => {
     const profile = await stopImpersonatingWithApi();
     applyApiProfile(profile);
@@ -454,7 +438,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     forgotPassword,
     resetPassword,
     changePassword,
-    impersonate,
     stopImpersonating,
     can: (p) => canFn(def, p),
     expiresAt,

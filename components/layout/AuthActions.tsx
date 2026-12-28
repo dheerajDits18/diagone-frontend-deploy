@@ -1,26 +1,25 @@
 "use client";
 
 import * as React from "react";
-import { Eye, KeyRound, Undo2 } from "lucide-react";
+import { KeyRound, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordField } from "@/components/auth/PasswordField";
 import { PasswordRules } from "@/components/auth/PasswordRules";
 import { FieldError } from "@/components/shared/Form";
-import { changePasswordSchema, impersonateSchema, validate, type FieldErrors } from "@/lib/validation";
+import { changePasswordSchema, validate, type FieldErrors } from "@/lib/validation";
 
 export function AuthActions({ part = "all", buttonClassName }: { part?: "all" | "header" | "password"; buttonClassName?: string }) {
-  const { apiAuthenticated, isSuperAdmin, isImpersonating, changePassword, impersonate, stopImpersonating } = useAuth();
+  // "Act as a user" is hidden for the demo (Fix 3): it asked for an internal user ID no screen shows.
+  // "Stop impersonating" stays, so a session that is already acting as someone can still end.
+  const { apiAuthenticated, isImpersonating, changePassword, stopImpersonating } = useAuth();
   const [passwordOpen, setPasswordOpen] = React.useState(false);
-  const [impersonateOpen, setImpersonateOpen] = React.useState(false);
   const [currentPassword, setCurrentPassword] = React.useState("");
   const [newPassword, setNewPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");
-  const [userId, setUserId] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [fields, setFields] = React.useState<FieldErrors>({});
   const clear = (key: string) => setFields((f) => (f[key] ? { ...f, [key]: undefined } : f));
@@ -40,24 +39,6 @@ export function AuthActions({ part = "all", buttonClassName }: { part?: "all" | 
       setNewPassword("");
       setConfirmPassword("");
       toast.success("Password changed", { description: "You stay signed in on this device; other devices were signed out." });
-    } catch {
-      // The API client has already toasted the failure.
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const beginImpersonation = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const checked = validate(impersonateSchema, { userId });
-    setFields(checked.ok ? {} : checked.errors);
-    if (!checked.ok) return;
-    setBusy(true);
-    try {
-      await impersonate(userId.trim());
-      setImpersonateOpen(false);
-      setUserId("");
-      toast.success("Impersonation started");
     } catch {
       // The API client has already toasted the failure.
     } finally {
@@ -95,16 +76,6 @@ export function AuthActions({ part = "all", buttonClassName }: { part?: "all" | 
         <Button variant="ghost" size="icon-sm" onClick={endImpersonation} disabled={busy} aria-label="Stop impersonating" title="Stop impersonating">
           <Undo2 />
         </Button>
-      ) : isSuperAdmin ? (
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          onClick={() => { setFields({}); setImpersonateOpen(true); }}
-          aria-label="Impersonate user"
-          title="Impersonate user"
-        >
-          <Eye />
-        </Button>
       ) : null}
 
       {part !== "header" && <Dialog open={passwordOpen} onOpenChange={setPasswordOpen}>
@@ -139,28 +110,6 @@ export function AuthActions({ part = "all", buttonClassName }: { part?: "all" | 
         </DialogContent>
       </Dialog>}
 
-      {part !== "password" && isSuperAdmin && !isImpersonating && (
-        <Dialog open={impersonateOpen} onOpenChange={setImpersonateOpen}>
-          <DialogContent
-            title="Impersonate user"
-            description="Your actions will be audited and the session is limited by the API to 30 minutes."
-            footer={
-              <>
-                <Button variant="outline" type="button" onClick={() => setImpersonateOpen(false)}>Cancel</Button>
-                <Button type="submit" form="impersonate-form" disabled={busy}>{busy ? "Starting…" : "Start impersonation"}</Button>
-              </>
-            }
-          >
-            <form id="impersonate-form" onSubmit={beginImpersonation} className="space-y-3" noValidate>
-              <div className="space-y-1.5">
-                <Label htmlFor="impersonate-user-id">User ID</Label>
-                <Input id="impersonate-user-id" value={userId} onChange={(event) => { setUserId(event.target.value); clear("userId"); }} invalid={!!fields.userId} aria-describedby={fields.userId ? "impersonate-user-id-error" : undefined} />
-                <FieldError id="impersonate-user-id-error">{fields.userId}</FieldError>
-              </div>
-            </form>
-          </DialogContent>
-        </Dialog>
-      )}
     </>
   );
 }

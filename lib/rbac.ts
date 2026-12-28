@@ -217,6 +217,19 @@ export const BUILT_IN_PERMISSION_DEFS: PermissionDefinition[] = [
   ),
 ];
 
+/**
+ * Permissions no screen shows. "Act as another user" is hidden for the demo (Fix 3): it asks for an
+ * internal user ID that no screen shows. A role that holds it keeps it.
+ */
+export const HIDDEN_PERMISSIONS: ReadonlySet<string> = new Set([
+  "user:impersonate",
+]);
+
+/** The permissions a screen may list. */
+export function shownPermissions<T extends { key: string }>(defs: T[]): T[] {
+  return defs.filter((p) => !HIDDEN_PERMISSIONS.has(p.key));
+}
+
 /** A built-in role: shared by every company, and the Super Admin role is the platform kind. */
 const R = (
   d: Omit<RoleDefinition, "builtIn" | "isSuperAdmin" | "shared">,
