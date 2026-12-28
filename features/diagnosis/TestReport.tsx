@@ -26,6 +26,14 @@ import { patientName } from "@/lib/order-status";
 import { documentUrl, orderApi, type TestReportInput } from "@/lib/orders-api";
 import { emptyReport } from "@/lib/report";
 import { NA_OPTIONS } from "./DoctorTestResult";
+import {
+  ClinicianDiagnoses,
+  NotSignedYet,
+  SignerBanners,
+  SignerLicenceNote,
+  signerRefusal,
+  useLabSigner,
+} from "./LabSigner";
 import { PatientRecord } from "./PatientRecord";
 import { SendBackDialog } from "./SendBackDialog";
 import { SignDialog } from "./SignDialog";
@@ -85,7 +93,11 @@ export function TestReport({
   const [tried, setTried] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [dialog, setDialog] = React.useState<"sign" | "send-back" | null>(null);
-  const disabled = finalized || !!correction || busy;
+  const lab = useLabSigner(order);
+  /** Why the API refused this signer: kept on screen. */
+  const [blocked, setBlocked] = React.useState<string | null>(null);
+  const disabled =
+    finalized || !!correction || busy || lab.doctorBeside || lab.mayNotWrite;
   const set = (change: Partial<Form>) => setForm((f) => ({ ...f, ...change }));
 
   const choose = "Select Normal or Abnormal";
@@ -123,8 +135,13 @@ export function TestReport({
       onChanged(await work());
       setDialog(null);
       done();
-    } catch {
-      // The API client has already toasted the failure.
+    } catch (e) {
+      // The API client has already toasted the failure; a signer refusal also stays on screen.
+      const refusal = signerRefusal(e);
+      if (refusal) {
+        setBlocked(refusal);
+        setDialog(null);
+      }
     } finally {
       setBusy(false);
     }
@@ -202,7 +219,7 @@ export function TestReport({
             >
               <FileText className="!size-3.5" /> View final report
             </Button>
-          ) : correction ? undefined : (
+          ) : correction || lab.doctorBeside || lab.mayNotWrite ? undefined : (
             <>
               {performed.length > 0 && (
                 <Button
@@ -216,7 +233,11 @@ export function TestReport({
               <Button variant="outline" disabled={busy} onClick={save}>
                 Save
               </Button>
-              <Button disabled={busy} onClick={submit}>
+              <Button
+                disabled={busy || lab.licenceBad}
+                title={lab.licenceBad ? lab.check?.message : undefined}
+                onClick={submit}
+              >
                 Submit
               </Button>
             </>
@@ -229,9 +250,13 @@ export function TestReport({
             tone="success"
             title={`Signed by ${order.report!.finalizedBy} on ${fmtStamp(order.report!.finalizedAt!)}`}
           >
+            <SignerLicenceNote order={order} />
             The final report is saved as a PDF and can be downloaded from the
             order. It has not been sent by email or fax.
           </Banner>
+        )}
+        {!finalized && !correction && (
+          <SignerBanners lab={lab} blocked={blocked} />
         )}
         {correction && (
           <Banner
@@ -242,7 +267,7 @@ export function TestReport({
               </Button>
             }
           >
-            {correction.reason} You can finish the report once the technician
+            {correction.reason} The report can be finished once the technician
             has corrected and signed the results.
           </Banner>
         )}
@@ -263,96 +288,111 @@ export function TestReport({
         </section>
         <div className="grid items-start gap-4 xl:grid-cols-2">
           <div className="min-w-0 space-y-4">
-            {order.tests.map((t) => (
-              <TestFindingSection
-                key={t.id}
-                order={order}
-                test={t}
-                finding={
-                  findings.find((f) => f.orderTestId === t.id) ?? {
-                    orderTestId: t.id,
-                    result: null,
-                    impression: "",
-                  }
-                }
-                onChange={(next) =>
-                  setFindings((all) =>
-                    all.map((f) =>
-                      f.orderTestId === next.orderTestId ? next : f,
-                    ),
-                  )
-                }
-                disabled={disabled}
-                error={tried && openResults.includes(t.id) ? choose : null}
-              />
-            ))}
-            <Section title="Summary">
-              <div className="space-y-5">
-                <Field
-                  label="Medical History"
-                  htmlFor="report-medicalHistory"
-                  error={E("medicalHistory")}
-                >
-                  <Textarea
-                    {...text("medicalHistory")}
-                    placeholder="Summarise the relevant history and symptoms"
+            {lab.doctorBeside && !finalized ? (
+              <NotSignedYet />
+            ) : (
+              <>
+                {order.tests.map((t) => (
+                  <TestFindingSection
+                    key={t.id}
+                    order={order}
+                    test={t}
+                    finding={
+                      findings.find((f) => f.orderTestId === t.id) ?? {
+                        orderTestId: t.id,
+                        result: null,
+                        impression: "",
+                      }
+                    }
+                    onChange={(next) =>
+                      setFindings((all) =>
+                        all.map((f) =>
+                          f.orderTestId === next.orderTestId ? next : f,
+                        ),
+                      )
+                    }
+                    disabled={disabled}
+                    error={tried && openResults.includes(t.id) ? choose : null}
                   />
-                </Field>
-                {hasCst && (
-                  <>
-                    <Field label="Cervical Screening Test (CST) Impression">
-                      <div className="space-y-2">
-                        <Select
-                          value={form.cstOption}
-                          onValueChange={(cstOption) => set({ cstOption })}
-                          disabled={disabled}
-                        >
-                          <SelectTrigger aria-label="CST impression">
-                            <SelectValue placeholder="Select impression" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {(L.reference?.cstOptions ?? []).map((o) => (
-                              <SelectItem key={o} value={o}>
-                                {o}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <Textarea
-                          {...text("cstImpression")}
-                          aria-label="Additional CST notes"
-                          placeholder="Additional CST notes"
-                        />
-                      </div>
-                    </Field>
+                ))}
+                <Section title="Summary">
+                  <div className="space-y-5">
                     <Field
-                      label="Cervical Screening Test (CST)"
-                      error={E("cstResult")}
+                      label="Medical History"
+                      htmlFor="report-medicalHistory"
+                      error={E("medicalHistory")}
                     >
-                      <RadioGroup
-                        name="cst"
-                        value={form.cstResult}
-                        onChange={(cstResult) => set({ cstResult })}
-                        options={NA_OPTIONS}
-                        disabled={disabled}
+                      <Textarea
+                        {...text("medicalHistory")}
+                        placeholder="Summarise the relevant history and symptoms"
                       />
                     </Field>
-                  </>
-                )}
-                <Field
-                  label="Recommendation"
-                  htmlFor="report-recommendation"
-                  error={E("recommendation")}
-                >
-                  <Textarea
-                    {...text("recommendation")}
-                    placeholder="Next steps for the referring provider"
-                  />
-                </Field>
-              </div>
-            </Section>
+                    {hasCst && (
+                      <>
+                        <Field label="Cervical Screening Test (CST) Impression">
+                          <div className="space-y-2">
+                            <Select
+                              value={form.cstOption}
+                              onValueChange={(cstOption) => set({ cstOption })}
+                              disabled={disabled}
+                            >
+                              <SelectTrigger aria-label="CST impression">
+                                <SelectValue placeholder="Select impression" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {(L.reference?.cstOptions ?? []).map((o) => (
+                                  <SelectItem key={o} value={o}>
+                                    {o}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <Textarea
+                              {...text("cstImpression")}
+                              aria-label="Additional CST notes"
+                              placeholder="Additional CST notes"
+                            />
+                          </div>
+                        </Field>
+                        <Field
+                          label="Cervical Screening Test (CST)"
+                          error={E("cstResult")}
+                        >
+                          <RadioGroup
+                            name="cst"
+                            value={form.cstResult}
+                            onChange={(cstResult) => set({ cstResult })}
+                            options={NA_OPTIONS}
+                            disabled={disabled}
+                          />
+                        </Field>
+                      </>
+                    )}
+                    <Field
+                      label="Recommendation"
+                      htmlFor="report-recommendation"
+                      error={E("recommendation")}
+                    >
+                      <Textarea
+                        {...text("recommendation")}
+                        placeholder="Next steps for the referring provider"
+                      />
+                    </Field>
+                  </div>
+                </Section>
+              </>
+            )}
           </div>
-          <PatientRecord order={order} />
+          <div className="min-w-0 space-y-4">
+            {lab.labSigns && finalized && (
+              <ClinicianDiagnoses
+                order={order}
+                canAdd={lab.canAddDiagnosis}
+                onChanged={onChanged}
+              />
+            )}
+            <PatientRecord order={order} />
+          </div>
         </div>
       </PageBody>
       {dialog === "sign" && (

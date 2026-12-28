@@ -138,15 +138,35 @@ export function OrderDetail({
               )}
             {role === "doctor" &&
               can("report:diagnose") &&
+              (order.reportSigner === "lab_specialist"
+                ? // L6: the lab's specialist signs; the doctor reads it and adds their diagnosis.
+                  ["result_finalized", "delivered", "delivery_failed"].includes(
+                    order.status,
+                  )
+                : [
+                    "pending_result",
+                    "report_in_progress",
+                    "result_finalized",
+                  ].includes(order.status)) && (
+                <Button onClick={() => navigateTo(`diagnosis-${order.id}`)}>
+                  {order.reportSigner === "lab_specialist"
+                    ? "View report and add diagnosis"
+                    : order.status === "result_finalized"
+                      ? "View report"
+                      : "Write report"}
+                </Button>
+              )}
+            {can("report:sign_lab") &&
+              order.reportSigner === "lab_specialist" &&
               [
                 "pending_result",
                 "report_in_progress",
                 "result_finalized",
+                "delivered",
+                "delivery_failed",
               ].includes(order.status) && (
                 <Button onClick={() => navigateTo(`diagnosis-${order.id}`)}>
-                  {order.status === "result_finalized"
-                    ? "View report"
-                    : "Write report"}
+                  {order.report?.finalizedAt ? "View report" : "Read and sign"}
                 </Button>
               )}
             {order.status === "draft" && (
