@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Ban, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
-import type { OrderTest } from "@/types/domain";
+import type { OrderTest, Signature } from "@/types/domain";
 import type { ApiOrder } from "@/lib/api-types";
 import { useAuth } from "@/context/AuthContext";
 import { useCatalog } from "@/context/Catalog";
@@ -26,7 +26,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ApiError } from "@/lib/api";
-import { orderApi, resultFileUrl, type OutcomeInput } from "@/lib/orders-api";
+import { isTestOpen, openCorrection } from "@/lib/corrections";
+import {
+  orderApi,
+  resultFileUrl,
+  type OutcomeInput,
+  type SignatureInput,
+} from "@/lib/orders-api";
 import { patientName } from "@/lib/order-status";
 import { fmtStamp, fmtUS } from "@/lib/dates";
 import { cn } from "@/lib/utils";
@@ -57,14 +63,16 @@ interface Props {
 /**
  * The technician's screen, on the API. The session is opened with a button (the API sets the status),
  * every save goes to the API, and the order shown is always the one the API returned. Signatures are
- * drawn by hand. Nothing here is kept in the browser's storage.
+ * drawn by hand. Nothing here is kept in the browser's storage. After the doctor's "Send back", only
+ * the chosen tests can change, and only the technician signs again.
  */
 export function TestResult({ order, onChanged }: Props) {
   const { def } = useAuth();
   const L = useCatalog();
   const patient = L.patientOf(order);
   const pName = patient ? patientName(patient) : "Patient";
-  const [tab, setTab] = React.useState<Tab>("history");
+  const correction = openCorrection(order);
+  const [tab, setTab] = React.useState<Tab>(correction ? "order" : "history");
   const [previewOpen, setPreviewOpen] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
 
@@ -76,7 +84,7 @@ export function TestResult({ order, onChanged }: Props) {
     !!order.medicalHistoryDraft && (order.historySignatures?.length ?? 0) >= 2;
   const orderDone =
     order.tests.every((t) => t.status !== "pending") &&
-    (order.testingSignatures?.length ?? 0) >= 2;
+    (order.testingSignatures?.length ?? 0) >= (correction ? 1 : 2);
   const docsDone =
     orderDone && performed.every((t) => t.resultFiles.length > 0);
 
@@ -102,7 +110,11 @@ export function TestResult({ order, onChanged }: Props) {
     }
     if (!orderDone) {
       setTab("order");
-      return toast.error("Record every test and sign the testing information");
+      return toast.error(
+        correction
+          ? "Save and sign the corrected testing information"
+          : "Record every test and sign the testing information",
+      );
     }
     if (!docsDone) {
       setTab("document");
@@ -240,7 +252,24 @@ export function TestResult({ order, onChanged }: Props) {
         }
       />
       <PageBody className="mx-auto max-w-4xl">
-        {submitted && (
+        {correction && (
+          <Banner
+            tone="info"
+            title={`Sent back by ${correction.sentBackBy} on ${fmtStamp(correction.sentBackAt)}`}
+          >
+            <p className="whitespace-pre-line">{correction.reason}</p>
+            <p className="mt-1">
+              Correct{" "}
+              {order.tests
+                .filter((t) => isTestOpen(order, t.id))
+                .map((t) => t.test.name)
+                .join(", ")}
+              , then sign and submit again. Everything else stays as it was, and
+              the patient does not sign again.
+            </p>
+          </Banner>
+        )}
+        {submitted && !correction && (
           <Banner tone="success" title="Results submitted">
             Submitted by {order.results!.submittedBy} on{" "}
             {fmtStamp(order.results!.submittedAt)}. The documents are locked;
@@ -251,7 +280,7 @@ export function TestResult({ order, onChanged }: Props) {
         {tab === "history" && (
           <HistoryTab
             order={order}
-            readOnly={readOnly}
+            readOnly={readOnly || !!correction}
             patientName={pName}
             techName={def.persona.name}
             onChanged={onChanged}
@@ -301,15 +330,19 @@ export function TestResult({ order, onChanged }: Props) {
           }
         >
           <ul className="divide-y divide-hairline text-[12.5px]">
+            {!correction && (
+              <li className="py-2.5">
+                Medical History Information, signed by the patient and
+                technician
+              </li>
+            )}
             <li className="py-2.5">
-              Medical History Information, signed by the patient and technician
-            </li>
-            <li className="py-2.5">
-              Patient Testing Information ({performed.length}/
-              {order.tests.length} tests completed)
+              {correction
+                ? "Corrected Patient Testing Information, signed by you"
+                : `Patient Testing Information (${performed.length}/${order.tests.length} tests completed)`}
             </li>
             {order.tests
-              .filter((t) => t.status === "declined")
+              .filter((t) => t.status === "declined" && !correction)
               .map((t) => (
                 <li key={t.id} className="py-2.5">
                   Declination report ({t.test.cpt} - {t.test.name})
@@ -541,15 +574,21 @@ function OrderTab({
       ]),
     ),
   );
-  // Submitting locks the signatures and moves them to the results.
-  const signed =
-    order.testingSignatures ?? order.results?.testingInfoSignatures;
+  const correction = openCorrection(order);
+  // Submitting locks the signatures and moves them to the results. A correction adds a later one.
+  const locked = order.results?.testingInfoSignatures;
+  const signed = order.testingSignatures ?? locked;
+  const latest = (
+    from: Signature[] | undefined,
+    role: Signature["signerRole"],
+  ) => from?.filter((s) => s.signerRole === role).at(-1)?.image ?? null;
   const [patientSig, setPatientSig] = React.useState<string | null>(
-    signed?.find((s) => s.signerRole === "patient")?.image ?? null,
+    latest(correction ? locked : signed, "patient"),
   );
   const [techSig, setTechSig] = React.useState<string | null>(
-    signed?.find((s) => s.signerRole === "technician")?.image ?? null,
+    latest(correction ? order.testingSignatures : signed, "technician"),
   );
+  const isLocked = (t: OrderTest) => readOnly || !isTestOpen(order, t.id);
   const [tried, setTried] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const upd = (id: string, v: Partial<TestDraft>) =>
@@ -577,8 +616,10 @@ function OrderTab({
   const save = async () => {
     if (busy) return;
     setTried(true);
-    const bad = order.tests.find((t) => problems(t));
+    const open = order.tests.filter((t) => !isLocked(t));
+    const bad = open.find((t) => problems(t));
     if (bad) return toast.error(`${bad.test.code}: ${problems(bad)}`);
+    if (correction && !techSig) return toast.error("Sign the correction");
     if (!patientSig || !techSig)
       return toast.error("Patient and technician signatures are required", {
         description: "Each person draws their own signature.",
@@ -586,7 +627,7 @@ function OrderTab({
     setBusy(true);
     try {
       let next: ApiOrder = order;
-      for (const t of order.tests) {
+      for (const t of open) {
         const d = drafts[t.id];
         const outcome: OutcomeInput =
           d.answer === "yes"
@@ -612,13 +653,20 @@ function OrderTab({
         next = await orderApi.setOutcome(order.id, t.id, outcome);
         onChanged(next);
       }
+      const patientSigns: SignatureInput = {
+        signerName: patientName,
+        signerRole: "patient",
+        image: patientSig,
+      };
       next = await orderApi.saveTestingSignatures(order.id, [
-        { signerName: patientName, signerRole: "patient", image: patientSig },
+        ...(correction ? [] : [patientSigns]),
         { signerName: techName, signerRole: "technician", image: techSig },
       ]);
       onChanged(next);
       toast.success("Patient testing information saved", {
-        description: "Next: upload the result files.",
+        description: correction
+          ? "Next: check the result files, then submit."
+          : "Next: upload the result files.",
       });
       onSaved();
     } catch {
@@ -639,7 +687,8 @@ function OrderTab({
           {order.tests.map((t) => {
             const tt = t.test;
             const d = drafts[t.id];
-            const err = tried ? problems(t) : null;
+            const readOnlyTest = isLocked(t);
+            const err = tried && !readOnlyTest ? problems(t) : null;
             return (
               <li
                 key={t.id}
@@ -655,7 +704,7 @@ function OrderTab({
                   name={`t_${t.id}`}
                   value={d.answer}
                   onChange={(v) => upd(t.id, { answer: v })}
-                  disabled={readOnly}
+                  disabled={readOnlyTest || !!correction}
                 />
                 {d.answer === "yes" && !!t.record?.questions.length && (
                   <div className="mt-3 rounded-md border border-hairline bg-slate-50/60 p-3">
@@ -664,7 +713,7 @@ function OrderTab({
                       questions={t.record.questions}
                       answers={d.answers}
                       onChange={(answers) => upd(t.id, { answers })}
-                      readOnly={readOnly}
+                      readOnly={readOnlyTest}
                       showMissing={tried}
                     />
                   </div>
@@ -677,7 +726,7 @@ function OrderTab({
                       fields={t.record.valueFields}
                       values={d.values}
                       onChange={(values) => upd(t.id, { values })}
-                      readOnly={readOnly}
+                      readOnly={readOnlyTest}
                       showMissing={tried}
                     />
                   </div>
@@ -686,7 +735,7 @@ function OrderTab({
                   <Field label={`${tt.code} notes`} optional className="mt-3">
                     <Textarea
                       rows={2}
-                      disabled={readOnly}
+                      disabled={readOnlyTest}
                       value={d.notes}
                       onChange={(e) => upd(t.id, { notes: e.target.value })}
                       placeholder="Anything the doctor should know about this test"
@@ -702,7 +751,7 @@ function OrderTab({
                       <Select
                         value={d.reason}
                         onValueChange={(v) => upd(t.id, { reason: v })}
-                        disabled={readOnly}
+                        disabled={readOnlyTest}
                       >
                         <SelectTrigger>
                           <SelectValue />
@@ -719,7 +768,7 @@ function OrderTab({
                     <Field label="Explanation">
                       <Textarea
                         rows={2}
-                        disabled={readOnly}
+                        disabled={readOnlyTest}
                         value={d.explanation}
                         onChange={(e) =>
                           upd(t.id, { explanation: e.target.value })
@@ -732,7 +781,7 @@ function OrderTab({
                       signerName={patientName}
                       value={d.sig}
                       onChange={(v) => upd(t.id, { sig: v })}
-                      disabled={readOnly}
+                      disabled={readOnlyTest}
                     />
                   </div>
                 )}
@@ -752,7 +801,7 @@ function OrderTab({
             signerName={patientName}
             value={patientSig}
             onChange={setPatientSig}
-            disabled={readOnly}
+            disabled={readOnly || !!correction}
             invalid={tried && !patientSig}
           />
           <SignaturePad
@@ -790,6 +839,7 @@ function DocumentTab({
   const [busyTest, setBusyTest] = React.useState<string | null>(null);
   const pending = order.tests.some((t) => t.status === "pending");
   const performed = order.tests.filter((t) => t.status === "performed");
+  const isLocked = (t: OrderTest) => readOnly || !isTestOpen(order, t.id);
 
   const upload = async (t: OrderTest, file: File) => {
     if (busyTest) return;
@@ -847,7 +897,7 @@ function DocumentTab({
                     </span>
                   )}
                 </p>
-                {!readOnly && (
+                {!isLocked(t) && (
                   <FileDrop
                     compact
                     maxMb={MAX_FILE_MB}
@@ -864,7 +914,7 @@ function DocumentTab({
                     name: f.fileName,
                   }))}
                   onRemove={
-                    readOnly || busyTest ? undefined : (id) => remove(t, id)
+                    isLocked(t) || busyTest ? undefined : (id) => remove(t, id)
                   }
                   onOpen={(id) =>
                     window.open(
