@@ -26,10 +26,10 @@ import {
   DetailsSection,
   HistorySection,
   PreparationSection,
-  ReportSection,
 } from "./ContentSections";
 import { DraftActions } from "./DraftActions";
 import { Problems } from "./Problems";
+import { ReportBuilder } from "./report-builder/ReportBuilder";
 import { QuestionListEditor } from "./QuestionListEditor";
 import { TestPreview } from "./TestPreview";
 import { UnsavedGuard } from "./UnsavedGuard";
@@ -216,7 +216,7 @@ function TestEditor({
               variant="ghost"
               onClick={() => setPreview({ title: `Preview: ${name}`, content })}
             >
-              <Eye /> Preview
+              <Eye /> Preview test
             </Button>
             <DraftActions
               editor={editor}
@@ -295,7 +295,7 @@ function TestEditor({
             )}
             {section === "preparation" && <PreparationSection {...props} />}
             {section === "report" && (
-              <ReportSection {...props} testId={test.id} />
+              <ReportBuilder {...props} testId={test.id} onOpen={setSection} />
             )}
             {section === "availability" && (
               <AvailabilitySection

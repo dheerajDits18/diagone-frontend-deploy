@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { limitText } from "@/lib/limits";
-import { hasPart, partName, reportParts } from "@/lib/report-parts";
+import { hasPart, partName, partText, reportParts } from "@/lib/report-parts";
 import type { AgeLimit, Question, TestContent } from "@/types/domain";
 import { ReportPreviewButton } from "./ReportPreviewButton";
 
@@ -180,7 +180,7 @@ export function TestPreview({
               {reportParts(report)
                 .filter((p) => p.isOn)
                 .map((p) => {
-                  const text = p.kind === "about" ? report.text : p.text;
+                  const text = partText(p, report);
                   return (
                     <li key={p.id}>
                       {partName(p)}

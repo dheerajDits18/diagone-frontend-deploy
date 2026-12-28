@@ -1,21 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { Plus, X } from "lucide-react";
 import { RouteLink } from "@/context/Router";
 import { CheckRow, Field, FieldError } from "@/components/shared/Form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { hasPart } from "@/lib/report-parts";
-import type {
-  DraftProblem,
-  Question,
-  TestContent,
-  TestReportWording,
-} from "@/types/domain";
-import { ReportPartsEditor } from "./ReportPartsEditor";
-import { ReportPreviewButton } from "./ReportPreviewButton";
+import type { DraftProblem, Question, TestContent } from "@/types/domain";
 
 interface SectionProps {
   content: TestContent;
@@ -164,100 +155,5 @@ export function PreparationSection({ content, onChange }: SectionProps) {
         }
       />
     </Field>
-  );
-}
-
-export function ReportSection({
-  testId,
-  content,
-  onChange,
-  problems,
-}: SectionProps & { testId: string }) {
-  const { report } = content.profile;
-  const { phrases } = report;
-  const set = (change: Partial<TestReportWording>) =>
-    onChange({
-      ...content,
-      profile: { ...content.profile, report: { ...report, ...change } },
-    });
-  return (
-    <div className="max-w-2xl space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-md text-[12.5px] text-muted">
-          How this test looks in the signed report. The patient details, summary
-          and signatures are the same for every test.
-        </p>
-        <ReportPreviewButton testId={testId} content={content} />
-      </div>
-      <Field
-        label="Heading"
-        htmlFor="report-heading"
-        error={problemAt(problems, "report.heading")}
-      >
-        <Input
-          id="report-heading"
-          maxLength={160}
-          value={report.heading}
-          onChange={(e) => set({ heading: e.target.value })}
-        />
-      </Field>
-      <ReportPartsEditor
-        report={report}
-        onChange={set}
-        problem={problemAt(problems, "report.parts")}
-      />
-      <fieldset className="space-y-2">
-        <legend className="text-[13px] font-medium text-ink">
-          Ready-made sentences
-        </legend>
-        <p className="text-[12px] text-subtle">
-          {hasPart(report, "impression")
-            ? "The doctor picks the ones that apply for the impression. Diagone never picks one."
-            : "Not offered now, because the impression is turned off above."}
-        </p>
-        {phrases.map((p, i) => (
-          <div key={i} className="flex items-start gap-1">
-            <Textarea
-              aria-label={`Sentence ${i + 1}`}
-              className="min-h-14"
-              rows={2}
-              maxLength={1000}
-              value={p}
-              onChange={(e) =>
-                set({
-                  phrases: phrases.map((x, j) =>
-                    j === i ? e.target.value : x,
-                  ),
-                })
-              }
-            />
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={`Remove sentence ${i + 1}`}
-              onClick={() =>
-                set({ phrases: phrases.filter((_, j) => j !== i) })
-              }
-            >
-              <X />
-            </Button>
-          </div>
-        ))}
-        <FieldError>{problemAt(problems, "report.phrases")}</FieldError>
-        <Button
-          variant="outline"
-          size="sm"
-          disabled={phrases.length >= 40}
-          onClick={() => set({ phrases: [...phrases, ""] })}
-        >
-          <Plus /> Add sentence
-        </Button>
-      </fieldset>
-      <CheckRow
-        label="The doctor must choose normal or abnormal before signing"
-        checked={report.resultRequired}
-        onChange={(resultRequired) => set({ resultRequired })}
-      />
-    </div>
   );
 }
