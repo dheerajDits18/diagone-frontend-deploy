@@ -35,6 +35,9 @@ import { LiveUserDetail } from "@/features/users/UserDetail";
 import { RolesPage } from "@/features/roles/RolesPage";
 import { CompanyProfilePage } from "@/features/companies/CompanyProfilePage";
 import { RoleEditor } from "@/features/roles/RoleEditor";
+import { TestsPage } from "@/features/tests/TestsPage";
+import { HistoryQuestionsPage } from "@/features/tests/HistoryQuestionsPage";
+import { TestEditorPage } from "@/features/tests/TestEditorPage";
 
 /** Keyed by the path, so each screen eases in when you move between them. */
 export function RouteOutlet() {
@@ -64,6 +67,9 @@ function RouteContent() {
         "diagnosis-",
         "users",
         "user-",
+        "tests",
+        "tests-history",
+        "tests-",
       ].includes(match.def.id));
   const simulated = useSimulatedLoad(
     match.def?.prefix
@@ -157,6 +163,12 @@ function RouteContent() {
       return <LiveUserDetail key={param} id={param} />;
     case "company-profile":
       return <CompanyProfilePage />;
+    case "tests":
+      return <TestsPage />;
+    case "tests-history":
+      return <HistoryQuestionsPage />;
+    case "tests-":
+      return <TestEditorPage key={param} id={param} />;
     case "roles":
       return <RolesPage />;
     case "role-": {
