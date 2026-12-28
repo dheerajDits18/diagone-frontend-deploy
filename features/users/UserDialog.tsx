@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import type { LicenceProfession } from "@/types/domain";
 import { useCatalog } from "@/context/Catalog";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -65,6 +66,10 @@ interface FormState {
   practiceId: string;
   referringProviderId: string;
   technicianId: string;
+  licenceProfession: "" | LicenceProfession;
+  licenceNumber: string;
+  licenceState: string;
+  licenceExpiresOn: string;
 }
 
 const NONE = "__none";
@@ -73,7 +78,9 @@ const same = (a: unknown, b: unknown) =>
   Array.isArray(a) || Array.isArray(b)
     ? [...((a as string[]) ?? [])].sort().join() ===
       [...((b as string[]) ?? [])].sort().join()
-    : (a ?? "") === (b ?? "");
+    : (a && typeof a === "object") || (b && typeof b === "object")
+      ? JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
+      : (a ?? "") === (b ?? "");
 
 /** The fields of `input` that differ from the saved user. An empty optional field is left as it is. */
 function changedFields(user: ApiUser, input: UserInput): Partial<UserInput> {
@@ -116,12 +123,26 @@ function UserForm({
     practiceId: user?.practiceId ?? "",
     referringProviderId: user?.referringProviderId ?? "",
     technicianId: user?.technicianId ?? "",
+    licenceProfession: user?.licence?.profession ?? "",
+    licenceNumber: user?.licence?.number ?? "",
+    licenceState: user?.licence?.state ?? "",
+    licenceExpiresOn: user?.licence?.expiresOn ?? "",
   }));
   const [tried, setTried] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
 
   const role = roles.roles.find((r) => r.key === f.roleKey);
   const scope = role?.scope;
+  // L3: a role that signs as the lab's specialist needs a licence to sign.
+  const signsLab = !!role?.permissions.includes("report:sign_lab");
+  const licenceParts = [
+    f.licenceProfession,
+    f.licenceNumber.trim(),
+    f.licenceState.trim(),
+    f.licenceExpiresOn,
+  ];
+  const licenceFilled = licenceParts.every(Boolean);
+  const licenceStarted = licenceParts.some(Boolean);
   // A technician profile has one login. Offer only profiles no other user holds.
   const linked = useLoad<ApiUser[]>(
     scope === "assigned" ? "users:technician-links" : null,
@@ -160,6 +181,14 @@ function UserForm({
       scope === "location" && f.locationIds.length === 0
         ? "Pick at least one location."
         : null,
+    licence:
+      signsLab && licenceStarted && !licenceFilled
+        ? "Fill in all four licence details, or leave them all empty."
+        : signsLab &&
+            f.licenceState.trim() &&
+            !/^[A-Za-z]{2}$/.test(f.licenceState.trim())
+          ? "Use the two-letter state code, for example TX."
+          : null,
   };
   const E = (k: keyof typeof errors) => (tried ? errors[k] : null);
   const primary =
@@ -191,6 +220,17 @@ function UserForm({
       referringProviderId:
         scope === "practice" ? opt(f.referringProviderId) : undefined,
       technicianId: scope === "assigned" ? f.technicianId : undefined,
+      licence:
+        signsLab && licenceFilled
+          ? {
+              profession: f.licenceProfession as LicenceProfession,
+              number: f.licenceNumber.trim(),
+              state: f.licenceState.trim().toUpperCase(),
+              expiresOn: f.licenceExpiresOn,
+            }
+          : user?.licence
+            ? null
+            : undefined,
     };
     setBusy(true);
     try {
@@ -430,6 +470,67 @@ function UserForm({
             </Field>
           )}
         </fieldset>
+
+        {signsLab && (
+          <fieldset className="space-y-3" disabled={busy}>
+            <legend className="mb-2 text-[13px] font-semibold">Licence</legend>
+            <p className="text-[12px] text-subtle">
+              Needed to sign test reports as the lab&apos;s specialist. Signing
+              is refused while any part is missing or the licence has expired.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Profession" error={E("licence")}>
+                <Select
+                  value={f.licenceProfession || NONE}
+                  onValueChange={(v) =>
+                    setF({
+                      ...f,
+                      licenceProfession:
+                        v === NONE ? "" : (v as LicenceProfession),
+                    })
+                  }
+                >
+                  <SelectTrigger aria-label="Profession">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NONE}>Not set</SelectItem>
+                    <SelectItem value="audiologist">Audiologist</SelectItem>
+                    <SelectItem value="physician">Physician</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field label="Licence number">
+                <Input
+                  value={f.licenceNumber}
+                  maxLength={40}
+                  onChange={(e) =>
+                    setF({ ...f, licenceNumber: e.target.value })
+                  }
+                />
+              </Field>
+              <Field label="State">
+                <Input
+                  value={f.licenceState}
+                  maxLength={2}
+                  placeholder="TX"
+                  onChange={(e) =>
+                    setF({ ...f, licenceState: e.target.value.toUpperCase() })
+                  }
+                />
+              </Field>
+              <Field label="Expires on">
+                <Input
+                  type="date"
+                  value={f.licenceExpiresOn}
+                  onChange={(e) =>
+                    setF({ ...f, licenceExpiresOn: e.target.value })
+                  }
+                />
+              </Field>
+            </div>
+          </fieldset>
+        )}
 
         {usesLocations && (
           <fieldset className="space-y-3" disabled={busy}>

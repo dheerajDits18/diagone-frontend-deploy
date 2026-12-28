@@ -54,30 +54,35 @@ export function Dashboard() {
 function AnalyticsGroups({
   f,
   revenueLink,
+  showMoney = true,
 }: {
   f: number;
   revenueLink?: string;
+  /** False leaves out revenue and what patients pay. */
+  showMoney?: boolean;
 }) {
   const data = useData();
   return (
     <>
       <GroupTitle>Performance</GroupTitle>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <ChartCard
-          title="Revenue"
-          to={revenueLink}
-          kpi={formatCurrency(sc(8169, Math.min(f, 1.4)))}
-          kpiLabel="Avg out of pocket"
-        >
-          <BarChart
-            label="Revenue by month"
-            data={MONTHS.map((m, i) => ({
-              label: m.slice(0, 3),
-              value: sc([142000, 198000, 96000, 168000][i], f),
-            }))}
-            fmt={(n) => `$${Math.round(n / 1000)}k`}
-          />
-        </ChartCard>
+        {showMoney && (
+          <ChartCard
+            title="Revenue"
+            to={revenueLink}
+            kpi={formatCurrency(sc(8169, Math.min(f, 1.4)))}
+            kpiLabel="Avg out of pocket"
+          >
+            <BarChart
+              label="Revenue by month"
+              data={MONTHS.map((m, i) => ({
+                label: m.slice(0, 3),
+                value: sc([142000, 198000, 96000, 168000][i], f),
+              }))}
+              fmt={(n) => `$${Math.round(n / 1000)}k`}
+            />
+          </ChartCard>
+        )}
         <ChartCard
           title="Appointment utilization"
           kpi={`${Math.min(96, Math.round(71 * (0.9 + (f % 0.2))))}%`}
@@ -143,20 +148,22 @@ function AnalyticsGroups({
             ]}
           />
         </ChartCard>
-        <ChartCard
-          title="Avg out of pocket"
-          kpi={formatCurrency(8169)}
-          kpiLabel="Avg out of pocket"
-        >
-          <BarChart
-            label="Average out of pocket by month"
-            data={MONTHS.map((m, i) => ({
-              label: m.slice(0, 3),
-              value: [42, 71, 36, 58][i],
-            }))}
-            fmt={(n) => `$${Math.round(n)}`}
-          />
-        </ChartCard>
+        {showMoney && (
+          <ChartCard
+            title="Avg out of pocket"
+            kpi={formatCurrency(8169)}
+            kpiLabel="Avg out of pocket"
+          >
+            <BarChart
+              label="Average out of pocket by month"
+              data={MONTHS.map((m, i) => ({
+                label: m.slice(0, 3),
+                value: [42, 71, 36, 58][i],
+              }))}
+              fmt={(n) => `$${Math.round(n)}`}
+            />
+          </ChartCard>
+        )}
         <ChartCard
           title="Top ordering providers"
           kpi={sc(1767, f)}
@@ -225,7 +232,9 @@ function AnalyticsGroups({
   );
 }
 
+/** Also for the owner, the lab's specialist and custom roles: each sees only the cards their permissions allow. */
 function OpsDashboard() {
+  const { can } = useAuth();
   const data = useData();
   const [filters, setFilters] = React.useState<DashFilters>(DEFAULT_FILTERS);
   const f = filterFactor(filters);
@@ -259,33 +268,41 @@ function OpsDashboard() {
             caption="Appointments"
             to="schedule"
           />
-          <ChartCard
-            title="Total calls made"
-            kpi={sc(2675, Math.min(f, 1))}
-            kpiLabel="Total calls"
-          >
-            <BarChart
-              label="Calls per day"
-              color="#4b8ef5"
-              data={["Dec 9", "Dec 10", "Dec 11", "Dec 14", "Dec 15"].map(
-                (d, i) => ({ label: d, value: [420, 690, 300, 520, 360][i] }),
-              )}
+          {can("booking:confirm") && (
+            <ChartCard
+              title="Total calls made"
+              kpi={sc(2675, Math.min(f, 1))}
+              kpiLabel="Total calls"
+            >
+              <BarChart
+                label="Calls per day"
+                color="#4b8ef5"
+                data={["Dec 9", "Dec 10", "Dec 11", "Dec 14", "Dec 15"].map(
+                  (d, i) => ({ label: d, value: [420, 690, 300, 520, 360][i] }),
+                )}
+              />
+            </ChartCard>
+          )}
+          {can("intake:manage") && (
+            <RatioCard
+              title="Fax inbox"
+              eyebrow="To process"
+              value={
+                data.intake.filter(
+                  (i) => i.status === "new" || i.status === "in_review",
+                ).length
+              }
+              total={data.intake.filter((i) => i.status !== "deleted").length}
+              caption="Faxes and emails"
+              to="fax"
             />
-          </ChartCard>
-          <RatioCard
-            title="Fax inbox"
-            eyebrow="To process"
-            value={
-              data.intake.filter(
-                (i) => i.status === "new" || i.status === "in_review",
-              ).length
-            }
-            total={data.intake.filter((i) => i.status !== "deleted").length}
-            caption="Faxes and emails"
-            to="fax"
-          />
+          )}
         </div>
-        <AnalyticsGroups f={f} revenueLink="dashboard-revenue" />
+        <AnalyticsGroups
+          f={f}
+          revenueLink="dashboard-revenue"
+          showMoney={can("billing:manage")}
+        />
       </PageBody>
     </div>
   );

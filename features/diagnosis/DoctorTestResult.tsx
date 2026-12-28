@@ -3,11 +3,7 @@
 import * as React from "react";
 import { FileText } from "lucide-react";
 import { toast } from "sonner";
-import type {
-  DiagnosisReport,
-  NormalAbnormal,
-  Signature,
-} from "@/types/domain";
+import type { DiagnosisReport, NormalAbnormal } from "@/types/domain";
 import type { ApiOrder } from "@/lib/api-types";
 import { useAuth } from "@/context/AuthContext";
 import { useCatalog } from "@/context/Catalog";
@@ -18,8 +14,6 @@ import { Pill } from "@/components/shared/StatusPill";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { LineTabs } from "@/components/ui/tabs";
 import {
   Select,
   SelectContent,
@@ -27,17 +21,25 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  documentUrl,
-  orderApi,
-  resultFileUrl,
-  type ReportInput,
-} from "@/lib/orders-api";
+import { documentUrl, orderApi, type ReportInput } from "@/lib/orders-api";
 import { patientName } from "@/lib/order-status";
 import { fmtStamp, fmtUS } from "@/lib/dates";
 import { emptyReport } from "@/lib/report";
+import {
+  ClinicianDiagnoses,
+  NotSignedYet,
+  SignerBanners,
+  SignerLicenceNote,
+  signerRefusal,
+  useLabSigner,
+} from "./LabSigner";
+import { PatientRecord } from "./PatientRecord";
+import { SignDialog } from "./SignDialog";
 
-const NA_OPTIONS: { value: Exclude<NormalAbnormal, "">; label: string }[] = [
+export const NA_OPTIONS: {
+  value: Exclude<NormalAbnormal, "">;
+  label: string;
+}[] = [
   { value: "normal", label: "Normal" },
   { value: "abnormal", label: "Abnormal" },
 ];
@@ -90,63 +92,7 @@ function formOf(r: DiagnosisReport): ReportInput {
   };
 }
 
-function SignatureRow({ signatures }: { signatures?: Signature[] }) {
-  if (!signatures?.length) return null;
-  return (
-    <ul className="grid gap-3 sm:grid-cols-2">
-      {signatures.map((s) => (
-        <li
-          key={s.id}
-          className="rounded-md border border-hairline px-3 py-2 text-center text-[12px]"
-        >
-          {s.image && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={s.image}
-              alt={`Signature of ${s.signerName}`}
-              className="mx-auto h-12 object-contain"
-            />
-          )}
-          <p className="font-medium">{s.signerName}</p>
-          <p className="text-subtle">{fmtStamp(s.signedAt)}</p>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** The patient's saved answers, with each question's text from the question set the technician used. */
-function HistoryAnswers({ order }: { order: ApiOrder }) {
-  const L = useCatalog();
-  const resp = order.results?.medicalHistory ?? order.medicalHistoryDraft;
-  if (!resp)
-    return (
-      <p className="text-[12.5px] text-subtle">
-        No medical history was recorded.
-      </p>
-    );
-  const set = L.reference?.questionSets?.find(
-    (q) => q.id === resp.questionSetId && q.version === resp.questionSetVersion,
-  );
-  return (
-    <ol className="space-y-2.5 text-[12.5px]">
-      {resp.answers.map((a, i) => (
-        <li key={a.questionId}>
-          <p className="font-medium">
-            {i + 1}.{" "}
-            {set?.questions.find((q) => q.id === a.questionId)?.prompt ??
-              a.questionId}
-          </p>
-          <p className="text-muted">
-            {a.value.split("|").join(", ") || "—"}
-            {a.explanation ? `: ${a.explanation}` : ""}
-          </p>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
+/** The fixed form, for orders placed before the per-test form. */
 export function DoctorTestResult({
   order,
   onChanged,
@@ -166,14 +112,12 @@ export function DoctorTestResult({
   }));
   const [tried, setTried] = React.useState(false);
   const [preview, setPreview] = React.useState(false);
-  const [confirmed, setConfirmed] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
-  const [rightTab, setRightTab] = React.useState<
-    "history" | "order" | "document"
-  >("history");
+  const lab = useLabSigner(order);
+  /** Why the API refused this signer: kept on screen. */
+  const [blocked, setBlocked] = React.useState<string | null>(null);
 
-  const t = (id: string) =>
-    order.tests.find((x) => L.test(x.testId)?.code === id);
+  const t = (id: string) => order.tests.find((x) => x.test.code === id);
   const note = (id: string) => {
     const x = t(id);
     if (!x) return " (not ordered)";
@@ -204,7 +148,7 @@ export function DoctorTestResult({
   const E = (k: keyof typeof errors) => (tried ? errors[k] : null);
   const set = (patch: Partial<DiagnosisReport>) =>
     setR((x) => ({ ...x, ...patch }));
-  const dis = finalized || busy;
+  const dis = finalized || busy || lab.doctorBeside || lab.mayNotWrite;
 
   const run = async (work: () => Promise<ApiOrder>, done: () => void) => {
     if (busy) return;
@@ -212,8 +156,13 @@ export function DoctorTestResult({
     try {
       onChanged(await work());
       done();
-    } catch {
-      // The API client has already toasted the failure.
+    } catch (e) {
+      // The API client has already toasted the failure; a signer refusal also stays on screen.
+      const refusal = signerRefusal(e);
+      if (refusal) {
+        setBlocked(refusal);
+        setPreview(false);
+      }
     } finally {
       setBusy(false);
     }
@@ -231,7 +180,6 @@ export function DoctorTestResult({
     setTried(true);
     if (Object.values(errors).some(Boolean))
       return toast.error("Please complete the highlighted fields");
-    setConfirmed(false);
     setPreview(true);
   };
   const confirm = () =>
@@ -286,12 +234,16 @@ export function DoctorTestResult({
             <Button variant="outline" disabled={!pdf} onClick={openPdf}>
               <FileText className="!size-3.5" /> View final report
             </Button>
-          ) : (
+          ) : lab.doctorBeside || lab.mayNotWrite ? undefined : (
             <>
               <Button variant="outline" disabled={busy} onClick={save}>
                 Save
               </Button>
-              <Button disabled={busy} onClick={submit}>
+              <Button
+                disabled={busy || lab.licenceBad}
+                title={lab.licenceBad ? lab.check?.message : undefined}
+                onClick={submit}
+              >
                 Submit
               </Button>
             </>
@@ -304,10 +256,12 @@ export function DoctorTestResult({
             tone="success"
             title={`Signed by ${order.report!.finalizedBy} on ${fmtStamp(order.report!.finalizedAt!)}`}
           >
+            <SignerLicenceNote order={order} />
             The final report is saved as a PDF and can be downloaded from the
             order. It has not been sent by email or fax.
           </Banner>
         )}
+        {!finalized && <SignerBanners lab={lab} blocked={blocked} />}
         {!finalized && order.results?.dueDate && (
           <p className="text-[12px] text-subtle">
             Results submitted {fmtStamp(order.results.submittedAt)} by{" "}
@@ -324,423 +278,315 @@ export function DoctorTestResult({
           </span>
         </section>
         <div className="grid gap-4 xl:grid-cols-2">
-          <Section title="Doctor's diagnosis">
-            <div className="space-y-5">
-              <Field
-                label={
-                  <>
-                    <Num n={1} />
-                    Medical History
-                  </>
-                }
-                error={E("medicalHistory")}
-              >
-                {textarea(
-                  "medicalHistory",
-                  "Summarise the relevant history and symptoms",
-                  E("medicalHistory"),
-                )}
-              </Field>
-              <Field
-                label={
-                  <>
-                    <Num n={2} />
-                    Cervical Screening Test (CST) Impression
-                  </>
-                }
-              >
-                <div className="space-y-2">
-                  <Select
-                    value={r.cstOption}
-                    onValueChange={(v) => set({ cstOption: v })}
+          {lab.doctorBeside && !finalized ? (
+            <NotSignedYet />
+          ) : (
+            <Section
+              title={
+                lab.labSigns ? "Lab specialist's report" : "Doctor's diagnosis"
+              }
+            >
+              <div className="space-y-5">
+                <Field
+                  label={
+                    <>
+                      <Num n={1} />
+                      Medical History
+                    </>
+                  }
+                  error={E("medicalHistory")}
+                >
+                  {textarea(
+                    "medicalHistory",
+                    "Summarise the relevant history and symptoms",
+                    E("medicalHistory"),
+                  )}
+                </Field>
+                <Field
+                  label={
+                    <>
+                      <Num n={2} />
+                      Cervical Screening Test (CST) Impression
+                    </>
+                  }
+                >
+                  <div className="space-y-2">
+                    <Select
+                      value={r.cstOption}
+                      onValueChange={(v) => set({ cstOption: v })}
+                      disabled={dis}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select impression" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {cstOptions.map((o) => (
+                          <SelectItem key={o} value={o}>
+                            {o}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {textarea("cstImpression", "Additional CST notes")}
+                  </div>
+                </Field>
+                <Field
+                  label={
+                    <>
+                      <Num n={3} />
+                      Cervical Screening Test (CST)
+                    </>
+                  }
+                  error={E("cstResult")}
+                >
+                  <RadioGroup
+                    name="cst"
+                    value={r.cstResult}
+                    onChange={(v) => set({ cstResult: v })}
+                    options={NA_OPTIONS}
                     disabled={dis}
+                  />
+                </Field>
+                <Field
+                  label={
+                    <>
+                      <Num n={4} />
+                      Clinical Test of Sensory Interaction on Balance Impression
+                      <span className="font-normal text-subtle">
+                        {note("ctsib")}
+                      </span>
+                    </>
+                  }
+                >
+                  <CheckRow
+                    label="Enable Interpretation"
+                    checked={r.ctsibInterpretation}
+                    onChange={(v) =>
+                      set({
+                        ctsibInterpretation: v,
+                        ctsibResult: v ? r.ctsibResult : "",
+                      })
+                    }
+                    disabled={dis}
+                  />
+                </Field>
+                <Field
+                  label={
+                    <>
+                      <Num n={5} />
+                      Clinical Test of Sensory Interaction on Balance
+                    </>
+                  }
+                  error={E("ctsibResult")}
+                >
+                  <RadioGroup
+                    name="ctsib"
+                    value={r.ctsibResult}
+                    onChange={(v) => set({ ctsibResult: v })}
+                    options={NA_OPTIONS}
+                    disabled={dis || !r.ctsibInterpretation}
+                  />
+                </Field>
+                <Field
+                  label={
+                    <>
+                      <Num n={6} />
+                      Tympanometry Impression
+                      <span className="font-normal text-subtle">
+                        {note("tymp")}
+                      </span>
+                    </>
+                  }
+                >
+                  <CheckRow
+                    label="Enable Interpretation"
+                    checked={r.tympInterpretation}
+                    onChange={(v) =>
+                      set({
+                        tympInterpretation: v,
+                        tympResult: v ? r.tympResult : "",
+                      })
+                    }
+                    disabled={dis}
+                  />
+                </Field>
+                <Field
+                  label={
+                    <>
+                      <Num n={7} />
+                      Tympanometry
+                    </>
+                  }
+                  error={E("tympResult")}
+                >
+                  <RadioGroup
+                    name="tymp"
+                    value={r.tympResult}
+                    onChange={(v) => set({ tympResult: v })}
+                    options={NA_OPTIONS}
+                    disabled={dis || !r.tympInterpretation}
+                  />
+                </Field>
+                <Field
+                  label={
+                    <>
+                      <Num n={8} />
+                      Otoacoustic Emission Impression
+                      <span className="font-normal text-subtle">
+                        {note("oae")}
+                      </span>
+                    </>
+                  }
+                >
+                  <CheckRow
+                    label="Enable Interpretation"
+                    checked={r.oaeInterpretation}
+                    onChange={(v) => set({ oaeInterpretation: v })}
+                    disabled={dis}
+                  />
+                </Field>
+                <Field
+                  label={
+                    <>
+                      <Num n={9} />
+                      Auditory Brain Response Impression
+                      <span className="font-normal text-subtle">
+                        {note("abr")}
+                      </span>
+                    </>
+                  }
+                >
+                  <CheckRow
+                    label="Enable Interpretation"
+                    checked={r.abrInterpretation}
+                    onChange={(v) =>
+                      set({
+                        abrInterpretation: v,
+                        abrResult: v ? r.abrResult : "",
+                      })
+                    }
+                    disabled={dis}
+                  />
+                </Field>
+                <Field
+                  label={
+                    <>
+                      <Num n={10} />
+                      Auditory Brain Response
+                    </>
+                  }
+                  error={E("abrResult")}
+                >
+                  <RadioGroup
+                    name="abr"
+                    value={r.abrResult}
+                    onChange={(v) => set({ abrResult: v })}
+                    options={NA_OPTIONS}
+                    disabled={dis || !r.abrInterpretation}
+                  />
+                </Field>
+                <Field
+                  label={
+                    <>
+                      <Num n={11} />
+                      oVEMP
+                      <span className="font-normal text-subtle">
+                        {note("ovemp")}
+                      </span>
+                    </>
+                  }
+                >
+                  <RadioGroup
+                    name="ovemp"
+                    value={r.ovempResult}
+                    onChange={(v) => set({ ovempResult: v })}
+                    options={NA_OPTIONS}
+                    disabled={dis}
+                  />
+                </Field>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field
+                    label={
+                      <>
+                        <Num n={12} />
+                        Right Amplitude
+                      </>
+                    }
                   >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select impression" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {cstOptions.map((o) => (
-                        <SelectItem key={o} value={o}>
-                          {o}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {textarea("cstImpression", "Additional CST notes")}
-                </div>
-              </Field>
-              <Field
-                label={
-                  <>
-                    <Num n={3} />
-                    Cervical Screening Test (CST)
-                  </>
-                }
-                error={E("cstResult")}
-              >
-                <RadioGroup
-                  name="cst"
-                  value={r.cstResult}
-                  onChange={(v) => set({ cstResult: v })}
-                  options={NA_OPTIONS}
-                  disabled={dis}
-                />
-              </Field>
-              <Field
-                label={
-                  <>
-                    <Num n={4} />
-                    Clinical Test of Sensory Interaction on Balance Impression
-                    <span className="font-normal text-subtle">
-                      {note("ctsib")}
-                    </span>
-                  </>
-                }
-              >
-                <CheckRow
-                  label="Enable Interpretation"
-                  checked={r.ctsibInterpretation}
-                  onChange={(v) =>
-                    set({
-                      ctsibInterpretation: v,
-                      ctsibResult: v ? r.ctsibResult : "",
-                    })
-                  }
-                  disabled={dis}
-                />
-              </Field>
-              <Field
-                label={
-                  <>
-                    <Num n={5} />
-                    Clinical Test of Sensory Interaction on Balance
-                  </>
-                }
-                error={E("ctsibResult")}
-              >
-                <RadioGroup
-                  name="ctsib"
-                  value={r.ctsibResult}
-                  onChange={(v) => set({ ctsibResult: v })}
-                  options={NA_OPTIONS}
-                  disabled={dis || !r.ctsibInterpretation}
-                />
-              </Field>
-              <Field
-                label={
-                  <>
-                    <Num n={6} />
-                    Tympanometry Impression
-                    <span className="font-normal text-subtle">
-                      {note("tymp")}
-                    </span>
-                  </>
-                }
-              >
-                <CheckRow
-                  label="Enable Interpretation"
-                  checked={r.tympInterpretation}
-                  onChange={(v) =>
-                    set({
-                      tympInterpretation: v,
-                      tympResult: v ? r.tympResult : "",
-                    })
-                  }
-                  disabled={dis}
-                />
-              </Field>
-              <Field
-                label={
-                  <>
-                    <Num n={7} />
-                    Tympanometry
-                  </>
-                }
-                error={E("tympResult")}
-              >
-                <RadioGroup
-                  name="tymp"
-                  value={r.tympResult}
-                  onChange={(v) => set({ tympResult: v })}
-                  options={NA_OPTIONS}
-                  disabled={dis || !r.tympInterpretation}
-                />
-              </Field>
-              <Field
-                label={
-                  <>
-                    <Num n={8} />
-                    Otoacoustic Emission Impression
-                    <span className="font-normal text-subtle">
-                      {note("oae")}
-                    </span>
-                  </>
-                }
-              >
-                <CheckRow
-                  label="Enable Interpretation"
-                  checked={r.oaeInterpretation}
-                  onChange={(v) => set({ oaeInterpretation: v })}
-                  disabled={dis}
-                />
-              </Field>
-              <Field
-                label={
-                  <>
-                    <Num n={9} />
-                    Auditory Brain Response Impression
-                    <span className="font-normal text-subtle">
-                      {note("abr")}
-                    </span>
-                  </>
-                }
-              >
-                <CheckRow
-                  label="Enable Interpretation"
-                  checked={r.abrInterpretation}
-                  onChange={(v) =>
-                    set({
-                      abrInterpretation: v,
-                      abrResult: v ? r.abrResult : "",
-                    })
-                  }
-                  disabled={dis}
-                />
-              </Field>
-              <Field
-                label={
-                  <>
-                    <Num n={10} />
-                    Auditory Brain Response
-                  </>
-                }
-                error={E("abrResult")}
-              >
-                <RadioGroup
-                  name="abr"
-                  value={r.abrResult}
-                  onChange={(v) => set({ abrResult: v })}
-                  options={NA_OPTIONS}
-                  disabled={dis || !r.abrInterpretation}
-                />
-              </Field>
-              <Field
-                label={
-                  <>
-                    <Num n={11} />
-                    oVEMP
-                    <span className="font-normal text-subtle">
-                      {note("ovemp")}
-                    </span>
-                  </>
-                }
-              >
-                <RadioGroup
-                  name="ovemp"
-                  value={r.ovempResult}
-                  onChange={(v) => set({ ovempResult: v })}
-                  options={NA_OPTIONS}
-                  disabled={dis}
-                />
-              </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field
-                  label={
-                    <>
-                      <Num n={12} />
-                      Right Amplitude
-                    </>
-                  }
-                >
-                  <Input
-                    disabled={dis}
-                    value={r.rightAmplitude}
-                    onChange={(e) => set({ rightAmplitude: e.target.value })}
-                    placeholder="e.g. 18.2 µV"
-                  />
-                </Field>
-                <Field
-                  label={
-                    <>
-                      <Num n={13} />
-                      Left Amplitude
-                    </>
-                  }
-                >
-                  <Input
-                    disabled={dis}
-                    value={r.leftAmplitude}
-                    onChange={(e) => set({ leftAmplitude: e.target.value })}
-                    placeholder="e.g. 9.6 µV"
-                  />
-                </Field>
-              </div>
-              <Field
-                label={
-                  <>
-                    <Num n={14} />
-                    Electrocochleography Impression
-                    <span className="font-normal text-subtle">
-                      {note("ecochg")}
-                    </span>
-                  </>
-                }
-              >
-                {textarea("ecochgImpression", "SP/AP ratio and impression")}
-              </Field>
-              <Field
-                label={
-                  <>
-                    <Num n={15} />
-                    Recommendation
-                  </>
-                }
-                error={E("recommendation")}
-              >
-                {textarea(
-                  "recommendation",
-                  "Next steps for the referring provider",
-                  E("recommendation"),
-                )}
-              </Field>
-            </div>
-          </Section>
-          <div className="space-y-4">
-            <section className="rounded-md border border-hairline bg-surface">
-              <div className="flex flex-wrap items-center gap-3 border-b border-hairline px-5 pt-2">
-                <h2 className="text-[15px] font-semibold">
-                  Patient Test Result
-                </h2>
-                <div className="ml-auto">
-                  <LineTabs
-                    value={rightTab}
-                    onChange={setRightTab}
-                    tabs={[
-                      { value: "history", label: "History" },
-                      { value: "order", label: "Order" },
-                      { value: "document", label: "Document" },
-                    ]}
-                  />
-                </div>
-              </div>
-              <div className="space-y-4 px-5 py-4">
-                {rightTab === "history" && (
-                  <>
-                    <HistoryAnswers order={order} />
-                    <SignatureRow signatures={order.historySignatures} />
-                  </>
-                )}
-                {rightTab === "order" && (
-                  <>
-                    <ul className="space-y-3 text-[12.5px]">
-                      {order.tests.map((x) => {
-                        const tt = L.test(x.testId);
-                        return (
-                          <li key={x.id}>
-                            <p className="font-medium">
-                              {tt?.testingPrompt ?? tt?.name}
-                            </p>
-                            <p
-                              className={
-                                x.status === "performed" ? "" : "text-accent"
-                              }
-                            >
-                              {x.status === "performed"
-                                ? "Yes"
-                                : x.status === "pending"
-                                  ? "Not recorded"
-                                  : "No"}
-                            </p>
-                            {x.notes && <p className="text-muted">{x.notes}</p>}
-                            {x.declination && (
-                              <p className="text-muted">
-                                {x.declination.reason}.{" "}
-                                {x.declination.explanation}
-                              </p>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                    <SignatureRow
-                      signatures={
-                        order.testingSignatures ??
-                        order.results?.testingInfoSignatures
-                      }
+                    <Input
+                      disabled={dis}
+                      value={r.rightAmplitude}
+                      onChange={(e) => set({ rightAmplitude: e.target.value })}
+                      placeholder="e.g. 18.2 µV"
                     />
-                  </>
-                )}
-                {rightTab === "document" && (
-                  <ul className="space-y-3 text-[12.5px]">
-                    {order.tests.map((x, i) => (
-                      <li key={x.id}>
-                        <p className="font-medium">
-                          {i + 1}. {L.test(x.testId)?.name}
-                        </p>
-                        {x.resultFiles.length ? (
-                          x.resultFiles.map((f) => (
-                            <button
-                              key={f.id}
-                              type="button"
-                              className="flex items-center gap-1.5 text-primary hover:underline"
-                              onClick={() =>
-                                window.open(
-                                  resultFileUrl(order.id, x.id, f.id),
-                                  "_blank",
-                                  "noopener",
-                                )
-                              }
-                            >
-                              <FileText className="size-3.5" /> {f.fileName}
-                            </button>
-                          ))
-                        ) : (
-                          <p className="text-subtle">
-                            {x.status === "performed" ? "No files" : "Declined"}
-                          </p>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                  </Field>
+                  <Field
+                    label={
+                      <>
+                        <Num n={13} />
+                        Left Amplitude
+                      </>
+                    }
+                  >
+                    <Input
+                      disabled={dis}
+                      value={r.leftAmplitude}
+                      onChange={(e) => set({ leftAmplitude: e.target.value })}
+                      placeholder="e.g. 9.6 µV"
+                    />
+                  </Field>
+                </div>
+                <Field
+                  label={
+                    <>
+                      <Num n={14} />
+                      Electrocochleography Impression
+                      <span className="font-normal text-subtle">
+                        {note("ecochg")}
+                      </span>
+                    </>
+                  }
+                >
+                  {textarea("ecochgImpression", "SP/AP ratio and impression")}
+                </Field>
+                <Field
+                  label={
+                    <>
+                      <Num n={15} />
+                      Recommendation
+                    </>
+                  }
+                  error={E("recommendation")}
+                >
+                  {textarea(
+                    "recommendation",
+                    "Next steps for the referring provider",
+                    E("recommendation"),
+                  )}
+                </Field>
               </div>
-            </section>
+            </Section>
+          )}
+          <div className="space-y-4">
+            {lab.labSigns && finalized && (
+              <ClinicianDiagnoses
+                order={order}
+                canAdd={lab.canAddDiagnosis}
+                onChanged={onChanged}
+              />
+            )}
+            <PatientRecord order={order} />
           </div>
         </div>
       </PageBody>
 
-      <Dialog open={preview} onOpenChange={(v) => !busy && setPreview(v)}>
-        <DialogContent
-          title="Sign and finalize"
-          footer={
-            <>
-              <Button
-                variant="outline"
-                disabled={busy}
-                onClick={() => setPreview(false)}
-              >
-                Cancel
-              </Button>
-              <Button disabled={!confirmed || busy} onClick={confirm}>
-                {busy ? "Signing…" : "Confirm Submit"}
-              </Button>
-            </>
-          }
-        >
-          <div className="space-y-4">
-            <CheckRow
-              checked={confirmed}
-              onChange={setConfirmed}
-              label="I have read and confirmed the information in this report"
-            />
-            <p className="text-[11.5px] text-subtle">
-              Confirming records your electronic signature, locks this version
-              and saves the final report as a PDF on the portal. It is not sent
-              by email or fax.
-            </p>
-          </div>
-        </DialogContent>
-      </Dialog>
+      {preview && (
+        <SignDialog
+          busy={busy}
+          onClose={() => setPreview(false)}
+          onConfirm={confirm}
+        />
+      )}
     </div>
   );
 }

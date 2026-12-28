@@ -21,6 +21,8 @@ import {
   personaForCustomRole,
   viewForScope,
   viewOf,
+  shownPermissions,
+  HIDDEN_PERMISSIONS,
 } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
 
@@ -37,6 +39,7 @@ const slug = (s: string) =>
 /** Create or edit a role: details, data scope and a permission picker grouped by module. */
 export function RoleEditor({ roleKey }: { roleKey?: string }) {
   const data = useData();
+  const permissions = shownPermissions(data.permissions);
   const { def: me } = useAuth();
   const existing = roleKey
     ? data.roles.find((r) => r.key === roleKey)
@@ -61,7 +64,7 @@ export function RoleEditor({ roleKey }: { roleKey?: string }) {
     : [];
   const canGrant = (p: Permission) =>
     me.isSuperAdmin || me.permissions.includes(p);
-  const modules = [...new Set(data.permissions.map((p) => p.module))];
+  const modules = [...new Set(permissions.map((p) => p.module))];
 
   const errors = {
     key: !isNew
@@ -93,7 +96,7 @@ export function RoleEditor({ roleKey }: { roleKey?: string }) {
     }));
   const toggleModule = (m: string, on: boolean) =>
     setF((s) => {
-      const keys = data.permissions
+      const keys = permissions
         .filter((p) => p.module === m && canGrant(p.key))
         .map((p) => p.key);
       return {
@@ -311,11 +314,11 @@ export function RoleEditor({ roleKey }: { roleKey?: string }) {
         </Section>
 
         <Section
-          title={`Permissions${locked ? "" : ` (${f.permissions.length} of ${data.permissions.length})`}`}
+          title={`Permissions${locked ? "" : ` (${f.permissions.filter((k) => !HIDDEN_PERMISSIONS.has(k)).length} of ${permissions.length})`}`}
         >
           <div className="grid gap-3 lg:grid-cols-2">
             {modules.map((m) => {
-              const perms = data.permissions.filter((p) => p.module === m);
+              const perms = permissions.filter((p) => p.module === m);
               const grantable = perms.filter((p) => canGrant(p.key));
               const allOn =
                 locked ||

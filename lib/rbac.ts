@@ -126,6 +126,12 @@ export const BUILT_IN_PERMISSION_DEFS: PermissionDefinition[] = [
     "Write, attest and finalize the doctor's diagnosis.",
   ),
   P(
+    "report:sign_lab",
+    "Reports",
+    "Sign as the lab specialist",
+    "Read results and sign test reports at locations where the lab signs, or send results back to the technician.",
+  ),
+  P(
     "report:view_final",
     "Reports",
     "View final reports",
@@ -192,6 +198,12 @@ export const BUILT_IN_PERMISSION_DEFS: PermissionDefinition[] = [
     "Change the company's logo and contact details shown on its reports.",
   ),
   P(
+    "test:manage",
+    "Tests",
+    "Manage tests",
+    "Turn tests on or off, add the company's own, and set their questions, limits, preparation and report wording.",
+  ),
+  P(
     "company:manage",
     "Platform",
     "Manage companies",
@@ -210,6 +222,19 @@ export const BUILT_IN_PERMISSION_DEFS: PermissionDefinition[] = [
     "Sign in as another platform account for 30 minutes. Every action is audited.",
   ),
 ];
+
+/**
+ * Permissions no screen shows. "Act as another user" is hidden for the demo (Fix 3): it asks for an
+ * internal user ID that no screen shows. A role that holds it keeps it.
+ */
+export const HIDDEN_PERMISSIONS: ReadonlySet<string> = new Set([
+  "user:impersonate",
+]);
+
+/** The permissions a screen may list. */
+export function shownPermissions<T extends { key: string }>(defs: T[]): T[] {
+  return defs.filter((p) => !HIDDEN_PERMISSIONS.has(p.key));
+}
 
 /** A built-in role: shared by every company, and the Super Admin role is the platform kind. */
 const R = (
@@ -314,6 +339,29 @@ export const BUILT_IN_ROLES: Record<BuiltInRoleKey, RoleDefinition> = {
     ],
     home: "dashboard",
     scope: "assigned",
+    kind: "operator",
+  }),
+  lab_specialist: R({
+    key: "lab_specialist",
+    label: "Lab Specialist",
+    shortLabel: "Specialist",
+    description:
+      "Reads test results and signs the test reports at their locations, where the lab signs.",
+    persona: {
+      name: "Rachel Stein",
+      title: "Clinical audiologist",
+      org: "Diagone Austin North",
+      scopeId: "dl_austin_n",
+    },
+    permissions: [
+      "order:view_assigned",
+      "results:view",
+      "report:sign_lab",
+      "report:view_final",
+      "phi:reveal",
+    ],
+    home: "dashboard",
+    scope: "location",
     kind: "operator",
   }),
   operations: R({

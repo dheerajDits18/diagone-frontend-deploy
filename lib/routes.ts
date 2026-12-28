@@ -122,8 +122,9 @@ export const ROUTES: RouteDef[] = [
     id: "diagnosis-",
     prefix: true,
     title: "Test result",
-    roles: ["doctor"],
-    permission: "report:diagnose",
+    // The referring doctor, or the lab's specialist where the lab signs (L2). The API decides which.
+    roles: ["doctor", "operations"],
+    anyPermission: ["report:diagnose", "report:sign_lab"],
     navParent: "orders",
   },
   {
@@ -207,6 +208,28 @@ export const ROUTES: RouteDef[] = [
     roles: ["operations"],
     permission: "user:manage",
     nav: { label: "Users", icon: "Users", group: "admin" },
+  },
+  {
+    id: "tests",
+    title: "Tests",
+    roles: ["operations"],
+    permission: "test:manage",
+    nav: { label: "Tests", icon: "FlaskConical", group: "admin" },
+  },
+  {
+    id: "tests-history",
+    title: "Medical history questions",
+    roles: ["operations"],
+    permission: "test:manage",
+    navParent: "tests",
+  },
+  {
+    id: "tests-",
+    prefix: true,
+    title: "Test",
+    roles: ["operations"],
+    permission: "test:manage",
+    navParent: "tests",
   },
   {
     id: "company-profile",

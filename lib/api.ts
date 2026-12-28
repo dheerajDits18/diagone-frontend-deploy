@@ -76,6 +76,12 @@ async function request(
     if (method !== "GET") notifyFailure(offline, 0, "NETWORK");
     throw new ApiError(offline, 0, "NETWORK");
   }
+  // A file made from what was sent, such as the report preview.
+  if (
+    response.ok &&
+    response.headers.get("content-type")?.startsWith("application/pdf")
+  )
+    return { data: await response.blob() };
   const payload = asRecord(await response.json().catch(() => null));
   if (!response.ok || payload.success === false) {
     const error = asRecord(payload.error);
@@ -188,7 +194,10 @@ export function describeApiError(
     case "HOLD_EXPIRED":
       return "The held time was released. Move the order to a new time first.";
     case "VERSION_CONFLICT":
-      return "Someone else changed this order. It has been reloaded; check it and try again.";
+      // Only order screens reload by themselves. The API names what changed on the others.
+      return !reason.message || /\border\b/.test(reason.message)
+        ? "Someone else changed this order. It has been reloaded; check it and try again."
+        : reason.message;
     case "ORDER_INVALID_STATE":
       return (
         reason.message || "This order can't be changed in its current state."
@@ -206,6 +215,13 @@ export function describeApiError(
     case "IN_USE":
       return (
         reason.message || "This record is still in use, so it can't be removed."
+      );
+    case "SIGNER_NOT_ALLOWED":
+      return reason.message || "Someone else signs this report.";
+    case "LICENCE_INVALID":
+      return (
+        reason.message ||
+        "Your licence details are missing or expired. Ask an administrator to update them."
       );
     case "RATE_LIMITED":
       return "Too many requests. Wait a moment and try again.";

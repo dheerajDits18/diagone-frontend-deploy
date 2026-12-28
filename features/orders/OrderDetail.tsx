@@ -10,6 +10,7 @@ import {
   History,
   Info,
   MapPin,
+  Printer,
   UserCheck,
 } from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -31,6 +32,7 @@ import {
   documentUrl,
   isOpenableKind,
   orderApi,
+  preparationUrl,
   resultFileUrl,
 } from "@/lib/orders-api";
 import {
@@ -38,6 +40,7 @@ import {
   TEST_STATUS_META,
   patientName,
 } from "@/lib/order-status";
+import { openCorrection } from "@/lib/corrections";
 import { fmtStamp, fmtTime, fmtUS } from "@/lib/dates";
 import { formatCurrency } from "@/lib/utils";
 import { DOC_LABEL } from "./Documents";
@@ -128,20 +131,42 @@ export function OrderDetail({
                 <Button onClick={() => navigateTo(`test-${order.id}`)}>
                   {order.status === "scheduled"
                     ? "Perform test"
-                    : "Continue testing"}
+                    : openCorrection(order)
+                      ? "Correct results"
+                      : "Continue testing"}
                 </Button>
               )}
             {role === "doctor" &&
               can("report:diagnose") &&
+              (order.reportSigner === "lab_specialist"
+                ? // L6: the lab's specialist signs; the doctor reads it and adds their diagnosis.
+                  ["result_finalized", "delivered", "delivery_failed"].includes(
+                    order.status,
+                  )
+                : [
+                    "pending_result",
+                    "report_in_progress",
+                    "result_finalized",
+                  ].includes(order.status)) && (
+                <Button onClick={() => navigateTo(`diagnosis-${order.id}`)}>
+                  {order.reportSigner === "lab_specialist"
+                    ? "View report and add diagnosis"
+                    : order.status === "result_finalized"
+                      ? "View report"
+                      : "Write report"}
+                </Button>
+              )}
+            {can("report:sign_lab") &&
+              order.reportSigner === "lab_specialist" &&
               [
                 "pending_result",
                 "report_in_progress",
                 "result_finalized",
+                "delivered",
+                "delivery_failed",
               ].includes(order.status) && (
                 <Button onClick={() => navigateTo(`diagnosis-${order.id}`)}>
-                  {order.status === "result_finalized"
-                    ? "View report"
-                    : "Write report"}
+                  {order.report?.finalizedAt ? "View report" : "Read and sign"}
                 </Button>
               )}
             {order.status === "draft" && (
@@ -261,6 +286,17 @@ function Banners({
     out.push(
       <Banner key="d" tone="info" title="Draft">
         This order has not been submitted. No time is held yet.
+      </Banner>,
+    );
+  const correction = openCorrection(order);
+  if (correction)
+    out.push(
+      <Banner
+        key="sb"
+        tone="info"
+        title={`Results sent back by ${correction.sentBackBy} on ${fmtStamp(correction.sentBackAt)}`}
+      >
+        {correction.reason}
       </Banner>,
     );
   if (order.status === "cancelled")
@@ -442,11 +478,24 @@ function AppointmentTab({
       <Section
         title="Appointment"
         actions={
-          canConfirm && a && MOVABLE.includes(order.status) ? (
-            <Button size="sm" variant="outline-primary" onClick={onMove}>
-              Reschedule
-            </Button>
-          ) : undefined
+          <>
+            {order.hasPreparation && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  window.open(preparationUrl(order.id), "_blank", "noopener")
+                }
+              >
+                <Printer className="!size-3.5" /> Preparation sheet
+              </Button>
+            )}
+            {canConfirm && a && MOVABLE.includes(order.status) && (
+              <Button size="sm" variant="outline-primary" onClick={onMove}>
+                Reschedule
+              </Button>
+            )}
+          </>
         }
       >
         {a && w ? (
@@ -486,11 +535,11 @@ function AppointmentTab({
             </div>
             <ul className="space-y-1.5 text-[12.5px]">
               {order.tests.map((t) => {
-                const tt = L.test(t.testId);
+                const tt = t.test;
                 return (
                   <li key={t.id} className="flex items-center gap-3">
-                    <span className="num w-12 text-subtle">{tt?.cpt}</span>
-                    <span className="flex-1">{tt?.name ?? t.testId}</span>
+                    <span className="num w-12 text-subtle">{tt.cpt}</span>
+                    <span className="flex-1">{tt.name}</span>
                     {t.status !== "pending" && (
                       <Pill tone={TEST_STATUS_META[t.status].tone} dot={false}>
                         {TEST_STATUS_META[t.status].label}
@@ -719,11 +768,11 @@ function OrderInfoTab({ order }: { order: ApiOrder }) {
             <p className="mb-1 font-medium">Custom panel</p>
             <ul className="space-y-1.5">
               {order.tests.map((t) => {
-                const tt = L.test(t.testId);
+                const tt = t.test;
                 return (
                   <li key={t.id} className="flex items-center gap-3">
-                    <span className="num w-12 text-subtle">{tt?.cpt}</span>
-                    <span className="flex-1">{tt?.name ?? t.testId}</span>
+                    <span className="num w-12 text-subtle">{tt.cpt}</span>
+                    <span className="flex-1">{tt.name}</span>
                     <Pill tone={TEST_STATUS_META[t.status].tone} dot={false}>
                       {TEST_STATUS_META[t.status].label}
                     </Pill>
@@ -823,10 +872,8 @@ function InsuranceTab({ order }: { order: ApiOrder }) {
             {order.tests.map((t) => (
               <TR key={t.id}>
                 <TD>
-                  <span className="num text-subtle">
-                    {L.test(t.testId)?.cpt}
-                  </span>{" "}
-                  {L.test(t.testId)?.name ?? t.testId}
+                  <span className="num text-subtle">{t.test.cpt}</span>{" "}
+                  {t.test.name}
                 </TD>
                 <TD>
                   <Pill tone={INSURANCE_META[t.insurance.result].tone}>
@@ -850,7 +897,6 @@ function InsuranceTab({ order }: { order: ApiOrder }) {
 }
 
 function DocumentsTab({ order }: { order: ApiOrder }) {
-  const L = useCatalog();
   const docs: OrderDocument[] = order.documents;
   const results = order.tests.flatMap((t) =>
     t.resultFiles.map((f) => ({ test: t, file: f })),
@@ -870,9 +916,7 @@ function DocumentsTab({ order }: { order: ApiOrder }) {
               >
                 <FileText className="size-3.5 text-subtle" />
                 <span className="min-w-0 flex-1 truncate">
-                  <span className="text-subtle">
-                    {L.test(test.testId)?.code}:
-                  </span>{" "}
+                  <span className="text-subtle">{test.test.code}:</span>{" "}
                   <a
                     href={resultFileUrl(order.id, test.id, file.id)}
                     target="_blank"
