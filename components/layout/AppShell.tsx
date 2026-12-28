@@ -32,12 +32,17 @@ function RoleGuard() {
       navigate(def.home);
     } else if (previousRole.current !== roleKey) {
       if (match.def && !routeAllowed(match.def, def)) {
-        toast.info(`Redirected to the ${def.shortLabel.toLowerCase()} dashboard`, {
-          description: `${def.label} cannot open ${match.def.title.toLowerCase()}.`,
-        });
+        toast.info(
+          `Redirected to the ${def.shortLabel.toLowerCase()} dashboard`,
+          {
+            description: `${def.label} cannot open ${match.def.title.toLowerCase()}.`,
+          },
+        );
         navigate(def.home);
       } else {
-        toast.success(`Now signed in as ${def.persona.name}`, { description: def.label });
+        toast.success(`Now signed in as ${def.persona.name}`, {
+          description: def.label,
+        });
       }
     }
     previousRole.current = roleKey;
@@ -48,14 +53,19 @@ function RoleGuard() {
 
 function Frame() {
   const [collapsed, setCollapsed] = React.useState(false);
-  const [panel, setPanel] = React.useState<"tasks" | "notifications" | null>(null);
+  const [panel, setPanel] = React.useState<"tasks" | "notifications" | null>(
+    null,
+  );
   const [mobileOpenOn, setMobileOpenOn] = React.useState<string | null>(null);
   const { match } = useRouter();
   const { def: roleDef, authReady, locked, pendingLink } = useAuth();
 
   if (!authReady) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas text-sm text-muted" aria-busy="true">
+      <div
+        className="flex min-h-screen items-center justify-center bg-canvas text-sm text-muted"
+        aria-busy="true"
+      >
         Loading Diagone…
       </div>
     );
@@ -65,29 +75,58 @@ function Frame() {
   if (pendingLink) return <LinkWhileSignedIn />;
 
   const mobileOpen = mobileOpenOn === match.path;
-  const fullscreen = Boolean(match.def?.fullscreen && routeAllowed(match.def, roleDef));
+  const fullscreen = Boolean(
+    match.def?.fullscreen && routeAllowed(match.def, roleDef),
+  );
 
   return (
     <div className="flex min-h-screen bg-canvas">
-      {!fullscreen && <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((value) => !value)} />}
-      <DialogPrimitive.Root open={mobileOpen} onOpenChange={(open) => setMobileOpenOn(open ? match.path : null)}>
+      {!fullscreen && (
+        <Sidebar
+          collapsed={collapsed}
+          onToggle={() => setCollapsed((value) => !value)}
+        />
+      )}
+      <DialogPrimitive.Root
+        open={mobileOpen}
+        onOpenChange={(open) => setMobileOpenOn(open ? match.path : null)}
+      >
         <DialogPrimitive.Portal>
           <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-900/40 md:hidden" />
           <DialogPrimitive.Content className="fixed inset-y-0 left-0 z-50 w-[272px] max-w-[85vw] outline-none md:hidden">
-            <DialogPrimitive.Title className="sr-only">Navigation</DialogPrimitive.Title>
-            <DialogPrimitive.Description className="sr-only">Main navigation</DialogPrimitive.Description>
-            <Sidebar mobile collapsed={false} onToggle={() => setMobileOpenOn(null)} />
+            <DialogPrimitive.Title className="sr-only">
+              Navigation
+            </DialogPrimitive.Title>
+            <DialogPrimitive.Description className="sr-only">
+              Main navigation
+            </DialogPrimitive.Description>
+            <Sidebar
+              mobile
+              collapsed={false}
+              onToggle={() => setMobileOpenOn(null)}
+            />
           </DialogPrimitive.Content>
         </DialogPrimitive.Portal>
       </DialogPrimitive.Root>
       <div className="flex min-w-0 flex-1 flex-col">
-        {!fullscreen && <TopBar onMenu={() => setMobileOpenOn(match.path)} onOpenPanel={setPanel} />}
+        {!fullscreen && (
+          <TopBar
+            onMenu={() => setMobileOpenOn(match.path)}
+            onOpenPanel={setPanel}
+          />
+        )}
         <main className="w-full flex-1">
           <RouteOutlet />
         </main>
       </div>
-      <TasksPanel open={panel === "tasks"} onOpenChange={(open) => setPanel(open ? "tasks" : null)} />
-      <NotificationsPanel open={panel === "notifications"} onOpenChange={(open) => setPanel(open ? "notifications" : null)} />
+      <TasksPanel
+        open={panel === "tasks"}
+        onOpenChange={(open) => setPanel(open ? "tasks" : null)}
+      />
+      <NotificationsPanel
+        open={panel === "notifications"}
+        onOpenChange={(open) => setPanel(open ? "notifications" : null)}
+      />
       <RoleGuard />
     </div>
   );
@@ -102,7 +141,10 @@ export function AppShell() {
 
   if (!mounted) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas text-sm text-muted" aria-busy="true">
+      <div
+        className="flex min-h-screen items-center justify-center bg-canvas text-sm text-muted"
+        aria-busy="true"
+      >
         Loading Diagone…
       </div>
     );
@@ -111,7 +153,12 @@ export function AppShell() {
   return (
     <DataProvider>
       {/* Outside Frame, so toasts also show on the sign-in screen. At the top, clear of Save and the signature boxes. */}
-      <Toaster position="top-center" richColors closeButton toastOptions={{ className: "font-sans" }} />
+      <Toaster
+        position="top-center"
+        richColors
+        closeButton
+        toastOptions={{ className: "font-sans" }}
+      />
       <AuthProvider>
         <CatalogProvider>
           <RouterProvider>

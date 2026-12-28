@@ -1,19 +1,40 @@
 "use client";
 
 import { Calendar, MapPin, Pencil } from "lucide-react";
-import type { Icd10Code, ISODate, OrderDocument, Patient, ReferringProvider, TestType } from "@/types/domain";
+import type {
+  Icd10Code,
+  ISODate,
+  OrderDocument,
+  Patient,
+  ReferringProvider,
+  TestType,
+} from "@/types/domain";
 import { fmtTime, fmtUS } from "@/lib/dates";
 import { UPLOAD_KINDS } from "@/lib/orders-api";
 import { initials } from "@/lib/utils";
 import { NoteEditor } from "@/components/shared/Form";
 import { Button } from "@/components/ui/button";
 
-function ReviewCard({ title, step, onEdit, children }: { title: string; step: number; onEdit: (s: number) => void; children: React.ReactNode }) {
+function ReviewCard({
+  title,
+  step,
+  onEdit,
+  children,
+}: {
+  title: string;
+  step: number;
+  onEdit: (s: number) => void;
+  children: React.ReactNode;
+}) {
   return (
     <section className="rounded-md border border-hairline bg-surface">
       <div className="flex items-center justify-between px-5 pt-4">
         <h2 className="text-[15px] font-semibold">{title}</h2>
-        <Button size="sm" variant="outline-primary" onClick={() => onEdit(step)}>
+        <Button
+          size="sm"
+          variant="outline-primary"
+          onClick={() => onEdit(step)}
+        >
           <Pencil className="!size-3" /> Edit
         </Button>
       </div>
@@ -37,7 +58,19 @@ interface Props {
 }
 
 /** Step 5: everything the user chose, before it is submitted. */
-export function StepReview({ patient, provider, locationName, date, window: w, tests, codes, documents, note, setNote, onEdit }: Props) {
+export function StepReview({
+  patient,
+  provider,
+  locationName,
+  date,
+  window: w,
+  tests,
+  codes,
+  documents,
+  note,
+  setNote,
+  onEdit,
+}: Props) {
   return (
     <div className="space-y-4">
       <div className="grid gap-4 lg:grid-cols-2">
@@ -47,7 +80,14 @@ export function StepReview({ patient, provider, locationName, date, window: w, t
               [
                 ["Full name", `${patient.firstName} ${patient.lastName}`],
                 ["DOB", fmtUS(patient.dob)],
-                ["Gender", patient.sex === "F" ? "Female" : patient.sex === "M" ? "Male" : "Not stated"],
+                [
+                  "Gender",
+                  patient.sex === "F"
+                    ? "Female"
+                    : patient.sex === "M"
+                      ? "Male"
+                      : "Not stated",
+                ],
                 ["Phone", patient.phone],
                 ["Email", patient.email || "—"],
                 ["Insurance", patient.insurance?.payer ?? "Self-pay"],
@@ -66,10 +106,19 @@ export function StepReview({ patient, provider, locationName, date, window: w, t
               <MapPin className="size-4 text-primary" /> {locationName ?? "—"}
             </p>
             <p className="flex items-center gap-2">
-              <Calendar className="size-4 text-primary" /> {date ? new Date(`${date}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }) : "—"}
+              <Calendar className="size-4 text-primary" />{" "}
+              {date
+                ? new Date(`${date}T12:00:00`).toLocaleDateString("en-US", {
+                    weekday: "long",
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                  })
+                : "—"}
             </p>
             <p className="num flex items-center gap-2">
-              <span className="w-4 text-center text-primary">◷</span> {w ? `${fmtTime(w.start)} – ${fmtTime(w.end)}` : "—"}
+              <span className="w-4 text-center text-primary">◷</span>{" "}
+              {w ? `${fmtTime(w.start)} – ${fmtTime(w.end)}` : "—"}
             </p>
           </div>
         </ReviewCard>
@@ -80,7 +129,9 @@ export function StepReview({ patient, provider, locationName, date, window: w, t
             <div>
               <p className="mb-1.5 font-medium">Requested by</p>
               <p className="flex items-center gap-2">
-                <span className="grid size-6 place-items-center rounded-full bg-[#e0e7ff] text-[10px] font-semibold text-[#4f46e5]">{initials((provider?.name ?? "").replace("Dr. ", ""))}</span>
+                <span className="grid size-6 place-items-center rounded-full bg-[#e0e7ff] text-[10px] font-semibold text-[#4f46e5]">
+                  {initials((provider?.name ?? "").replace("Dr. ", ""))}
+                </span>
                 {provider?.name}
               </p>
             </div>
@@ -114,7 +165,12 @@ export function StepReview({ patient, provider, locationName, date, window: w, t
                 <ul className="space-y-1">
                   {documents.map((d) => (
                     <li key={d.id} className="break-words">
-                      <span className="text-subtle">{UPLOAD_KINDS.find((k) => k.kind === d.kind)?.label ?? "Document"}:</span> {d.fileName}
+                      <span className="text-subtle">
+                        {UPLOAD_KINDS.find((k) => k.kind === d.kind)?.label ??
+                          "Document"}
+                        :
+                      </span>{" "}
+                      {d.fileName}
                     </li>
                   ))}
                 </ul>
@@ -127,7 +183,11 @@ export function StepReview({ patient, provider, locationName, date, window: w, t
       </ReviewCard>
       <section className="rounded-md border border-hairline bg-surface p-5">
         <h2 className="mb-3 text-[15px] font-semibold">Order note</h2>
-        <NoteEditor value={note} onChange={setNote} placeholder="Anything the Diagone team or technician should know" />
+        <NoteEditor
+          value={note}
+          onChange={setNote}
+          placeholder="Anything the Diagone team or technician should know"
+        />
       </section>
     </div>
   );
