@@ -11,6 +11,7 @@ import {
   type ProfileActions,
 } from "./CompanyProfileEditor";
 import { describeCompanyError } from "./company-ui";
+import { ReportSignerSettings } from "./ReportSignerSettings";
 
 const OWN: ProfileActions<CompanyProfile> = {
   update: companyApi.update,
@@ -61,6 +62,7 @@ export function CompanyProfilePage() {
               onSaved={mutate}
               onConflict={refresh}
             />
+            <ReportSignerSettings />
           </div>
         )}
       </PageBody>

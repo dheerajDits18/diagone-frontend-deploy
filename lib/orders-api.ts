@@ -83,6 +83,9 @@ export const orderApi = {
       orderTestIds,
       reason,
     }),
+  /** Referring doctor (L6): adds their own diagnosis once the lab's specialist has signed. The signed report does not change. */
+  addDiagnosis: (id: string, text: string) =>
+    api.post<ApiOrder>(`orders/${id}/report/diagnoses`, { text }),
   /** Technician: opens the session. The API sets `test_in_progress`. */
   start: (id: string) => api.post<ApiOrder>(`orders/${id}/start`),
   /** Technician: the patient did not come. */

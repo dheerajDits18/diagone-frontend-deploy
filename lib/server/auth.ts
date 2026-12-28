@@ -685,6 +685,9 @@ const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
   // Report (doctor): save the draft, sign, and send results back.
   { method: "PUT", pattern: /^orders\/[\w-]+\/report$/ },
   { method: "POST", pattern: /^orders\/[\w-]+\/report\/(finalize|send-back)$/ },
+  // Lab specialist signing (L1, L6).
+  { method: "POST", pattern: /^orders\/[\w-]+\/report\/diagnoses$/ },
+  { method: "PATCH", pattern: /^diagone-locations\/[\w-]+\/report-signer$/ },
   // Result upload (technician): start, no-show, history, signatures, outcomes, result files, submit.
   {
     method: "POST",

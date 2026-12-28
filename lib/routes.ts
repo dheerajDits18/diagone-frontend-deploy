@@ -122,8 +122,9 @@ export const ROUTES: RouteDef[] = [
     id: "diagnosis-",
     prefix: true,
     title: "Test result",
-    roles: ["doctor"],
-    permission: "report:diagnose",
+    // The referring doctor, or the lab's specialist where the lab signs (L2). The API decides which.
+    roles: ["doctor", "operations"],
+    anyPermission: ["report:diagnose", "report:sign_lab"],
     navParent: "orders",
   },
   {
