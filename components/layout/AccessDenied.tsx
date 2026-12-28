@@ -31,13 +31,15 @@ export function AccessDenied({ what, screen }: { what: string; screen: string })
       <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-rose-50 text-rose-600">
         <ShieldAlert className="size-6" />
       </div>
-      <h1 className="text-lg font-semibold">You do not have access to this page</h1>
+      <h1 className="text-lg font-semibold">
+        You do not have access to this page
+      </h1>
       <p className="mt-2 text-sm text-muted">
         The <span className="font-medium text-ink">{def.label}</span> role cannot open {what}.
         {recorded === "yes" && " The attempt was recorded in the activity log."}
         {recorded === "no" && " The attempt could not be recorded."}
       </p>
-      <Button className="mt-6" onClick={() => (navigateTo(def.home))}>
+      <Button className="mt-6" onClick={() => navigateTo(def.home)}>
         Go to my dashboard
       </Button>
     </Card>
@@ -52,8 +54,16 @@ export function NotFound() {
       body="This link does not match anything you can open. It may have been removed, or it belongs to someone else."
       action={
         <>
-          <Button variant="outline" size="lg" onClick={() => window.history.back()}>Go back</Button>
-          <Button size="lg" onClick={() => navigateTo(def.home)}>Go to my dashboard</Button>
+          <Button
+            variant="outline"
+            size="lg"
+            onClick={() => window.history.back()}
+          >
+            Go back
+          </Button>
+          <Button size="lg" onClick={() => navigateTo(def.home)}>
+            Go to my dashboard
+          </Button>
         </>
       }
     />

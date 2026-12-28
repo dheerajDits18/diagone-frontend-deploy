@@ -26,10 +26,10 @@ import {
   DetailsSection,
   HistorySection,
   PreparationSection,
-  ReportSection,
 } from "./ContentSections";
 import { DraftActions } from "./DraftActions";
 import { Problems } from "./Problems";
+import { ReportBuilder } from "./report-builder/ReportBuilder";
 import { QuestionListEditor } from "./QuestionListEditor";
 import { TestPreview } from "./TestPreview";
 import { UnsavedGuard } from "./UnsavedGuard";
@@ -43,7 +43,7 @@ const SECTIONS = [
   { value: "history", label: "Medical history" },
   { value: "values", label: "Values and limits" },
   { value: "preparation", label: "Preparation" },
-  { value: "report", label: "Report wording" },
+  { value: "report", label: "Report template" },
   { value: "availability", label: "Clinics and technicians" },
   { value: "versions", label: "Versions" },
 ] as const;
@@ -216,7 +216,7 @@ function TestEditor({
               variant="ghost"
               onClick={() => setPreview({ title: `Preview: ${name}`, content })}
             >
-              <Eye /> Preview
+              <Eye /> Preview test
             </Button>
             <DraftActions
               editor={editor}
@@ -294,7 +294,9 @@ function TestEditor({
               />
             )}
             {section === "preparation" && <PreparationSection {...props} />}
-            {section === "report" && <ReportSection {...props} />}
+            {section === "report" && (
+              <ReportBuilder {...props} testId={test.id} onOpen={setSection} />
+            )}
             {section === "availability" && (
               <AvailabilitySection
                 value={availability}
@@ -320,6 +322,7 @@ function TestEditor({
       {preview && (
         <TestPreview
           {...preview}
+          testId={test.id}
           history={history}
           onClose={() => setPreview(null)}
         />

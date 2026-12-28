@@ -2,13 +2,20 @@
 
 import { FileText, Plus } from "lucide-react";
 import type { ApiOrder } from "@/lib/api-types";
-import type { OrderTest, TestFinding } from "@/types/domain";
+import type { OrderTest, TestFinding, TestReportWording } from "@/types/domain";
 import { Field, RadioGroup } from "@/components/shared/Form";
 import { Section } from "@/components/shared/Section";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { fmtStamp } from "@/lib/dates";
 import { resultFileUrl } from "@/lib/orders-api";
+import {
+  hasPart,
+  isOwn,
+  partName,
+  partText,
+  reportParts,
+} from "@/lib/report-parts";
 import { NA_OPTIONS } from "./DoctorTestResult";
 import { RecordedAnswers, ValuesTable, valuesLine } from "./RecordedValues";
 
@@ -29,6 +36,7 @@ export function TestFindingSection({
   error: string | null;
 }) {
   const wording = t.record?.wording;
+  const hasImpression = hasPart(wording, "impression");
   const title = (
     <>
       {t.test.name}{" "}
@@ -111,17 +119,19 @@ export function TestFindingSection({
             )}
           </div>
         </Field>
-        <Field label="Impression" htmlFor={`impression-${t.id}`} optional>
-          <Textarea
-            id={`impression-${t.id}`}
-            rows={3}
-            maxLength={4000}
-            disabled={disabled}
-            value={finding.impression}
-            onChange={(e) => set({ impression: e.target.value })}
-          />
-        </Field>
-        {!disabled && !!wording?.phrases.length && (
+        {hasImpression && (
+          <Field label="Impression" htmlFor={`impression-${t.id}`} optional>
+            <Textarea
+              id={`impression-${t.id}`}
+              rows={3}
+              maxLength={4000}
+              disabled={disabled}
+              value={finding.impression}
+              onChange={(e) => set({ impression: e.target.value })}
+            />
+          </Field>
+        )}
+        {hasImpression && !disabled && !!wording?.phrases.length && (
           <div className="space-y-1.5">
             <p className="text-subtle">Add a ready-made sentence</p>
             <div className="flex flex-wrap gap-2">
@@ -140,14 +150,46 @@ export function TestFindingSection({
             </div>
           </div>
         )}
-        {(wording?.heading || wording?.text) && (
-          <p className="whitespace-pre-line border-t border-hairline pt-3 text-subtle">
-            Report wording:{" "}
-            {[wording.heading, wording.text].filter(Boolean).join(". ")}
-          </p>
-        )}
+        {wording && <ReportWording wording={wording} testName={t.test.name} />}
       </div>
     </Section>
+  );
+}
+
+/** What the report adds or leaves out by itself, so the doctor knows what the signature is under. */
+function ReportWording({
+  wording,
+  testName,
+}: {
+  wording: TestReportWording;
+  testName: string;
+}) {
+  const parts = reportParts(wording);
+  const off = parts.filter((p) => !p.isOn && !isOwn(p));
+  const added = parts.flatMap((p) => {
+    const text = p.isOn ? partText(p, wording) : "";
+    return text ? [{ id: p.id, title: p.title, text }] : [];
+  });
+  const heading = wording.heading === testName ? "" : wording.heading;
+  if (!heading && !added.length && !off.length) return null;
+  return (
+    <div className="space-y-1 border-t border-hairline pt-3 text-subtle">
+      {(heading || added.length > 0) && (
+        <p className="font-medium text-muted">
+          Also printed in the report for this test
+        </p>
+      )}
+      {heading && <p>{heading}</p>}
+      {added.map((a) => (
+        <p key={a.id} className="whitespace-pre-line">
+          {a.title && `${a.title}: `}
+          {a.text}
+        </p>
+      ))}
+      {off.length > 0 && (
+        <p>Not in the report: {off.map(partName).join(", ")}</p>
+      )}
+    </div>
   );
 }
 

@@ -732,8 +732,13 @@ const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
   { method: "PUT", pattern: /^company\/logo$/ },
   { method: "DELETE", pattern: /^company\/logo$/ },
   // The test builder (TB4): the caller's own company again.
+  { method: "POST", pattern: /^company\/report-images$/ },
+  { method: "GET", pattern: /^company\/report-images\/[\w-]+$/ },
   { method: "GET", pattern: /^company\/tests(\/[\w-]+)?$/ },
-  { method: "POST", pattern: /^company\/tests(\/[\w-]+\/publish)?$/ },
+  {
+    method: "POST",
+    pattern: /^company\/tests(\/[\w-]+\/(publish|report-preview))?$/,
+  },
   { method: "PATCH", pattern: /^company\/tests\/[\w-]+$/ },
   {
     method: "PUT",
