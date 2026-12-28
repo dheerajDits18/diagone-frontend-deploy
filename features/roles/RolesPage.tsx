@@ -10,7 +10,13 @@ import { Pill } from "@/components/shared/StatusPill";
 import { Button } from "@/components/ui/button";
 import { LineTabs } from "@/components/ui/tabs";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { SCOPE_INFO, VIEW_LABEL, viewOf } from "@/lib/rbac";
+import {
+  SCOPE_INFO,
+  VIEW_LABEL,
+  viewOf,
+  shownPermissions,
+  HIDDEN_PERMISSIONS,
+} from "@/lib/rbac";
 
 type Tab = "roles" | "permissions";
 
@@ -48,6 +54,7 @@ export function RolesPage() {
 
 function RolesTable() {
   const data = useData();
+  const permissions = shownPermissions(data.permissions);
   const [q, setQ] = React.useState("");
   const rows = data.roles.filter(
     (r) =>
@@ -56,7 +63,7 @@ function RolesTable() {
         .toLowerCase()
         .includes(q.toLowerCase()),
   );
-  const total = data.permissions.length;
+  const total = permissions.length;
   return (
     <>
       <p className="max-w-3xl text-[12.5px] text-subtle">
@@ -108,7 +115,7 @@ function RolesTable() {
                 </TD>
                 <TD>{VIEW_LABEL[viewOf(r)]}</TD>
                 <TD>{SCOPE_INFO[r.scope].label}</TD>
-                <TD>{`${r.permissions.length} of ${total}`}</TD>
+                <TD>{`${r.permissions.filter((k) => !HIDDEN_PERMISSIONS.has(k)).length} of ${total}`}</TD>
                 <TD>
                   {r.isSuperAdmin ? (
                     <Pill tone="violet">Super Admin</Pill>
@@ -132,8 +139,9 @@ function RolesTable() {
 
 function PermissionsTable() {
   const data = useData();
+  const permissions = shownPermissions(data.permissions);
   const [q, setQ] = React.useState("");
-  const rows = data.permissions.filter(
+  const rows = permissions.filter(
     (p) =>
       !q ||
       `${p.key} ${p.label} ${p.module}`.toLowerCase().includes(q.toLowerCase()),

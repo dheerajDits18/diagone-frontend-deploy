@@ -132,11 +132,6 @@ export async function changePassword(currentPassword: string, newPassword: strin
   await authRequest<unknown>("change-password", "POST", { currentPassword, newPassword });
 }
 
-export async function impersonateUser(userId: string): Promise<AuthProfile> {
-  await authRequest<unknown>(`impersonate/${encodeURIComponent(userId)}`, "POST");
-  return restoreApiSession();
-}
-
 export async function stopImpersonating(): Promise<AuthProfile> {
   await authRequest<unknown>("stop-impersonating", "POST");
   return restoreApiSession();

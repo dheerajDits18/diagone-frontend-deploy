@@ -125,6 +125,12 @@ export function OrdersList() {
     if (o.status === "draft") navigate(`new-order-${o.id}`);
     else if (role === "doctor" && o.results?.submittedAt)
       navigate(`diagnosis-${o.id}`);
+    else if (
+      can("report:sign_lab") &&
+      o.reportSigner === "lab_specialist" &&
+      o.results?.submittedAt
+    )
+      navigate(`diagnosis-${o.id}`);
     else navigate(`order-${o.id}`);
   };
 
@@ -294,6 +300,11 @@ export function OrdersList() {
                                   {o.report?.finalizedAt ? (
                                     <span className="text-[12px] text-subtle">
                                       Download not available yet
+                                    </span>
+                                  ) : o.reportSigner === "lab_specialist" ? (
+                                    // L2: the lab's specialist signs this one.
+                                    <span className="text-[12px] text-subtle">
+                                      The lab signs
                                     </span>
                                   ) : (
                                     <Button

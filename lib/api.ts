@@ -216,6 +216,13 @@ export function describeApiError(
       return (
         reason.message || "This record is still in use, so it can't be removed."
       );
+    case "SIGNER_NOT_ALLOWED":
+      return reason.message || "Someone else signs this report.";
+    case "LICENCE_INVALID":
+      return (
+        reason.message ||
+        "Your licence details are missing or expired. Ask an administrator to update them."
+      );
     case "RATE_LIMITED":
       return "Too many requests. Wait a moment and try again.";
     case "NETWORK":

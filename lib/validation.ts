@@ -52,7 +52,6 @@ export const changePasswordSchema = z
   .refine((v) => !v.newPassword || v.newPassword !== v.currentPassword, { path: ["newPassword"], message: "Choose a password you have not used just now." })
   .refine((v) => v.newPassword === v.confirmPassword, { path: ["confirmPassword"], message: "The passwords do not match." });
 
-export const impersonateSchema = z.object({ userId: z.string().trim().min(1, "Enter the user ID.").max(64, "That ID is too long.") });
 
 /* Other forms */
 

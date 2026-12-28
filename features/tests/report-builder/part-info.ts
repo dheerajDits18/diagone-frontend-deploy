@@ -13,7 +13,7 @@ import type { BuiltInPartKind, OwnPartKind } from "@/lib/report-parts";
 export const FILLED_BY = {
   you: "Written by you",
   technician: "Filled in by the technician",
-  doctor: "Filled in by the doctor",
+  doctor: "Filled in by the doctor or lab specialist",
 } as const;
 
 export const BUILT_IN_INFO: Record<
@@ -43,11 +43,11 @@ export const BUILT_IN_INFO: Record<
   result: {
     by: "doctor",
     about:
-      "Normal or abnormal. Only the doctor chooses it, so it is always in the report.",
+      "Normal or abnormal. Only the person who signs chooses it, so it is always in the report.",
   },
   impression: {
     by: "doctor",
-    about: "The doctor's conclusion, in words.",
+    about: "The conclusion of the person who signs, in words.",
   },
 };
 

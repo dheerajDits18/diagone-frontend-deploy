@@ -78,6 +78,11 @@ export function TestResult({ order, onChanged }: Props) {
 
   const inSession = order.status === "test_in_progress";
   const submitted = !!order.results?.submittedAt;
+  // L1: who is told the results are in, by the location's setting.
+  const signerName =
+    order.reportSigner === "lab_specialist"
+      ? "the lab's specialist"
+      : "the doctor";
   const readOnly = !inSession;
   const performed = order.tests.filter((t) => t.status === "performed");
   const historyDone =
@@ -131,7 +136,10 @@ export function TestResult({ order, onChanged }: Props) {
       onChanged(next);
       setPreviewOpen(false);
       toast.success("Results submitted", {
-        description: "The doctor has been notified to finalize the report.",
+        description:
+          next.reportSigner === "lab_specialist"
+            ? "The lab's specialist has been notified to read and sign the report."
+            : "The doctor has been notified to finalize the report.",
       });
       navigateTo(`order-${order.id}`);
     } catch (reason) {
@@ -273,7 +281,7 @@ export function TestResult({ order, onChanged }: Props) {
           <Banner tone="success" title="Results submitted">
             Submitted by {order.results!.submittedBy} on{" "}
             {fmtStamp(order.results!.submittedAt)}. The documents are locked;
-            the doctor has been notified.
+            {signerName} has been notified.
           </Banner>
         )}
         <PatientBanner order={order} />

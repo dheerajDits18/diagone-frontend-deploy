@@ -204,23 +204,6 @@ function tokenPairFrom(body: unknown): TokenPair | null {
   return null;
 }
 
-function accessTokenFrom(body: unknown): string | null {
-  const outer = asRecord(body);
-  const data = asRecord(outer.data);
-  const session = asRecord(data.session);
-  const values = [
-    data.accessToken,
-    data.access_token,
-    data.token,
-    session.accessToken,
-    outer.accessToken,
-    outer.token,
-  ];
-  return (
-    values.find((value): value is string => typeof value === "string") ?? null
-  );
-}
-
 function cookieOptions(path = "/") {
   return {
     httpOnly: true,
@@ -599,54 +582,6 @@ async function changePasswordAction(request: Request) {
   return response;
 }
 
-async function impersonate(userId: string) {
-  const store = await cookies();
-  const accessToken = store.get(COOKIE.access)?.value;
-  const refreshToken = store.get(COOKIE.refresh)?.value;
-  if (!accessToken) return errorResponse("Unauthorized", 401);
-
-  const { result, tokens: refreshedTokens } = await protectedCall(
-    `/auth/impersonate/${encodeURIComponent(userId)}`,
-    "POST",
-    undefined,
-    accessToken,
-    refreshToken,
-  );
-  if (!result.response.ok) {
-    const response = jsonResponse(result.body, result.response.status);
-    if (refreshedTokens) setTokens(response, refreshedTokens);
-    return response;
-  }
-
-  const impersonationAccess = accessTokenFrom(result.body);
-  if (!impersonationAccess)
-    return errorResponse(
-      "The API did not return an impersonation access token.",
-      502,
-    );
-  const impersonationRefresh = tokenPairFrom(result.body)?.refreshToken;
-  const response = jsonResponse({ success: true, data: null });
-  setCookie(
-    response,
-    COOKIE.originalAccess,
-    refreshedTokens?.accessToken ?? accessToken,
-    "/api/auth",
-  );
-  if (refreshedTokens?.refreshToken ?? refreshToken) {
-    setCookie(
-      response,
-      COOKIE.originalRefresh,
-      refreshedTokens?.refreshToken ?? refreshToken!,
-      "/api/auth",
-    );
-  }
-  setCookie(response, COOKIE.access, impersonationAccess);
-  if (impersonationRefresh)
-    setCookie(response, COOKIE.refresh, impersonationRefresh);
-  else clearCookie(response, COOKIE.refresh);
-  return response;
-}
-
 async function stopImpersonating() {
   const store = await cookies();
   const originalAccess = store.get(COOKIE.originalAccess)?.value;
@@ -707,8 +642,8 @@ export async function handleAuthRequest(request: Request, segments: string[]) {
     if (segments.length === 1 && segments[0] === "change-password") {
       return changePasswordAction(request);
     }
-    if (segments.length === 2 && segments[0] === "impersonate" && segments[1])
-      return impersonate(segments[1]);
+    // "Act as a user" is switched off for the demo (Fix 3): /api/auth/impersonate/... answers 404
+    // like any unknown address. "stop-impersonating" stays so a running session can end.
     return errorResponse("Not found.", 404);
   } catch {
     return errorResponse(
@@ -750,6 +685,9 @@ const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
   // Report (doctor): save the draft, sign, and send results back.
   { method: "PUT", pattern: /^orders\/[\w-]+\/report$/ },
   { method: "POST", pattern: /^orders\/[\w-]+\/report\/(finalize|send-back)$/ },
+  // Lab specialist signing (L1, L6).
+  { method: "POST", pattern: /^orders\/[\w-]+\/report\/diagnoses$/ },
+  { method: "PATCH", pattern: /^diagone-locations\/[\w-]+\/report-signer$/ },
   // Result upload (technician): start, no-show, history, signatures, outcomes, result files, submit.
   {
     method: "POST",
@@ -777,6 +715,7 @@ const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
   { method: "PATCH", pattern: /^users\/[\w-]+$/ },
   { method: "POST", pattern: /^users\/[\w-]+\/resend-invitation$/ },
   { method: "GET", pattern: /^audit$/ },
+  { method: "POST", pattern: /^audit\/refusals$/ },
   // Super admin (the API answers 404 to anyone else) and roles.
   { method: "GET", pattern: /^admin\/overview$/ },
   { method: "GET", pattern: /^admin\/companies(\/[\w-]+)?$/ },

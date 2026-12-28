@@ -119,7 +119,7 @@ export function PartView({
     case "impression":
       return row(
         report.phrases.find((x) => x.trim()) ??
-          "Example: the doctor's conclusion.",
+          "Example: the conclusion in words.",
       );
   }
   if (blocks.length) return <BlockView blocks={blocks} />;

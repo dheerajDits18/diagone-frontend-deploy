@@ -22,7 +22,8 @@ export type BuiltInRoleKey =
   | "doctor"
   | "technician"
   | "operations"
-  | "company_owner";
+  | "company_owner"
+  | "lab_specialist";
 export type RoleKey = string;
 
 /** Who holds a role: Diagone platform staff, the operator's staff, or a practice's staff. */
@@ -44,6 +45,7 @@ export const BUILT_IN_PERMISSIONS = [
   "testing:perform",
   "results:view",
   "report:diagnose",
+  "report:sign_lab",
   "report:view_final",
   "report:resend",
   "billing:manage",

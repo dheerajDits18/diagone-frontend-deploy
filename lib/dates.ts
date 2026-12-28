@@ -141,6 +141,17 @@ export function fmtStamp(at: ISODateTime): string {
   return `${d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} at ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
 }
 
+/** "Dec 18, 2026 at 3:05 PM CST": the viewer's local time with its zone, for activity lists. */
+export function fmtStampZone(at: ISODateTime): string {
+  const d = new Date(at);
+  const time = d.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  });
+  return `${d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} at ${time}`;
+}
+
 /** "December 18, 2026" */
 export function fmtLong(date: ISODate): string {
   return new Date(`${date}T12:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });

@@ -128,6 +128,8 @@ function medHistory(
 function emptyReport(): DiagnosisReport {
   return {
     version: 1,
+    signerKind: "referring_doctor",
+    clinicianDiagnoses: [],
     medicalHistory: "",
     cstOption: "",
     cstImpression: "",
