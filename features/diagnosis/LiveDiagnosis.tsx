@@ -4,7 +4,9 @@ import { useOrder } from "@/lib/orders-api";
 import { ErrorState, LoadingState } from "@/components/shared/LoadState";
 import { NotFound } from "@/components/layout/AccessDenied";
 import { useCatalog } from "@/context/Catalog";
+import { openCorrection } from "@/lib/corrections";
 import { DoctorTestResult } from "./DoctorTestResult";
+import { TestReport } from "./TestReport";
 
 /** Loads the order from the API for the doctor's report screen. An order outside the user's access reads as not found. */
 export function LiveDiagnosis({ id }: { id: string }) {
@@ -27,5 +29,17 @@ export function LiveDiagnosis({ id }: { id: string }) {
     );
   if (load.status !== "ready" || !load.order || catalog.status !== "ready")
     return <LoadingState />;
-  return <DoctorTestResult order={load.order} onChanged={load.setOrder} />;
+  const { order, setOrder } = load;
+  if (order.reportForm?.format !== "by_test")
+    return <DoctorTestResult order={order} onChanged={setOrder} />;
+  // Sending back clears results, so the form starts again from what the API returned.
+  const key = `${order.corrections?.length ?? 0}-${!!openCorrection(order)}`;
+  return (
+    <TestReport
+      key={key}
+      order={order}
+      onChanged={setOrder}
+      onReload={load.reload}
+    />
+  );
 }
