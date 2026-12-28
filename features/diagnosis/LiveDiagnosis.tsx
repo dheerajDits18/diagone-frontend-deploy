@@ -10,9 +10,22 @@ import { DoctorTestResult } from "./DoctorTestResult";
 export function LiveDiagnosis({ id }: { id: string }) {
   const catalog = useCatalog();
   const load = useOrder(id);
-  if (catalog.status === "error") return <ErrorState message={catalog.error ?? "The order data could not be loaded."} onRetry={catalog.reload} />;
+  if (catalog.status === "error")
+    return (
+      <ErrorState
+        message={catalog.error ?? "The order data could not be loaded."}
+        onRetry={catalog.reload}
+      />
+    );
   if (load.status === "notfound") return <NotFound />;
-  if (load.status === "error") return <ErrorState message={load.error ?? "The order could not be loaded."} onRetry={load.reload} />;
-  if (load.status !== "ready" || !load.order || catalog.status !== "ready") return <LoadingState />;
+  if (load.status === "error")
+    return (
+      <ErrorState
+        message={load.error ?? "The order could not be loaded."}
+        onRetry={load.reload}
+      />
+    );
+  if (load.status !== "ready" || !load.order || catalog.status !== "ready")
+    return <LoadingState />;
   return <DoctorTestResult order={load.order} onChanged={load.setOrder} />;
 }

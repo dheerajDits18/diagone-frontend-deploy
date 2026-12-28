@@ -5,20 +5,13 @@ import { RadioGroup, YesNo } from "@/components/shared/Form";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { limitText } from "@/lib/limits";
 import type { AgeLimit, Question, TestContent } from "@/types/domain";
 
 const nothing = () => {};
 
 const ages = (l: AgeLimit) =>
   l.toAge === null ? `${l.fromAge} and over` : `${l.fromAge} to ${l.toAge}`;
-const limits = (l: AgeLimit, unit: string) => {
-  const u = unit ? ` ${unit}` : "";
-  if (l.low !== null && l.high !== null) return `${l.low} to ${l.high}${u}`;
-  if (l.low !== null) return `${l.low}${u} or more`;
-  if (l.high !== null) return `${l.high}${u} or less`;
-  return "Not set";
-};
-
 /** Everything one version of a test says, read-only: a draft before publishing, or a past version. */
 export function TestPreview({
   title,
@@ -148,7 +141,7 @@ export function TestPreview({
                         {l ? (
                           <>
                             <TD>{ages(l)}</TD>
-                            <TD>{limits(l, v.unit)}</TD>
+                            <TD>{limitText(l, v.unit)}</TD>
                             <TD className="text-muted">{l.note || "—"}</TD>
                           </>
                         ) : (
