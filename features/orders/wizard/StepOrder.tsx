@@ -8,7 +8,13 @@ import { useCatalog } from "@/context/Catalog";
 import { initials } from "@/lib/utils";
 import { Field } from "@/components/shared/Form";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 
 interface Props {
@@ -24,19 +30,49 @@ interface Props {
 }
 
 /** Step 2: who requested the order, which tests, and the diagnosis codes. All lists come from the API. */
-export function StepOrder({ practiceId, providerId, setProviderId, practiceLocationId, setPracticeLocationId, testIds, setTestIds, codes, setCodes }: Props) {
+export function StepOrder({
+  practiceId,
+  providerId,
+  setProviderId,
+  practiceLocationId,
+  setPracticeLocationId,
+  testIds,
+  setTestIds,
+  codes,
+  setCodes,
+}: Props) {
   const catalog = useCatalog();
   const practice = catalog.practice(practiceId);
-  const providers = catalog.providers.filter((p) => p.practiceId === practiceId);
-  const active = (catalog.reference?.testCatalog ?? []).filter((t) => t.isActive);
+  const providers = catalog.providers.filter(
+    (p) => p.practiceId === practiceId,
+  );
+  const active = (catalog.reference?.testCatalog ?? []).filter(
+    (t) => t.isActive,
+  );
   // The practice's panel decides which tests it orders. Without one, every active test is offered.
-  const inPanel = new Set((practice?.customPanel ?? []).filter((c) => c.inPanel).map((c) => c.testId));
-  const panel = active.filter((t) => inPanel.size === 0 || inPanel.has(t.id) || testIds.includes(t.id));
+  const inPanel = new Set(
+    (practice?.customPanel ?? []).filter((c) => c.inPanel).map((c) => c.testId),
+  );
+  const panel = active.filter(
+    (t) => inPanel.size === 0 || inPanel.has(t.id) || testIds.includes(t.id),
+  );
   const [q, setQ] = React.useState("");
-  const library = [...(catalog.reference?.icd10Library ?? []), ...(catalog.reference?.customIcd ?? [])];
+  const library = [
+    ...(catalog.reference?.icd10Library ?? []),
+    ...(catalog.reference?.customIcd ?? []),
+  ];
   const needle = q.trim().toLowerCase();
-  const hits = needle ? library.filter((c) => `${c.code} ${c.description}`.toLowerCase().includes(needle) && !codes.some((x) => x.code === c.code)).slice(0, 8) : [];
-  const allChecked = panel.length > 0 && panel.every((t) => testIds.includes(t.id));
+  const hits = needle
+    ? library
+        .filter(
+          (c) =>
+            `${c.code} ${c.description}`.toLowerCase().includes(needle) &&
+            !codes.some((x) => x.code === c.code),
+        )
+        .slice(0, 8)
+    : [];
+  const allChecked =
+    panel.length > 0 && panel.every((t) => testIds.includes(t.id));
   const locations = practice?.locations ?? [];
 
   return (
@@ -52,8 +88,11 @@ export function StepOrder({ practiceId, providerId, setProviderId, practiceLocat
                 {providers.map((p) => (
                   <SelectItem key={p.id} value={p.id}>
                     <span className="inline-flex items-center gap-2">
-                      <span className="grid size-5 place-items-center rounded-full bg-[#e0e7ff] text-[9px] font-semibold text-[#4f46e5]">{initials(p.name.replace("Dr. ", ""))}</span>
-                      {p.name} <span className="text-subtle">· NPI {p.npi}</span>
+                      <span className="grid size-5 place-items-center rounded-full bg-[#e0e7ff] text-[9px] font-semibold text-[#4f46e5]">
+                        {initials(p.name.replace("Dr. ", ""))}
+                      </span>
+                      {p.name}{" "}
+                      <span className="text-subtle">· NPI {p.npi}</span>
                     </span>
                   </SelectItem>
                 ))}
@@ -62,7 +101,10 @@ export function StepOrder({ practiceId, providerId, setProviderId, practiceLocat
           </Field>
           {locations.length > 1 && (
             <Field label="Practice location">
-              <Select value={practiceLocationId} onValueChange={setPracticeLocationId}>
+              <Select
+                value={practiceLocationId}
+                onValueChange={setPracticeLocationId}
+              >
                 <SelectTrigger className="h-10">
                   <SelectValue placeholder="Select location" />
                 </SelectTrigger>
@@ -81,13 +123,23 @@ export function StepOrder({ practiceId, providerId, setProviderId, practiceLocat
       <section className="rounded-md border border-hairline bg-surface">
         <div className="flex items-center justify-between px-5 py-4">
           <h2 className="text-[15px] font-semibold">Custom panel</h2>
-          <span className="text-[12px] text-subtle">{testIds.length} selected</span>
+          <span className="text-[12px] text-subtle">
+            {testIds.length} selected
+          </span>
         </div>
         <Table>
           <THead>
             <TR>
               <TH className="w-10">
-                <input type="checkbox" aria-label="Select all tests" checked={allChecked} onChange={(e) => setTestIds(e.target.checked ? panel.map((t) => t.id) : [])} className="size-3.5 accent-[#d92d20]" />
+                <input
+                  type="checkbox"
+                  aria-label="Select all tests"
+                  checked={allChecked}
+                  onChange={(e) =>
+                    setTestIds(e.target.checked ? panel.map((t) => t.id) : [])
+                  }
+                  className="size-3.5 accent-[#d92d20]"
+                />
               </TH>
               <TH className="w-24">CPT</TH>
               <TH>Description</TH>
@@ -97,9 +149,25 @@ export function StepOrder({ practiceId, providerId, setProviderId, practiceLocat
             {panel.map((t) => {
               const on = testIds.includes(t.id);
               return (
-                <TR key={t.id} className="cursor-pointer hover:bg-slate-50" onClick={() => setTestIds(on ? testIds.filter((x) => x !== t.id) : [...testIds, t.id])}>
+                <TR
+                  key={t.id}
+                  className="cursor-pointer hover:bg-slate-50"
+                  onClick={() =>
+                    setTestIds(
+                      on
+                        ? testIds.filter((x) => x !== t.id)
+                        : [...testIds, t.id],
+                    )
+                  }
+                >
                   <TD>
-                    <input type="checkbox" readOnly checked={on} aria-label={t.name} className="pointer-events-none size-3.5 accent-[#d92d20]" />
+                    <input
+                      type="checkbox"
+                      readOnly
+                      checked={on}
+                      aria-label={t.name}
+                      className="pointer-events-none size-3.5 accent-[#d92d20]"
+                    />
                   </TD>
                   <TD className="num font-medium">{t.cpt}</TD>
                   <TD>{t.name}</TD>
@@ -109,7 +177,12 @@ export function StepOrder({ practiceId, providerId, setProviderId, practiceLocat
             {panel.length === 0 && (
               <TR>
                 <TD colSpan={3}>
-                  <EmptyState compact icon={ClipboardList} title="No tests available" body="There are no tests to order for this location yet." />
+                  <EmptyState
+                    compact
+                    icon={ClipboardList}
+                    title="No tests available"
+                    body="There are no tests to order for this location yet."
+                  />
                 </TD>
               </TR>
             )}
@@ -120,7 +193,13 @@ export function StepOrder({ practiceId, providerId, setProviderId, practiceLocat
         <h2 className="mb-3 text-[15px] font-semibold">Diagnostic code</h2>
         <div className="relative max-w-xl">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-subtle" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search ICD-10 code or description" className="pl-8" aria-label="Search diagnostic code" />
+          <Input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search ICD-10 code or description"
+            className="pl-8"
+            aria-label="Search diagnostic code"
+          />
           {needle && (
             <div className="absolute inset-x-0 top-9 z-10 overflow-hidden rounded-md border border-hairline bg-surface shadow-lg">
               {hits.map((c) => (
@@ -133,11 +212,18 @@ export function StepOrder({ practiceId, providerId, setProviderId, practiceLocat
                   }}
                   className="flex w-full gap-3 px-3 py-2 text-left text-[12.5px] hover:bg-slate-50"
                 >
-                  <span className="num w-16 shrink-0 font-semibold">{c.code}</span>
+                  <span className="num w-16 shrink-0 font-semibold">
+                    {c.code}
+                  </span>
                   <span>{c.description}</span>
                 </button>
               ))}
-              {hits.length === 0 && <p className="px-3 py-3 text-[12.5px] text-muted">No code matches. Ask Diagone operations to add it to the library.</p>}
+              {hits.length === 0 && (
+                <p className="px-3 py-3 text-[12.5px] text-muted">
+                  No code matches. Ask Diagone operations to add it to the
+                  library.
+                </p>
+              )}
             </div>
           )}
         </div>
@@ -157,7 +243,14 @@ export function StepOrder({ practiceId, providerId, setProviderId, practiceLocat
                     <TD className="num font-medium">{c.code}</TD>
                     <TD>{c.description}</TD>
                     <TD>
-                      <button type="button" aria-label={`Remove ${c.code}`} onClick={() => setCodes(codes.filter((x) => x.code !== c.code))} className="text-subtle hover:text-accent">
+                      <button
+                        type="button"
+                        aria-label={`Remove ${c.code}`}
+                        onClick={() =>
+                          setCodes(codes.filter((x) => x.code !== c.code))
+                        }
+                        className="text-subtle hover:text-accent"
+                      >
                         <X className="size-3.5" />
                       </button>
                     </TD>
