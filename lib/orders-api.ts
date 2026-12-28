@@ -118,6 +118,10 @@ export const orderApi = {
 export const documentUrl = (orderId: string, docId: string) =>
   `/api/data/orders/${orderId}/documents/${docId}/download`;
 
+/** The patient's preparation sheet, made from the order each time it is opened. */
+export const preparationUrl = (orderId: string) =>
+  `/api/data/orders/${orderId}/preparation-sheet`;
+
 /** Kinds a person can attach. The other kinds are made by the system and have no file to open yet. */
 export const UPLOAD_KINDS: { kind: DocumentKind; label: string }[] = [
   { kind: "demographics", label: "Demographics" },
