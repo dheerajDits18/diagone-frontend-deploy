@@ -52,7 +52,7 @@ export function InsuranceEditor({
     order.insuranceProvider ?? patient?.insurance?.payer ?? "",
   );
   const [testCode, setTestCode] = React.useState(
-    order.testCode ?? L.test(order.tests[0]?.testId ?? "")?.cpt ?? "",
+    order.testCode ?? order.tests[0]?.test.cpt ?? "",
   );
   const [amount, setAmount] = React.useState((total / 100).toFixed(2));
   const [choices, setChoices] = React.useState<Record<string, Choice>>(() =>
@@ -170,15 +170,15 @@ export function InsuranceEditor({
           <p className="mb-2 text-[12.5px] font-medium">Result per test</p>
           <ul className="space-y-2">
             {order.tests.map((t) => {
-              const tt = L.test(t.testId);
+              const tt = t.test;
               return (
                 <li
                   key={t.id}
                   className="rounded-md border border-hairline px-3 py-2.5"
                 >
                   <div className="mb-1.5 flex items-center gap-2 text-[12.5px]">
-                    <span className="num text-subtle">{tt?.cpt}</span>
-                    <span className="flex-1">{tt?.name ?? t.testId}</span>
+                    <span className="num text-subtle">{tt.cpt}</span>
+                    <span className="flex-1">{tt.name}</span>
                     <Pill tone={INSURANCE_META[t.insurance.result].tone}>
                       {INSURANCE_META[t.insurance.result].label}
                     </Pill>
@@ -189,9 +189,7 @@ export function InsuranceEditor({
                       setChoices({ ...choices, [t.id]: v as Choice })
                     }
                   >
-                    <SelectTrigger
-                      aria-label={`Result for ${tt?.name ?? t.testId}`}
-                    >
+                    <SelectTrigger aria-label={`Result for ${tt.name}`}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

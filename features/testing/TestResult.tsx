@@ -304,8 +304,7 @@ export function TestResult({ order, onChanged }: Props) {
               .filter((t) => t.status === "declined")
               .map((t) => (
                 <li key={t.id} className="py-2.5">
-                  Declination report ({L.test(t.testId)?.cpt} -{" "}
-                  {L.test(t.testId)?.name})
+                  Declination report ({t.test.cpt} - {t.test.name})
                 </li>
               ))}
             <li className="py-2.5">
@@ -314,7 +313,7 @@ export function TestResult({ order, onChanged }: Props) {
                 {performed.map((t, i) => (
                   <li key={t.id}>
                     <span className="text-subtle">
-                      {i + 1}. {L.test(t.testId)?.code}
+                      {i + 1}. {t.test.code}
                     </span>{" "}
                     {t.resultFiles.map((f) => f.fileName).join(", ")}
                   </li>
@@ -379,8 +378,8 @@ function HistoryTab({
   onChanged,
   onSaved,
 }: TabProps) {
-  const L = useCatalog();
-  const set = L.reference?.medicalHistorySet ?? null;
+  // The order's own questions: a newer list never changes an order that is already submitted.
+  const form = order.historyForm;
   const initial = order.medicalHistoryDraft ?? order.results?.medicalHistory;
   const [answers, setAnswers] = React.useState<Answers>(() =>
     Object.fromEntries(
@@ -401,14 +400,14 @@ function HistoryTab({
   const [tried, setTried] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
 
-  if (!set)
+  if (!form)
     return (
       <Banner tone="warning" title="Questions not available">
         The medical history questions could not be loaded. Reload the page.
       </Banner>
     );
 
-  const visible = set.questions.filter(
+  const visible = form.questions.filter(
     (q) =>
       !q.showIf ||
       (answers[q.showIf.questionId]?.value ?? "")
@@ -459,8 +458,8 @@ function HistoryTab({
       const next = await orderApi.saveHistory(
         order.id,
         {
-          questionSetId: set.id,
-          questionSetVersion: set.version,
+          questionSetId: form.questionSetId,
+          questionSetVersion: form.questionSetVersion,
           answers: visible
             .filter((q) => answers[q.id]?.value)
             .map((q) => ({
@@ -678,8 +677,7 @@ function OrderTab({
     if (busy) return;
     setTried(true);
     const bad = order.tests.find((t) => problems(t));
-    if (bad)
-      return toast.error(`${L.test(bad.testId)?.code}: ${problems(bad)}`);
+    if (bad) return toast.error(`${bad.test.code}: ${problems(bad)}`);
     if (!patientSig || !techSig)
       return toast.error("Patient and technician signatures are required", {
         description: "Each person draws their own signature.",
@@ -733,7 +731,7 @@ function OrderTab({
         </h3>
         <ul className="space-y-5">
           {order.tests.map((t) => {
-            const tt = L.test(t.testId);
+            const tt = t.test;
             const d = drafts[t.id];
             const err = tried ? problems(t) : null;
             return (
@@ -745,7 +743,7 @@ function OrderTab({
                 )}
               >
                 <p className="mb-2 text-[13px] font-medium">
-                  {tt?.testingPrompt ?? tt?.name}
+                  {tt.testingPrompt}
                 </p>
                 <YesNo
                   name={`t_${t.id}`}
@@ -754,7 +752,7 @@ function OrderTab({
                   disabled={readOnly}
                 />
                 {d.answer === "yes" && (
-                  <Field label={`${tt?.code} notes`} optional className="mt-3">
+                  <Field label={`${tt.code} notes`} optional className="mt-3">
                     <Textarea
                       rows={2}
                       disabled={readOnly}
@@ -858,7 +856,6 @@ function DocumentTab({
   readOnly: boolean;
   onChanged: (order: ApiOrder) => void;
 }) {
-  const L = useCatalog();
   const [busyTest, setBusyTest] = React.useState<string | null>(null);
   const pending = order.tests.some((t) => t.status === "pending");
   const performed = order.tests.filter((t) => t.status === "performed");
@@ -912,7 +909,7 @@ function DocumentTab({
             {performed.map((t, i) => (
               <div key={t.id}>
                 <p className="mb-2 text-[13px] font-medium">
-                  {i + 1}. {L.test(t.testId)?.code.toUpperCase()}
+                  {i + 1}. {t.test.code.toUpperCase()}
                   {t.resultFiles.length === 0 && (
                     <span className="ml-2 text-[11px] font-normal text-accent">
                       Required

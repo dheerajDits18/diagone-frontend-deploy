@@ -46,15 +46,18 @@ export function StepOrder({
   const providers = catalog.providers.filter(
     (p) => p.practiceId === practiceId,
   );
-  const active = (catalog.reference?.testCatalog ?? []).filter(
-    (t) => t.isActive,
-  );
-  // The practice's panel decides which tests it orders. Without one, every active test is offered.
+  // The clinic's list and the tests the company offers now decide what can be ordered. A test chosen
+  // earlier that no longer can be stays visible, so it can be removed.
   const inPanel = new Set(
     (practice?.customPanel ?? []).filter((c) => c.inPanel).map((c) => c.testId),
   );
-  const panel = active.filter(
-    (t) => inPanel.size === 0 || inPanel.has(t.id) || testIds.includes(t.id),
+  const tests = catalog.reference?.testCatalog ?? [];
+  const canOrder = new Set(
+    tests.filter((t) => t.isActive && inPanel.has(t.id)).map((t) => t.id),
+  );
+  const offered = tests.filter((t) => canOrder.has(t.id));
+  const panel = tests.filter(
+    (t) => canOrder.has(t.id) || testIds.includes(t.id),
   );
   const [q, setQ] = React.useState("");
   const library = [
@@ -72,7 +75,7 @@ export function StepOrder({
         .slice(0, 8)
     : [];
   const allChecked =
-    panel.length > 0 && panel.every((t) => testIds.includes(t.id));
+    offered.length > 0 && offered.every((t) => testIds.includes(t.id));
   const locations = practice?.locations ?? [];
 
   return (
@@ -136,7 +139,7 @@ export function StepOrder({
                   aria-label="Select all tests"
                   checked={allChecked}
                   onChange={(e) =>
-                    setTestIds(e.target.checked ? panel.map((t) => t.id) : [])
+                    setTestIds(e.target.checked ? offered.map((t) => t.id) : [])
                   }
                   className="size-3.5 accent-[#d92d20]"
                 />
@@ -170,7 +173,14 @@ export function StepOrder({
                     />
                   </TD>
                   <TD className="num font-medium">{t.cpt}</TD>
-                  <TD>{t.name}</TD>
+                  <TD>
+                    {t.name}
+                    {!canOrder.has(t.id) && (
+                      <span className="ml-2 text-[12px] text-accent">
+                        No longer available. Remove it to submit the order.
+                      </span>
+                    )}
+                  </TD>
                 </TR>
               );
             })}

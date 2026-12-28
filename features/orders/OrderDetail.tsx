@@ -486,11 +486,11 @@ function AppointmentTab({
             </div>
             <ul className="space-y-1.5 text-[12.5px]">
               {order.tests.map((t) => {
-                const tt = L.test(t.testId);
+                const tt = t.test;
                 return (
                   <li key={t.id} className="flex items-center gap-3">
-                    <span className="num w-12 text-subtle">{tt?.cpt}</span>
-                    <span className="flex-1">{tt?.name ?? t.testId}</span>
+                    <span className="num w-12 text-subtle">{tt.cpt}</span>
+                    <span className="flex-1">{tt.name}</span>
                     {t.status !== "pending" && (
                       <Pill tone={TEST_STATUS_META[t.status].tone} dot={false}>
                         {TEST_STATUS_META[t.status].label}
@@ -719,11 +719,11 @@ function OrderInfoTab({ order }: { order: ApiOrder }) {
             <p className="mb-1 font-medium">Custom panel</p>
             <ul className="space-y-1.5">
               {order.tests.map((t) => {
-                const tt = L.test(t.testId);
+                const tt = t.test;
                 return (
                   <li key={t.id} className="flex items-center gap-3">
-                    <span className="num w-12 text-subtle">{tt?.cpt}</span>
-                    <span className="flex-1">{tt?.name ?? t.testId}</span>
+                    <span className="num w-12 text-subtle">{tt.cpt}</span>
+                    <span className="flex-1">{tt.name}</span>
                     <Pill tone={TEST_STATUS_META[t.status].tone} dot={false}>
                       {TEST_STATUS_META[t.status].label}
                     </Pill>
@@ -823,10 +823,8 @@ function InsuranceTab({ order }: { order: ApiOrder }) {
             {order.tests.map((t) => (
               <TR key={t.id}>
                 <TD>
-                  <span className="num text-subtle">
-                    {L.test(t.testId)?.cpt}
-                  </span>{" "}
-                  {L.test(t.testId)?.name ?? t.testId}
+                  <span className="num text-subtle">{t.test.cpt}</span>{" "}
+                  {t.test.name}
                 </TD>
                 <TD>
                   <Pill tone={INSURANCE_META[t.insurance.result].tone}>
@@ -850,7 +848,6 @@ function InsuranceTab({ order }: { order: ApiOrder }) {
 }
 
 function DocumentsTab({ order }: { order: ApiOrder }) {
-  const L = useCatalog();
   const docs: OrderDocument[] = order.documents;
   const results = order.tests.flatMap((t) =>
     t.resultFiles.map((f) => ({ test: t, file: f })),
@@ -870,9 +867,7 @@ function DocumentsTab({ order }: { order: ApiOrder }) {
               >
                 <FileText className="size-3.5 text-subtle" />
                 <span className="min-w-0 flex-1 truncate">
-                  <span className="text-subtle">
-                    {L.test(test.testId)?.code}:
-                  </span>{" "}
+                  <span className="text-subtle">{test.test.code}:</span>{" "}
                   <a
                     href={resultFileUrl(order.id, test.id, file.id)}
                     target="_blank"
