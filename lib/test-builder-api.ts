@@ -27,6 +27,11 @@ export const testBuilderApi = {
   /** The report as a PDF with made-up data. Saves nothing. */
   reportPreview: (id: string, content: TestContent) =>
     api.post<Blob>(`company/tests/${id}/report-preview`, content),
+  /** PNG or JPEG, up to 1 MB. */
+  addReportImage: (file: File) =>
+    api.upload<{ id: string }>("company/report-images", file),
+  reportImageUrl: (id: string) =>
+    `/api/data/company/report-images/${encodeURIComponent(id)}`,
   /** Replaces both lists. Prices are in cents. */
   setAvailability: (
     id: string,
