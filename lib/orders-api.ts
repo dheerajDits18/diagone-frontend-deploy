@@ -10,6 +10,7 @@ import type {
   ISODate,
   QuestionAnswer,
   RecordedValue,
+  TestFinding,
 } from "@/types/domain";
 
 /** The fields the order form can send. The API checks them again; nothing here decides status or slots. */
@@ -63,18 +64,24 @@ export const orderApi = {
   removeDocument: (id: string, docId: string) =>
     api.delete<ApiOrder>(`orders/${id}/documents/${docId}`),
   /** Doctor: saves the draft diagnosis. Only people who can diagnose get it back. */
-  saveReport: (id: string, form: ReportInput) =>
+  saveReport: (id: string, form: ReportInput | TestReportInput) =>
     api.put<ApiOrder>(`orders/${id}/report`, form),
   /** Doctor: signs and finalizes. The API checks the required fields, makes the PDF and takes the name from the account. */
   finalizeReport: (
     id: string,
-    form: ReportInput,
+    form: ReportInput | TestReportInput,
     signature: { signerName: string; signerRole: "doctor"; image: null },
   ) =>
     api.post<ApiOrder>(`orders/${id}/report/finalize`, {
       ...form,
       attested: true,
       signature,
+    }),
+  /** Doctor: returns performed tests to the technician, before signing. Their result is cleared. */
+  sendBack: (id: string, orderTestIds: string[], reason: string) =>
+    api.post<ApiOrder>(`orders/${id}/report/send-back`, {
+      orderTestIds,
+      reason,
     }),
   /** Technician: opens the session. The API sets `test_in_progress`. */
   start: (id: string) => api.post<ApiOrder>(`orders/${id}/start`),
@@ -153,6 +160,19 @@ export type ReportInput = Pick<
   | "ecochgImpression"
   | "recommendation"
 >;
+
+/** The same for an order on the per-test form. */
+export type TestReportInput = Pick<
+  DiagnosisReport,
+  "medicalHistory" | "recommendation"
+> &
+  Partial<
+    Pick<DiagnosisReport, "cstOption" | "cstImpression" | "cstResult">
+  > & {
+    findings: TestFinding[];
+    /** The API refuses to save if the results were corrected after the page was opened. */
+    correctionsSeen: number;
+  };
 
 export interface HistoryInput {
   questionSetId: string;

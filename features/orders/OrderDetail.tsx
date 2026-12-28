@@ -38,6 +38,7 @@ import {
   TEST_STATUS_META,
   patientName,
 } from "@/lib/order-status";
+import { openCorrection } from "@/lib/corrections";
 import { fmtStamp, fmtTime, fmtUS } from "@/lib/dates";
 import { formatCurrency } from "@/lib/utils";
 import { DOC_LABEL } from "./Documents";
@@ -128,7 +129,9 @@ export function OrderDetail({
                 <Button onClick={() => navigateTo(`test-${order.id}`)}>
                   {order.status === "scheduled"
                     ? "Perform test"
-                    : "Continue testing"}
+                    : openCorrection(order)
+                      ? "Correct results"
+                      : "Continue testing"}
                 </Button>
               )}
             {role === "doctor" &&
@@ -261,6 +264,17 @@ function Banners({
     out.push(
       <Banner key="d" tone="info" title="Draft">
         This order has not been submitted. No time is held yet.
+      </Banner>,
+    );
+  const correction = openCorrection(order);
+  if (correction)
+    out.push(
+      <Banner
+        key="sb"
+        tone="info"
+        title={`Results sent back by ${correction.sentBackBy} on ${fmtStamp(correction.sentBackAt)}`}
+      >
+        {correction.reason}
       </Banner>,
     );
   if (order.status === "cancelled")
