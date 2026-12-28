@@ -77,25 +77,18 @@ function RouteContent() {
       : match.path + roleKey,
   );
   const loading = simulated && !isLive;
-  const deniedLogged = React.useRef<string | null>(null);
-
   const def = match.def;
   const allowed = def ? routeAllowed(def, roleDef) : false;
 
-  React.useEffect(() => {
-    if (def && !allowed && deniedLogged.current !== match.path + roleKey) {
-      deniedLogged.current = match.path + roleKey;
-      data.log(
-        "phi_access",
-        "Access denied",
-        `${roleDef.shortLabel} attempted to open ${def.title}.`,
-        { sensitive: true },
-      );
-    }
-  }, [def, allowed, match.path, roleKey, roleDef, data]);
-
   if (!def) return <NotFound />;
-  if (!allowed) return <AccessDenied what={def.title.toLowerCase()} />;
+  if (!allowed)
+    return (
+      <AccessDenied
+        key={match.path}
+        what={def.title.toLowerCase()}
+        screen={def.title}
+      />
+    );
   if (loading)
     return def.id === "dashboard" ? (
       <DashboardSkeleton />

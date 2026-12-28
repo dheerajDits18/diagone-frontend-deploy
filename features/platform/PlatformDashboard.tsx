@@ -13,7 +13,7 @@ import { CreateCompanyDialog } from "@/features/companies/CreateCompanyDialog";
 import { InviteLinkDialog } from "@/features/companies/InviteLinkDialog";
 import { CompanyStatusPill, InvitationPill, describeCompanyError, ownerName } from "@/features/companies/company-ui";
 import { adminApi } from "@/lib/admin-api";
-import { fmtStamp } from "@/lib/dates";
+import { fmtStamp, fmtStampZone } from "@/lib/dates";
 import { useLoad } from "@/lib/use-load";
 import type { InvitationResult } from "@/types/auth";
 
@@ -113,10 +113,12 @@ export function PlatformDashboard() {
                 <ul className="divide-y divide-hairline">
                   {o.activity.map((e) => (
                     <li key={e.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-2.5 text-[12.5px]">
-                      <span className="num w-44 shrink-0 text-muted">{fmtStamp(e.at)}</span>
-                      <span className="font-semibold text-ink">{e.action}</span>
-                      <span className="min-w-0 flex-1 truncate text-muted">{e.detail}</span>
-                      <span className="text-subtle">by {e.actorName}</span>
+                      <time dateTime={e.at} className="num w-52 shrink-0 text-muted">{fmtStampZone(e.at)}</time>
+                      <span className={e.category === "access_refused" ? "font-semibold text-rose-700" : "font-semibold text-ink"}>{e.action}</span>
+                      <span className="min-w-0 flex-1 truncate text-muted" title={e.detail}>{e.detail}</span>
+                      <span className="text-subtle">
+                        by {e.actorName} ({e.actorRole}){e.companyName ? `, ${e.companyName}` : ""}
+                      </span>
                     </li>
                   ))}
                 </ul>

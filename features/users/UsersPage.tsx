@@ -24,7 +24,7 @@ import {
   useUsers,
 } from "@/lib/users-api";
 import { can } from "@/lib/rbac";
-import { fmtStamp, todayISO } from "@/lib/dates";
+import { fmtStampZone, todayISO } from "@/lib/dates";
 
 type Tab = "users" | "activity";
 
@@ -321,8 +321,9 @@ function ActivityItem({
           ? new Date(e.at).toLocaleTimeString("en-US", {
               hour: "numeric",
               minute: "2-digit",
+              timeZoneName: "short",
             })
-          : fmtStamp(e.at)}
+          : fmtStampZone(e.at)}
       </span>
     </li>
   );
