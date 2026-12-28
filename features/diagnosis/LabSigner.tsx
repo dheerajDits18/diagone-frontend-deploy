@@ -26,13 +26,16 @@ export function useLabSigner(order: ApiOrder) {
   const finalized = !!order.report?.finalizedAt;
   // The API says up front when this specialist may not write (ran the test) or sign (licence).
   const check = specialist && !finalized ? order.signerCheck : undefined;
+  // Someone who signs only for the lab, on a report the referring doctor signs.
+  const specialistBeside = !labSigns && !can("report:diagnose");
   return {
     labSigns,
     specialist,
     /** The referring doctor at a location where the lab signs: reads, then adds a diagnosis. */
     doctorBeside: labSigns && !specialist,
     check,
-    mayNotWrite: check?.code === "SIGNER_NOT_ALLOWED",
+    specialistBeside,
+    mayNotWrite: specialistBeside || check?.code === "SIGNER_NOT_ALLOWED",
     licenceBad: check?.code === "LICENCE_INVALID",
     canAddDiagnosis: labSigns && !specialist && can("report:diagnose"),
   };
@@ -62,6 +65,11 @@ export function SignerBanners({
           At this location the lab&apos;s own specialist reads the results and
           signs the report. You can read it and add your own diagnosis once it
           is signed.
+        </Banner>
+      )}
+      {lab.specialistBeside && (
+        <Banner tone="info" title="The referring doctor signs this report">
+          The lab&apos;s specialist can&apos;t write or sign it.
         </Banner>
       )}
       {(blocked || lab.check) && (

@@ -78,7 +78,7 @@ export function TestResult({ order, onChanged }: Props) {
 
   const inSession = order.status === "test_in_progress";
   const submitted = !!order.results?.submittedAt;
-  // L1: who is told the results are in, by the location's setting.
+  // L1: who signs the report, by the location's setting.
   const signerName =
     order.reportSigner === "lab_specialist"
       ? "the lab's specialist"
@@ -135,12 +135,7 @@ export function TestResult({ order, onChanged }: Props) {
       const next = await orderApi.submitResults(order.id);
       onChanged(next);
       setPreviewOpen(false);
-      toast.success("Results submitted", {
-        description:
-          next.reportSigner === "lab_specialist"
-            ? "The lab's specialist has been notified to read and sign the report."
-            : "The doctor has been notified to finalize the report.",
-      });
+      // The API's reply, shown by the client, says who signs the report.
       navigateTo(`order-${order.id}`);
     } catch (reason) {
       setPreviewOpen(false);
@@ -280,8 +275,8 @@ export function TestResult({ order, onChanged }: Props) {
         {submitted && !correction && (
           <Banner tone="success" title="Results submitted">
             Submitted by {order.results!.submittedBy} on{" "}
-            {fmtStamp(order.results!.submittedAt)}. The documents are locked;
-            {signerName} has been notified.
+            {fmtStamp(order.results!.submittedAt)}. The documents are locked,
+            and {signerName} signs the report.
           </Banner>
         )}
         <PatientBanner order={order} />
