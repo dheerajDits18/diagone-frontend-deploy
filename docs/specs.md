@@ -31,6 +31,7 @@ Where documents disagree, the Dated Plan wins. Where a document and the code dis
 - **Reads:** `companyKey(user)` filters every list; `sameCompany` and the access policy turn another company's record into 404.
 - **Writes:** `companyOf(user)` sets `company_id`, and answers 404 for a caller with no company.
 - **Super admin:** no company, so company data is empty or 404 for them (D2). `/admin/*` routes answer 404 to everyone else (`@PlatformAdmin`).
+- **Tests (TB1, TB2):** `TestCatalogService` decides which tests a company has: the standard ones plus its own, each at the company's latest published version, or Diagone's if it has none. `company_test` turns a test off for one company; no row means on. Triggers refuse any change to a published `test_version` or `question_set`, and any use of one company's test in another.
 - **Suspended company:** sign-in answers `COMPANY_SUSPENDED` (403) after a correct password; existing access and refresh tokens stop working.
 - **Roles:** each company holds a copy of the templates, made when it is created (D5). Built-in roles now include `company_owner`: operations permissions plus `user:manage`, `role:manage` and `practice:admin`.
 - **Closed modules (D4):** intake, billing, messages, tasks, notifications, the old dashboard and training are not registered and answer 404.
