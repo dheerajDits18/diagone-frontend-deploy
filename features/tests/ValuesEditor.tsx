@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import type { AgeLimit, DraftProblem, MeasuredValue } from "@/types/domain";
 import { cn, uid } from "@/lib/utils";
-import { NumberInput } from "./NumberInput";
+import { NumberInput } from "@/components/shared/NumberInput";
 import { RowActions, moved } from "./RowActions";
 
 const MAX_VALUES = 60;

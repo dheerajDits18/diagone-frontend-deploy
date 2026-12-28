@@ -11,7 +11,7 @@ import { navigateTo } from "@/context/Router";
 import { Letterhead } from "@/components/layout/Logo";
 import { PageHeader, PageBody } from "@/components/shared/PageHeader";
 import { Banner } from "@/components/shared/Section";
-import { Field, RadioGroup, YesNo } from "@/components/shared/Form";
+import { Field, YesNo } from "@/components/shared/Form";
 import { SignaturePad } from "@/components/shared/SignaturePad";
 import { FileDrop, FileList } from "@/components/shared/FileDrop";
 import { Button } from "@/components/ui/button";
@@ -30,14 +30,22 @@ import { orderApi, resultFileUrl, type OutcomeInput } from "@/lib/orders-api";
 import { patientName } from "@/lib/order-status";
 import { fmtStamp, fmtUS } from "@/lib/dates";
 import { cn } from "@/lib/utils";
+import {
+  QuestionFields,
+  answersFrom,
+  answersToSend,
+  missingQuestions,
+  type Answers,
+} from "./QuestionFields";
+import {
+  ValueFields,
+  missingValues,
+  valuesFrom,
+  valuesToSend,
+  type Values,
+} from "./ValueFields";
 
 type Tab = "history" | "order" | "document";
-type Answers = Record<string, { value: string; explanation?: string }>;
-const EXCLUSIVE = [
-  "Does not apply",
-  "None of the above",
-  "I do not have imbalance",
-];
 /** Result files go through the web server, which allows 4 MB. */
 const MAX_FILE_MB = 4;
 
@@ -116,9 +124,9 @@ export function TestResult({ order, onChanged }: Props) {
       navigateTo(`order-${order.id}`);
     } catch (reason) {
       setPreviewOpen(false);
-      const ids =
-        reason instanceof ApiError ? reason.details?.questionIds : undefined;
-      if (Array.isArray(ids) && ids.length) setTab("history");
+      const details = reason instanceof ApiError ? reason.details : undefined;
+      if (details?.questionIds) setTab("history");
+      else if (details?.orderTestIds) setTab("order");
       // The API client has already toasted the failure.
     } finally {
       setBusy(false);
@@ -381,13 +389,8 @@ function HistoryTab({
   // The order's own questions: a newer list never changes an order that is already submitted.
   const form = order.historyForm;
   const initial = order.medicalHistoryDraft ?? order.results?.medicalHistory;
-  const [answers, setAnswers] = React.useState<Answers>(() =>
-    Object.fromEntries(
-      (initial?.answers ?? []).map((a) => [
-        a.questionId,
-        { value: a.value, explanation: a.explanation },
-      ]),
-    ),
+  const [answers, setAnswers] = React.useState(() =>
+    answersFrom(initial?.answers),
   );
   const [patientSig, setPatientSig] = React.useState<string | null>(
     order.historySignatures?.find((s) => s.signerRole === "patient")?.image ??
@@ -407,40 +410,7 @@ function HistoryTab({
       </Banner>
     );
 
-  const visible = form.questions.filter(
-    (q) =>
-      !q.showIf ||
-      (answers[q.showIf.questionId]?.value ?? "")
-        .split("|")
-        .includes(q.showIf.value),
-  );
-  const missing = visible.filter(
-    (q) =>
-      q.required &&
-      (!answers[q.id]?.value ||
-        (q.explainWhenYes &&
-          answers[q.id]?.value === "yes" &&
-          !answers[q.id]?.explanation?.trim())),
-  );
-  const setAnswer = (
-    id: string,
-    v: Partial<{ value: string; explanation: string }>,
-  ) =>
-    setAnswers((a) => ({
-      ...a,
-      [id]: {
-        ...a[id],
-        value: v.value ?? a[id]?.value ?? "",
-        explanation: v.explanation ?? a[id]?.explanation,
-      },
-    }));
-  const toggleMulti = (id: string, opt: string, on: boolean) => {
-    const cur = (answers[id]?.value ?? "").split("|").filter(Boolean);
-    let next = on ? [...cur, opt] : cur.filter((x) => x !== opt);
-    if (on && EXCLUSIVE.includes(opt)) next = [opt];
-    else if (on) next = next.filter((x) => !EXCLUSIVE.includes(x));
-    setAnswer(id, { value: next.join("|") });
-  };
+  const missing = missingQuestions(form.questions, answers);
 
   const save = async () => {
     if (busy) return;
@@ -460,15 +430,7 @@ function HistoryTab({
         {
           questionSetId: form.questionSetId,
           questionSetVersion: form.questionSetVersion,
-          answers: visible
-            .filter((q) => answers[q.id]?.value)
-            .map((q) => ({
-              questionId: q.id,
-              value: answers[q.id].value,
-              ...(answers[q.id].explanation
-                ? { explanation: answers[q.id].explanation }
-                : {}),
-            })),
+          answers: answersToSend(form.questions, answers),
         },
         [
           { signerName: patientName, signerRole: "patient", image: patientSig },
@@ -494,88 +456,14 @@ function HistoryTab({
         <h3 className="mb-4 text-[14px] font-semibold">
           Medical History Information
         </h3>
-        <ol className="space-y-5">
-          {visible.map((q, i) => {
-            const a = answers[q.id];
-            const bad = tried && missing.includes(q);
-            return (
-              <li
-                key={q.id}
-                className={cn(
-                  "rounded-md",
-                  bad && "bg-rose-50/60 p-2 ring-1 ring-rose-200",
-                )}
-              >
-                <p className="mb-2 text-[13px] font-medium">
-                  {i + 1}. {q.prompt}
-                </p>
-                {q.type === "yes_no" && (
-                  <YesNo
-                    name={q.id}
-                    value={a?.value ?? ""}
-                    onChange={(v) => setAnswer(q.id, { value: v })}
-                    disabled={readOnly}
-                  />
-                )}
-                {q.type === "single_choice" && (
-                  <RadioGroup
-                    name={q.id}
-                    value={a?.value ?? ""}
-                    onChange={(v) => setAnswer(q.id, { value: v })}
-                    options={q.options!.map((o) => ({ value: o, label: o }))}
-                    disabled={readOnly}
-                  />
-                )}
-                {q.type === "multi_choice" && (
-                  <div className="grid gap-x-5 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-3">
-                    {q.options!.map((o) => (
-                      <label
-                        key={o}
-                        className="flex items-center gap-2 text-[12.5px]"
-                      >
-                        <input
-                          type="checkbox"
-                          disabled={readOnly}
-                          checked={(a?.value ?? "").split("|").includes(o)}
-                          onChange={(e) =>
-                            toggleMulti(q.id, o, e.target.checked)
-                          }
-                          className="size-3.5 accent-[#0b6a9a]"
-                        />
-                        {o}
-                      </label>
-                    ))}
-                  </div>
-                )}
-                {q.type === "text" && (
-                  <Textarea
-                    rows={2}
-                    disabled={readOnly}
-                    value={a?.value ?? ""}
-                    onChange={(e) => setAnswer(q.id, { value: e.target.value })}
-                  />
-                )}
-                {q.explainWhenYes && a?.value === "yes" && (
-                  <Textarea
-                    className="mt-2"
-                    rows={2}
-                    disabled={readOnly}
-                    placeholder={q.explainPrompt ?? "Please describe"}
-                    value={a.explanation ?? ""}
-                    onChange={(e) =>
-                      setAnswer(q.id, { explanation: e.target.value })
-                    }
-                  />
-                )}
-                {bad && (
-                  <p className="mt-1 text-[11.5px] text-rose-700">
-                    This question needs an answer.
-                  </p>
-                )}
-              </li>
-            );
-          })}
-        </ol>
+        <QuestionFields
+          name="history"
+          questions={form.questions}
+          answers={answers}
+          onChange={setAnswers}
+          readOnly={readOnly}
+          showMissing={tried}
+        />
       </section>
       <section className="rounded-md border border-hairline bg-surface px-5 py-4">
         <h3 className="mb-3 text-[14px] font-semibold">Signature</h3>
@@ -617,6 +505,9 @@ interface TestDraft {
   reason: string;
   explanation: string;
   sig: string | null;
+  /** The test's own questions and measured values. */
+  answers: Answers;
+  values: Values;
 }
 
 function OrderTab({
@@ -644,17 +535,20 @@ function OrderTab({
           reason: t.declination?.reason ?? reasons[0] ?? "",
           explanation: t.declination?.explanation ?? "",
           sig: t.declination?.signature.image ?? null,
+          answers: answersFrom(t.record?.answers),
+          values: valuesFrom(t.record?.values),
         },
       ]),
     ),
   );
+  // Submitting locks the signatures and moves them to the results.
+  const signed =
+    order.testingSignatures ?? order.results?.testingInfoSignatures;
   const [patientSig, setPatientSig] = React.useState<string | null>(
-    order.testingSignatures?.find((s) => s.signerRole === "patient")?.image ??
-      null,
+    signed?.find((s) => s.signerRole === "patient")?.image ?? null,
   );
   const [techSig, setTechSig] = React.useState<string | null>(
-    order.testingSignatures?.find((s) => s.signerRole === "technician")
-      ?.image ?? null,
+    signed?.find((s) => s.signerRole === "technician")?.image ?? null,
   );
   const [tried, setTried] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
@@ -670,6 +564,13 @@ function OrderTab({
       return "Add an explanation for the declination.";
     if (d.answer === "no" && !d.sig)
       return "The patient must sign the declination.";
+    if (d.answer === "yes" && t.record) {
+      const { questions, valueFields } = t.record;
+      const open = missingQuestions(questions, d.answers).length;
+      if (open) return `${open} question(s) need an answer.`;
+      const empty = missingValues(valueFields, d.values);
+      if (empty.length) return `Enter ${empty.map((v) => v.label).join(", ")}.`;
+    }
     return null;
   };
 
@@ -689,7 +590,12 @@ function OrderTab({
         const d = drafts[t.id];
         const outcome: OutcomeInput =
           d.answer === "yes"
-            ? { status: "performed", notes: d.notes }
+            ? {
+                status: "performed",
+                notes: d.notes,
+                answers: answersToSend(t.record?.questions ?? [], d.answers),
+                values: valuesToSend(t.record?.valueFields ?? [], d.values),
+              }
             : {
                 status: "declined",
                 notes: d.notes,
@@ -751,6 +657,31 @@ function OrderTab({
                   onChange={(v) => upd(t.id, { answer: v })}
                   disabled={readOnly}
                 />
+                {d.answer === "yes" && !!t.record?.questions.length && (
+                  <div className="mt-3 rounded-md border border-hairline bg-slate-50/60 p-3">
+                    <QuestionFields
+                      name={t.id}
+                      questions={t.record.questions}
+                      answers={d.answers}
+                      onChange={(answers) => upd(t.id, { answers })}
+                      readOnly={readOnly}
+                      showMissing={tried}
+                    />
+                  </div>
+                )}
+                {d.answer === "yes" && !!t.record?.valueFields.length && (
+                  <div className="mt-3 space-y-1.5">
+                    <p className="text-[13px] font-medium">Measured values</p>
+                    <ValueFields
+                      name={t.id}
+                      fields={t.record.valueFields}
+                      values={d.values}
+                      onChange={(values) => upd(t.id, { values })}
+                      readOnly={readOnly}
+                      showMissing={tried}
+                    />
+                  </div>
+                )}
                 {d.answer === "yes" && (
                   <Field label={`${tt.code} notes`} optional className="mt-3">
                     <Textarea
