@@ -741,13 +741,15 @@ const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
   { method: "PUT", pattern: /^orders\/[\w-]+\/(insurance|call-confirmed)$/ },
   { method: "POST", pattern: /^orders\/[\w-]+\/(self-pay|confirm|move)$/ },
   { method: "GET", pattern: /^orders\/[\w-]+\/eligible-technicians$/ },
+  // The patient's preparation sheet, for everyone who may see the order.
+  { method: "GET", pattern: /^orders\/[\w-]+\/preparation-sheet$/ },
   // Order documents: attach, remove and open (clinic and operations).
   { method: "POST", pattern: /^orders\/[\w-]+\/documents$/ },
   { method: "DELETE", pattern: /^orders\/[\w-]+\/documents\/[\w-]+$/ },
   { method: "GET", pattern: /^orders\/[\w-]+\/documents\/[\w-]+\/download$/ },
-  // Report (doctor): save the draft and sign.
+  // Report (doctor): save the draft, sign, and send results back.
   { method: "PUT", pattern: /^orders\/[\w-]+\/report$/ },
-  { method: "POST", pattern: /^orders\/[\w-]+\/report\/finalize$/ },
+  { method: "POST", pattern: /^orders\/[\w-]+\/report\/(finalize|send-back)$/ },
   // Result upload (technician): start, no-show, history, signatures, outcomes, result files, submit.
   {
     method: "POST",
@@ -790,6 +792,19 @@ const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
   { method: "GET", pattern: /^company\/logo$/ },
   { method: "PUT", pattern: /^company\/logo$/ },
   { method: "DELETE", pattern: /^company\/logo$/ },
+  // The test builder (TB4): the caller's own company again.
+  { method: "GET", pattern: /^company\/tests(\/[\w-]+)?$/ },
+  { method: "POST", pattern: /^company\/tests(\/[\w-]+\/publish)?$/ },
+  { method: "PATCH", pattern: /^company\/tests\/[\w-]+$/ },
+  {
+    method: "PUT",
+    pattern: /^company\/tests\/[\w-]+\/(draft|availability)$/,
+  },
+  { method: "GET", pattern: /^company\/history-questions$/ },
+  { method: "PUT", pattern: /^company\/history-questions\/draft$/ },
+  { method: "POST", pattern: /^company\/history-questions\/publish$/ },
+  { method: "GET", pattern: /^company\/report-settings$/ },
+  { method: "PATCH", pattern: /^company\/report-settings$/ },
   { method: "GET", pattern: /^(admin\/companies\/[\w-]+\/)?roles(\/[\w-]+)?$/ },
   { method: "POST", pattern: /^(admin\/companies\/[\w-]+\/)?roles$/ },
   {

@@ -209,6 +209,28 @@ export const ROUTES: RouteDef[] = [
     nav: { label: "Users", icon: "Users", group: "admin" },
   },
   {
+    id: "tests",
+    title: "Tests",
+    roles: ["operations"],
+    permission: "test:manage",
+    nav: { label: "Tests", icon: "FlaskConical", group: "admin" },
+  },
+  {
+    id: "tests-history",
+    title: "Medical history questions",
+    roles: ["operations"],
+    permission: "test:manage",
+    navParent: "tests",
+  },
+  {
+    id: "tests-",
+    prefix: true,
+    title: "Test",
+    roles: ["operations"],
+    permission: "test:manage",
+    navParent: "tests",
+  },
+  {
     id: "company-profile",
     title: "Company profile",
     roles: ["operations"],

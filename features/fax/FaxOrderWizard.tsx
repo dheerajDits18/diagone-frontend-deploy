@@ -59,6 +59,7 @@ import {
   technicians,
   testCatalog,
 } from "@/mockData";
+import { orderTestInfo } from "@/mockData/tests";
 import {
   buildOccupancy,
   eligibleTechnicians,
@@ -302,6 +303,7 @@ export function FaxOrderWizard({
         existing?.tests.find((t) => t.testId === testId) ?? {
           id: uid("ot"),
           testId,
+          test: orderTestInfo(testId),
           status: "pending",
           notes: "",
           insurance: {

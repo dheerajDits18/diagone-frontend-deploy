@@ -3,11 +3,7 @@
 import * as React from "react";
 import { FileText } from "lucide-react";
 import { toast } from "sonner";
-import type {
-  DiagnosisReport,
-  NormalAbnormal,
-  Signature,
-} from "@/types/domain";
+import type { DiagnosisReport, NormalAbnormal } from "@/types/domain";
 import type { ApiOrder } from "@/lib/api-types";
 import { useAuth } from "@/context/AuthContext";
 import { useCatalog } from "@/context/Catalog";
@@ -18,8 +14,6 @@ import { Pill } from "@/components/shared/StatusPill";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { LineTabs } from "@/components/ui/tabs";
 import {
   Select,
   SelectContent,
@@ -27,17 +21,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  documentUrl,
-  orderApi,
-  resultFileUrl,
-  type ReportInput,
-} from "@/lib/orders-api";
+import { documentUrl, orderApi, type ReportInput } from "@/lib/orders-api";
 import { patientName } from "@/lib/order-status";
 import { fmtStamp, fmtUS } from "@/lib/dates";
 import { emptyReport } from "@/lib/report";
+import { PatientRecord } from "./PatientRecord";
+import { SignDialog } from "./SignDialog";
 
-const NA_OPTIONS: { value: Exclude<NormalAbnormal, "">; label: string }[] = [
+export const NA_OPTIONS: {
+  value: Exclude<NormalAbnormal, "">;
+  label: string;
+}[] = [
   { value: "normal", label: "Normal" },
   { value: "abnormal", label: "Abnormal" },
 ];
@@ -90,63 +84,7 @@ function formOf(r: DiagnosisReport): ReportInput {
   };
 }
 
-function SignatureRow({ signatures }: { signatures?: Signature[] }) {
-  if (!signatures?.length) return null;
-  return (
-    <ul className="grid gap-3 sm:grid-cols-2">
-      {signatures.map((s) => (
-        <li
-          key={s.id}
-          className="rounded-md border border-hairline px-3 py-2 text-center text-[12px]"
-        >
-          {s.image && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={s.image}
-              alt={`Signature of ${s.signerName}`}
-              className="mx-auto h-12 object-contain"
-            />
-          )}
-          <p className="font-medium">{s.signerName}</p>
-          <p className="text-subtle">{fmtStamp(s.signedAt)}</p>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** The patient's saved answers, with each question's text from the question set the technician used. */
-function HistoryAnswers({ order }: { order: ApiOrder }) {
-  const L = useCatalog();
-  const resp = order.results?.medicalHistory ?? order.medicalHistoryDraft;
-  if (!resp)
-    return (
-      <p className="text-[12.5px] text-subtle">
-        No medical history was recorded.
-      </p>
-    );
-  const set = L.reference?.questionSets?.find(
-    (q) => q.id === resp.questionSetId && q.version === resp.questionSetVersion,
-  );
-  return (
-    <ol className="space-y-2.5 text-[12.5px]">
-      {resp.answers.map((a, i) => (
-        <li key={a.questionId}>
-          <p className="font-medium">
-            {i + 1}.{" "}
-            {set?.questions.find((q) => q.id === a.questionId)?.prompt ??
-              a.questionId}
-          </p>
-          <p className="text-muted">
-            {a.value.split("|").join(", ") || "—"}
-            {a.explanation ? `: ${a.explanation}` : ""}
-          </p>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
+/** The fixed form, for orders placed before the per-test form. */
 export function DoctorTestResult({
   order,
   onChanged,
@@ -166,14 +104,9 @@ export function DoctorTestResult({
   }));
   const [tried, setTried] = React.useState(false);
   const [preview, setPreview] = React.useState(false);
-  const [confirmed, setConfirmed] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
-  const [rightTab, setRightTab] = React.useState<
-    "history" | "order" | "document"
-  >("history");
 
-  const t = (id: string) =>
-    order.tests.find((x) => L.test(x.testId)?.code === id);
+  const t = (id: string) => order.tests.find((x) => x.test.code === id);
   const note = (id: string) => {
     const x = t(id);
     if (!x) return " (not ordered)";
@@ -231,7 +164,6 @@ export function DoctorTestResult({
     setTried(true);
     if (Object.values(errors).some(Boolean))
       return toast.error("Please complete the highlighted fields");
-    setConfirmed(false);
     setPreview(true);
   };
   const confirm = () =>
@@ -606,141 +538,18 @@ export function DoctorTestResult({
             </div>
           </Section>
           <div className="space-y-4">
-            <section className="rounded-md border border-hairline bg-surface">
-              <div className="flex flex-wrap items-center gap-3 border-b border-hairline px-5 pt-2">
-                <h2 className="text-[15px] font-semibold">
-                  Patient Test Result
-                </h2>
-                <div className="ml-auto">
-                  <LineTabs
-                    value={rightTab}
-                    onChange={setRightTab}
-                    tabs={[
-                      { value: "history", label: "History" },
-                      { value: "order", label: "Order" },
-                      { value: "document", label: "Document" },
-                    ]}
-                  />
-                </div>
-              </div>
-              <div className="space-y-4 px-5 py-4">
-                {rightTab === "history" && (
-                  <>
-                    <HistoryAnswers order={order} />
-                    <SignatureRow signatures={order.historySignatures} />
-                  </>
-                )}
-                {rightTab === "order" && (
-                  <>
-                    <ul className="space-y-3 text-[12.5px]">
-                      {order.tests.map((x) => {
-                        const tt = L.test(x.testId);
-                        return (
-                          <li key={x.id}>
-                            <p className="font-medium">
-                              {tt?.testingPrompt ?? tt?.name}
-                            </p>
-                            <p
-                              className={
-                                x.status === "performed" ? "" : "text-accent"
-                              }
-                            >
-                              {x.status === "performed"
-                                ? "Yes"
-                                : x.status === "pending"
-                                  ? "Not recorded"
-                                  : "No"}
-                            </p>
-                            {x.notes && <p className="text-muted">{x.notes}</p>}
-                            {x.declination && (
-                              <p className="text-muted">
-                                {x.declination.reason}.{" "}
-                                {x.declination.explanation}
-                              </p>
-                            )}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                    <SignatureRow
-                      signatures={
-                        order.testingSignatures ??
-                        order.results?.testingInfoSignatures
-                      }
-                    />
-                  </>
-                )}
-                {rightTab === "document" && (
-                  <ul className="space-y-3 text-[12.5px]">
-                    {order.tests.map((x, i) => (
-                      <li key={x.id}>
-                        <p className="font-medium">
-                          {i + 1}. {L.test(x.testId)?.name}
-                        </p>
-                        {x.resultFiles.length ? (
-                          x.resultFiles.map((f) => (
-                            <button
-                              key={f.id}
-                              type="button"
-                              className="flex items-center gap-1.5 text-primary hover:underline"
-                              onClick={() =>
-                                window.open(
-                                  resultFileUrl(order.id, x.id, f.id),
-                                  "_blank",
-                                  "noopener",
-                                )
-                              }
-                            >
-                              <FileText className="size-3.5" /> {f.fileName}
-                            </button>
-                          ))
-                        ) : (
-                          <p className="text-subtle">
-                            {x.status === "performed" ? "No files" : "Declined"}
-                          </p>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </section>
+            <PatientRecord order={order} />
           </div>
         </div>
       </PageBody>
 
-      <Dialog open={preview} onOpenChange={(v) => !busy && setPreview(v)}>
-        <DialogContent
-          title="Sign and finalize"
-          footer={
-            <>
-              <Button
-                variant="outline"
-                disabled={busy}
-                onClick={() => setPreview(false)}
-              >
-                Cancel
-              </Button>
-              <Button disabled={!confirmed || busy} onClick={confirm}>
-                {busy ? "Signing…" : "Confirm Submit"}
-              </Button>
-            </>
-          }
-        >
-          <div className="space-y-4">
-            <CheckRow
-              checked={confirmed}
-              onChange={setConfirmed}
-              label="I have read and confirmed the information in this report"
-            />
-            <p className="text-[11.5px] text-subtle">
-              Confirming records your electronic signature, locks this version
-              and saves the final report as a PDF on the portal. It is not sent
-              by email or fax.
-            </p>
-          </div>
-        </DialogContent>
-      </Dialog>
+      {preview && (
+        <SignDialog
+          busy={busy}
+          onClose={() => setPreview(false)}
+          onConfirm={confirm}
+        />
+      )}
     </div>
   );
 }
