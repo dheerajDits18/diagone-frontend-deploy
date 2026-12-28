@@ -5,7 +5,7 @@ import { adminApi, type RoleWithCount } from "@/lib/admin-api";
 import { api, ApiError, describeApiError, type Paged } from "@/lib/api";
 import { useLoad } from "@/lib/use-load";
 import type { InvitationResult } from "@/types/auth";
-import type { AppUser, AuditEvent } from "@/types/domain";
+import type { AppUser, AuditEvent, SignerLicence } from "@/types/domain";
 
 /** A user as `/users` returns it: the domain user plus the role's label and the practice links. */
 export type ApiUser = AppUser & {
@@ -32,6 +32,8 @@ export interface UserInput {
   practiceId?: string;
   referringProviderId?: string;
   technicianId?: string;
+  /** L3: needed to sign as the lab's specialist. null removes it. */
+  licence?: SignerLicence | null;
 }
 
 export interface UserQuery {

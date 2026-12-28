@@ -126,6 +126,12 @@ export const BUILT_IN_PERMISSION_DEFS: PermissionDefinition[] = [
     "Write, attest and finalize the doctor's diagnosis.",
   ),
   P(
+    "report:sign_lab",
+    "Reports",
+    "Sign as the lab specialist",
+    "Read results and sign test reports at locations where the lab signs, or send results back to the technician.",
+  ),
+  P(
     "report:view_final",
     "Reports",
     "View final reports",
@@ -320,6 +326,29 @@ export const BUILT_IN_ROLES: Record<BuiltInRoleKey, RoleDefinition> = {
     ],
     home: "dashboard",
     scope: "assigned",
+    kind: "operator",
+  }),
+  lab_specialist: R({
+    key: "lab_specialist",
+    label: "Lab Specialist",
+    shortLabel: "Specialist",
+    description:
+      "Reads test results and signs the test reports at their locations, where the lab signs.",
+    persona: {
+      name: "Rachel Stein",
+      title: "Clinical audiologist",
+      org: "Diagone Austin North",
+      scopeId: "dl_austin_n",
+    },
+    permissions: [
+      "order:view_assigned",
+      "results:view",
+      "report:sign_lab",
+      "report:view_final",
+      "phi:reveal",
+    ],
+    home: "dashboard",
+    scope: "location",
     kind: "operator",
   }),
   operations: R({
