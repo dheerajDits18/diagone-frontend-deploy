@@ -327,9 +327,7 @@ export function OrdersList() {
                                 )}
                                 {role === "technician" && (
                                   <TD>
-                                    {o.tests
-                                      .map((t) => L.test(t.testId)?.code)
-                                      .join(", ")}
+                                    {o.tests.map((t) => t.test.code).join(", ")}
                                   </TD>
                                 )}
                                 <TD className="num">

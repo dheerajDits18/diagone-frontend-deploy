@@ -104,7 +104,14 @@ function WizardForm({ initial }: { initial?: ApiOrder }) {
     const practice = clinicSide ? catalog.practices[0] : undefined;
     return (
       practice?.customPanel
-        .filter((c) => c.defaultSelected && c.inPanel)
+        .filter(
+          (c) =>
+            c.defaultSelected &&
+            c.inPanel &&
+            catalog.reference?.testCatalog.some(
+              (t) => t.id === c.testId && t.isActive,
+            ),
+        )
         .map((c) => c.testId) ?? []
     );
   });

@@ -115,9 +115,8 @@ function SignatureRow({ signatures }: { signatures?: Signature[] }) {
   );
 }
 
-/** The patient's saved answers, with each question's text from the question set the technician used. */
+/** The patient's saved answers, with each question's text from the order's own form. */
 function HistoryAnswers({ order }: { order: ApiOrder }) {
-  const L = useCatalog();
   const resp = order.results?.medicalHistory ?? order.medicalHistoryDraft;
   if (!resp)
     return (
@@ -125,17 +124,14 @@ function HistoryAnswers({ order }: { order: ApiOrder }) {
         No medical history was recorded.
       </p>
     );
-  const set = L.reference?.questionSets?.find(
-    (q) => q.id === resp.questionSetId && q.version === resp.questionSetVersion,
-  );
   return (
     <ol className="space-y-2.5 text-[12.5px]">
       {resp.answers.map((a, i) => (
         <li key={a.questionId}>
           <p className="font-medium">
             {i + 1}.{" "}
-            {set?.questions.find((q) => q.id === a.questionId)?.prompt ??
-              a.questionId}
+            {order.historyForm?.questions.find((q) => q.id === a.questionId)
+              ?.prompt ?? a.questionId}
           </p>
           <p className="text-muted">
             {a.value.split("|").join(", ") || "—"}
@@ -172,8 +168,7 @@ export function DoctorTestResult({
     "history" | "order" | "document"
   >("history");
 
-  const t = (id: string) =>
-    order.tests.find((x) => L.test(x.testId)?.code === id);
+  const t = (id: string) => order.tests.find((x) => x.test.code === id);
   const note = (id: string) => {
     const x = t(id);
     if (!x) return " (not ordered)";
@@ -634,12 +629,10 @@ export function DoctorTestResult({
                   <>
                     <ul className="space-y-3 text-[12.5px]">
                       {order.tests.map((x) => {
-                        const tt = L.test(x.testId);
+                        const tt = x.test;
                         return (
                           <li key={x.id}>
-                            <p className="font-medium">
-                              {tt?.testingPrompt ?? tt?.name}
-                            </p>
+                            <p className="font-medium">{tt.testingPrompt}</p>
                             <p
                               className={
                                 x.status === "performed" ? "" : "text-accent"
@@ -675,7 +668,7 @@ export function DoctorTestResult({
                     {order.tests.map((x, i) => (
                       <li key={x.id}>
                         <p className="font-medium">
-                          {i + 1}. {L.test(x.testId)?.name}
+                          {i + 1}. {x.test.name}
                         </p>
                         {x.resultFiles.length ? (
                           x.resultFiles.map((f) => (
