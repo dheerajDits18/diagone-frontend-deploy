@@ -777,6 +777,7 @@ const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
   { method: "PATCH", pattern: /^users\/[\w-]+$/ },
   { method: "POST", pattern: /^users\/[\w-]+\/resend-invitation$/ },
   { method: "GET", pattern: /^audit$/ },
+  { method: "POST", pattern: /^audit\/refusals$/ },
   // Super admin (the API answers 404 to anyone else) and roles.
   { method: "GET", pattern: /^admin\/overview$/ },
   { method: "GET", pattern: /^admin\/companies(\/[\w-]+)?$/ },
