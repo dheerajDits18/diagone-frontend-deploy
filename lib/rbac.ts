@@ -192,6 +192,12 @@ export const BUILT_IN_PERMISSION_DEFS: PermissionDefinition[] = [
     "Change the company's logo and contact details shown on its reports.",
   ),
   P(
+    "test:manage",
+    "Tests",
+    "Manage tests",
+    "Turn tests on or off, add the company's own, and set their questions, limits, preparation and report wording.",
+  ),
+  P(
     "company:manage",
     "Platform",
     "Manage companies",
