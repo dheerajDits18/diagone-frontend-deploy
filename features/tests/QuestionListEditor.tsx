@@ -202,7 +202,7 @@ function QuestionRow({
       )}
 
       {isOpen && (
-        <div className="space-y-3 border-t border-hairline bg-slate-50/60 p-3">
+        <div className="space-y-3 border-t border-hairline bg-surface-2 p-3">
           <Field label="Question" htmlFor={`${q.id}-prompt`}>
             <Textarea
               id={`${q.id}-prompt`}

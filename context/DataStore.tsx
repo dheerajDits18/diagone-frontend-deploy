@@ -33,7 +33,6 @@ import { computeHold, HOLD_RULES } from "@/lib/scheduling";
 import { uid } from "@/lib/utils";
 import { patientShortLabel } from "@/lib/selectors";
 import { emptyReport } from "@/lib/report";
-import type { RoleDefinition, RoleKey } from "@/types/rbac";
 
 const STORAGE_KEY = "diagone-demo-state-v2";
 
@@ -176,13 +175,6 @@ export interface DataStore extends State {
   ) => void;
   addPractice: (practice: Practice) => void;
 
-  /* roles (the permission catalog is fixed in code) */
-  createRole: (role: RoleDefinition) => void;
-  updateRole: (
-    key: RoleKey,
-    patch: Partial<Omit<RoleDefinition, "key" | "builtIn" | "isSuperAdmin">>,
-  ) => void;
-  deleteRole: (key: RoleKey) => void;
   addSlotConfig: (config: SlotConfig) => void;
   addIcdCode: (code: string, description: string) => void;
 
@@ -1251,42 +1243,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           pushAudit(d, "admin", "Practice added", practice.name, {
             entityId: practice.id,
           });
-        }),
-      createRole: (role) =>
-        mutate((d) => {
-          if (d.roles.some((r) => r.key === role.key)) return;
-          d.roles.push({ ...role, builtIn: false, isSuperAdmin: false });
-          pushAudit(
-            d,
-            "admin",
-            "Role created",
-            `${role.label} (${role.key}) with ${role.permissions.length} permission(s), scope ${role.scope}.`,
-          );
-        }),
-      updateRole: (key, patch) =>
-        mutate((d) => {
-          const r = d.roles.find((x) => x.key === key);
-          if (!r || r.isSuperAdmin) return;
-          const before = new Set(r.permissions);
-          Object.assign(r, patch);
-          const added = r.permissions.filter((p) => !before.has(p));
-          const removed = [...before].filter((p) => !r.permissions.includes(p));
-          pushAudit(
-            d,
-            "admin",
-            "Role updated",
-            `${r.label}: ${added.length ? `+${added.join(", +")}` : ""}${added.length && removed.length ? "; " : ""}${removed.length ? `-${removed.join(", -")}` : ""}${!added.length && !removed.length ? "details edited" : ""}.`,
-          );
-        }),
-      deleteRole: (key) =>
-        mutate((d) => {
-          const r = d.roles.find((x) => x.key === key);
-          if (!r || r.builtIn || r.isSuperAdmin) return;
-          d.roles = d.roles.filter((x) => x.key !== key);
-          d.users.forEach((u) => {
-            if (u.roleKey === key) u.roleKey = undefined;
-          });
-          pushAudit(d, "admin", "Role deleted", `${r.label} (${r.key}).`);
         }),
       addSlotConfig: (config) =>
         mutate((d) => {

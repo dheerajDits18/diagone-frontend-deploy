@@ -97,7 +97,8 @@ export function SignaturePad({
           )}
         </div>
       </div>
-      <div className={cn("relative rounded-md border bg-surface", invalid ? "border-rose-400" : "border-[#d0d5dd]")}>
+      {/* Paper-white in both light and dark mode: the ink is dark, and the saved image goes on the report. */}
+      <div className={cn("relative rounded-ctl border bg-white", invalid ? "border-danger" : "border-field")}>
         <canvas
           ref={canvasRef}
           className={cn("h-24 w-full touch-none", disabled ? "cursor-default" : "cursor-crosshair")}
@@ -107,7 +108,7 @@ export function SignaturePad({
           onPointerLeave={end}
           aria-label={`${label} pad for ${signerName}`}
         />
-        {!hasInk && <span className="pointer-events-none absolute inset-0 grid place-items-center text-[12px] text-slate-400">Sign here</span>}
+        {!hasInk && <span className="pointer-events-none absolute inset-0 grid place-items-center text-[12px] text-[#5b5f77]">Sign here</span>}
       </div>
     </div>
   );
@@ -120,7 +121,7 @@ export function SignatureView({ name, image, caption }: { name: string; image: s
       {caption && <p className="mb-1 text-[12px] font-medium text-ink">{caption}</p>}
       {image ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={image} alt={`Signature of ${name}`} className="mx-auto h-12 object-contain" />
+        <img src={image} alt={`Signature of ${name}`} className="mx-auto h-12 rounded-md bg-white object-contain" />
       ) : (
         <p className="h-12 pt-2 text-2xl italic text-ink" style={{ fontFamily: '"Segoe Script","Brush Script MT","Snell Roundhand",cursive' }}>
           {name}

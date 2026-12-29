@@ -144,7 +144,7 @@ export function QuestionFields({
                       disabled={readOnly}
                       checked={(a?.value ?? "").split("|").includes(o)}
                       onChange={(e) => toggle(q.id, o, e.target.checked)}
-                      className="size-3.5 accent-[#0b6a9a]"
+                      className="size-3.5 accent-primary"
                     />
                     {o}
                   </label>

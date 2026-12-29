@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 /** Sizes and focus ring for fields on the auth screens: 16 px text on phones stops iOS zooming in. */
-export const AUTH_INPUT_CLASS = "h-11 rounded-lg text-base sm:text-sm focus:ring-primary focus:ring-offset-2";
+export const AUTH_INPUT_CLASS = "h-11 rounded-lg! text-base sm:text-sm focus:ring-2 focus:ring-primary focus:ring-offset-2";
 
 type PasswordFieldProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, "type"> & {
   id: string;

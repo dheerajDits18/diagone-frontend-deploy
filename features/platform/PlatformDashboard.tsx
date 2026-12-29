@@ -1,14 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { Building2, Plus } from "lucide-react";
+import { Building2, CheckCircle2, Mail, PauseCircle, Plus } from "lucide-react";
 import { navigateTo, RouteLink } from "@/context/Router";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState, LoadingState } from "@/components/shared/LoadState";
 import { PageBody, PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import { ChartCard, GroupTitle } from "@/features/dashboard/DashboardKit";
+import { KpiCard } from "@/components/shared/KpiCard";
+import { GroupTitle } from "@/features/dashboard/DashboardKit";
 import { CreateCompanyDialog } from "@/features/companies/CreateCompanyDialog";
 import { InviteLinkDialog } from "@/features/companies/InviteLinkDialog";
 import {
@@ -23,24 +24,6 @@ import { adminApi } from "@/lib/admin-api";
 import { fmtStamp, fmtStampZone } from "@/lib/dates";
 import { useLoad } from "@/lib/use-load";
 import type { InvitationResult } from "@/types/auth";
-
-function Tile({
-  title,
-  value,
-  to,
-}: {
-  title: string;
-  value: number;
-  to: string;
-}) {
-  return (
-    <ChartCard title={title} to={to}>
-      <p className="num py-2 text-center text-[34px] font-semibold leading-none text-ink">
-        {value}
-      </p>
-    </ChartCard>
-  );
-}
 
 /** The Super Admin's home: company counts and platform events. Never patients or orders (D2). */
 export function PlatformDashboard() {
@@ -83,24 +66,32 @@ export function PlatformDashboard() {
           />
         ) : (
           <>
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <Tile
-                title="Companies"
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+              <KpiCard
+                icon={Building2}
+                tone="brand"
+                label="Companies"
                 value={o.companies.total}
                 to="companies"
               />
-              <Tile
-                title="Active"
+              <KpiCard
+                icon={CheckCircle2}
+                tone="ok"
+                label="Active"
                 value={o.companies.active}
                 to="companies-active"
               />
-              <Tile
-                title="Suspended"
+              <KpiCard
+                icon={PauseCircle}
+                tone="danger"
+                label="Suspended"
                 value={o.companies.suspended}
                 to="companies-suspended"
               />
-              <Tile
-                title="Owner invites pending"
+              <KpiCard
+                icon={Mail}
+                tone="warn"
+                label="Owner invites pending"
                 value={o.ownerInvitationsPending}
                 to="companies-pending"
               />
@@ -115,7 +106,7 @@ export function PlatformDashboard() {
                 View all
               </RouteLink>
             </div>
-            <section className="rounded-md border border-hairline bg-surface">
+            <section className="rounded-card border border-line-soft bg-surface shadow-card">
               <Table>
                 <THead>
                   <TR>
@@ -130,7 +121,7 @@ export function PlatformDashboard() {
                   {o.recentCompanies.map((c) => (
                     <TR
                       key={c.id}
-                      className="cursor-pointer hover:bg-slate-50"
+                      className="cursor-pointer hover:bg-surface-2"
                       onClick={() => navigateTo(`company-${c.id}`)}
                     >
                       <TD className="font-medium">
@@ -164,7 +155,7 @@ export function PlatformDashboard() {
             </section>
 
             <GroupTitle>Platform activity</GroupTitle>
-            <section className="rounded-md border border-hairline bg-surface">
+            <section className="rounded-card border border-line-soft bg-surface shadow-card">
               {events.length === 0 ? (
                 <EmptyState icon={Building2} title="No platform activity yet" />
               ) : (
@@ -183,7 +174,7 @@ export function PlatformDashboard() {
                       <span
                         className={
                           e.category === "access_refused"
-                            ? "font-semibold text-rose-700"
+                            ? "font-semibold text-danger-text"
                             : "font-semibold text-ink"
                         }
                       >

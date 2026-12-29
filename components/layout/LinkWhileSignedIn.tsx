@@ -34,13 +34,13 @@ export function LinkWhileSignedIn() {
         </p>
       </div>
       <div className="mt-7 space-y-2.5">
-        <Button type="button" className="h-11 w-full rounded-lg bg-gradient-to-b from-primary to-primary-hover text-sm shadow-sm shadow-primary/30" onClick={signOutNow}>
+        <Button type="button" className="h-11 w-full rounded-lg! bg-gradient-to-b from-primary to-primary-hover text-sm shadow-sm shadow-primary/30" onClick={signOutNow}>
           Sign out and use the link
         </Button>
         <Button
           type="button"
           variant="outline"
-          className="h-11 w-full rounded-lg text-sm"
+          className="h-11 w-full rounded-lg! text-sm"
           onClick={() => {
             clearPendingLink();
             navigate(def.home);

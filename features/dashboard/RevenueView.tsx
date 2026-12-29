@@ -84,7 +84,7 @@ export function RevenueView({ practiceId }: { practiceId?: string }) {
           }
         />
         <PageBody>
-          <section className="rounded-md border border-hairline bg-surface">
+          <section className="rounded-card border border-line-soft bg-surface shadow-card">
             <Table>
               <THead>
                 <TR>
@@ -109,7 +109,7 @@ export function RevenueView({ practiceId }: { practiceId?: string }) {
                   return (
                     <TR
                       key={o.id}
-                      className="cursor-pointer hover:bg-slate-50"
+                      className="cursor-pointer hover:bg-surface-2"
                       onClick={() => navigateTo(`order-${o.id}`)}
                     >
                       <TD className="font-medium text-primary">
@@ -147,7 +147,7 @@ export function RevenueView({ practiceId }: { practiceId?: string }) {
         crumbs={[{ label: "Dashboard", to: "dashboard" }, { label: "Revenue" }]}
       />
       <PageBody>
-        <section className="rounded-md border border-hairline bg-surface">
+        <section className="rounded-card border border-line-soft bg-surface shadow-card">
           <Table>
             <THead>
               <TR>
@@ -163,7 +163,7 @@ export function RevenueView({ practiceId }: { practiceId?: string }) {
               {paged.slice.map((r) => (
                 <TR
                   key={r.practice.id}
-                  className="cursor-pointer hover:bg-slate-50"
+                  className="cursor-pointer hover:bg-surface-2"
                   onClick={() => navigateTo(`revenue-${r.practice.id}`)}
                 >
                   <TD className="font-medium text-primary">

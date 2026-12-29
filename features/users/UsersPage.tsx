@@ -119,7 +119,7 @@ function AllUsers() {
           <Plus /> Add new
         </Button>
       </div>
-      <section className="rounded-md border border-hairline bg-surface">
+      <section className="rounded-card border border-line-soft bg-surface shadow-card">
         {users.status === "error" ? (
           <ErrorState
             message={users.error ?? "The users could not be loaded."}
@@ -159,7 +159,7 @@ function AllUsers() {
                 {rows.map((u) => (
                   <TR
                     key={u.id}
-                    className="cursor-pointer hover:bg-slate-50"
+                    className="cursor-pointer hover:bg-surface-2"
                     onClick={() => navigateTo(`user-${u.id}`)}
                   >
                     <TD className="font-medium">
@@ -276,7 +276,7 @@ export function ActivityLog() {
               </ul>
             </section>
           ))}
-          <div className="rounded-md border border-hairline bg-surface">
+          <div className="rounded-card border border-line-soft bg-surface shadow-card">
             <Pagination
               page={page}
               pages={Math.max(1, Math.ceil(total / 50))}
@@ -305,7 +305,7 @@ function ActivityItem({
       {system ? (
         <LogoMark className="mt-0.5 size-6" />
       ) : (
-        <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-[#e0e7ff] text-[10px] font-semibold text-[#4f46e5]">
+        <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-primary-soft text-[10px] font-semibold text-primary-text">
           {e.actorName.replace("Dr. ", "")[0]}
         </span>
       )}

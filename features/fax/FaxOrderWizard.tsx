@@ -665,7 +665,7 @@ function StepPatient({
 
   if (adding) {
     return (
-      <section className="rounded-md border border-hairline bg-surface p-5">
+      <section className="rounded-card border border-line-soft bg-surface shadow-card p-5">
         <button
           type="button"
           onClick={() => setAdding(false)}
@@ -814,7 +814,7 @@ function StepPatient({
       </div>
       <aside>
         {selected ? (
-          <section className="rounded-md border border-hairline bg-surface p-4">
+          <section className="rounded-card border border-line-soft bg-surface shadow-card p-4">
             <p className="mb-3 rounded bg-amber-50 px-2 py-1.5 text-[12px] text-amber-800">
               Please verify the patient&apos;s information before proceeding
             </p>
@@ -902,7 +902,7 @@ function StepOrder({
   const allChecked = panel.every((c) => testIds.includes(c.testId));
   return (
     <div className="space-y-5">
-      <section className="rounded-md border border-hairline bg-surface p-5">
+      <section className="rounded-card border border-line-soft bg-surface shadow-card p-5">
         <Field label="Requested by">
           <Select value={providerId} onValueChange={setProviderId}>
             <SelectTrigger className="h-10 max-w-md">
@@ -912,7 +912,7 @@ function StepOrder({
               {providers.map((p) => (
                 <SelectItem key={p.id} value={p.id}>
                   <span className="inline-flex items-center gap-2">
-                    <span className="grid size-5 place-items-center rounded-full bg-[#e0e7ff] text-[9px] font-semibold text-[#4f46e5]">
+                    <span className="grid size-5 place-items-center rounded-full bg-primary-soft text-[9px] font-semibold text-primary-text">
                       {initials(p.name.replace("Dr. ", ""))}
                     </span>
                     {p.name} <span className="text-subtle">· NPI {p.npi}</span>
@@ -923,7 +923,7 @@ function StepOrder({
           </Select>
         </Field>
       </section>
-      <section className="rounded-md border border-hairline bg-surface">
+      <section className="rounded-card border border-line-soft bg-surface shadow-card">
         <div className="flex items-center justify-between px-5 py-4">
           <h2 className="text-[15px] font-semibold">Custom panel</h2>
           <span className="text-[12px] text-subtle">
@@ -943,7 +943,7 @@ function StepOrder({
                       e.target.checked ? panel.map((c) => c.testId) : [],
                     )
                   }
-                  className="size-3.5 accent-[#d92d20]"
+                  className="size-3.5 accent-primary"
                 />
               </TH>
               <TH className="w-24">CPT</TH>
@@ -957,7 +957,7 @@ function StepOrder({
               return (
                 <TR
                   key={c.testId}
-                  className="cursor-pointer hover:bg-slate-50"
+                  className="cursor-pointer hover:bg-surface-2"
                   onClick={() =>
                     setTestIds(
                       on
@@ -972,7 +972,7 @@ function StepOrder({
                       readOnly
                       checked={on}
                       aria-label={t.name}
-                      className="pointer-events-none size-3.5 accent-[#d92d20]"
+                      className="pointer-events-none size-3.5 accent-primary"
                     />
                   </TD>
                   <TD className="num font-medium">{t.cpt}</TD>
@@ -983,7 +983,7 @@ function StepOrder({
           </TBody>
         </Table>
       </section>
-      <section className="rounded-md border border-hairline bg-surface p-5">
+      <section className="rounded-card border border-line-soft bg-surface shadow-card p-5">
         <h2 className="mb-3 text-[15px] font-semibold">Diagnostic code</h2>
         <div className="relative max-w-xl">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-subtle" />
@@ -1004,7 +1004,7 @@ function StepOrder({
                     setCodes([...codes, c]);
                     setQ("");
                   }}
-                  className="flex w-full gap-3 px-3 py-2 text-left text-[12.5px] hover:bg-slate-50"
+                  className="flex w-full gap-3 px-3 py-2 text-left text-[12.5px] hover:bg-surface-2"
                 >
                   <span className="num w-16 shrink-0 font-semibold">
                     {c.code}
@@ -1226,7 +1226,7 @@ function StepAppointment(props: {
 
   return (
     <div className="space-y-5">
-      <section className="rounded-md border border-hairline bg-surface p-5">
+      <section className="rounded-card border border-line-soft bg-surface shadow-card p-5">
         <Field
           label="Location"
           hint={
@@ -1263,7 +1263,7 @@ function StepAppointment(props: {
           </div>
         )}
       </section>
-      <section className="rounded-md border border-hairline bg-surface p-5">
+      <section className="rounded-card border border-line-soft bg-surface shadow-card p-5">
         <h2 className="mb-4 text-[15px] font-semibold">
           Select date &amp; time
         </h2>
@@ -1310,7 +1310,7 @@ function StepAppointment(props: {
                     className={cn(
                       "num grid h-8 place-items-center rounded-full text-[12px] transition",
                       sel
-                        ? "bg-navy font-semibold text-white"
+                        ? "bg-deep font-semibold text-white"
                         : avail
                           ? "bg-primary-soft font-medium text-primary hover:bg-sky-100"
                           : "text-slate-300",
@@ -1348,7 +1348,7 @@ function StepAppointment(props: {
                           ? "border-primary bg-primary-soft font-semibold text-primary ring-1 ring-primary"
                           : "border-hairline hover:border-primary",
                         cap === 0 &&
-                          "cursor-not-allowed text-slate-400 line-through",
+                          "cursor-not-allowed text-subtle line-through",
                       )}
                       aria-pressed={windowId === w.id}
                     >
@@ -1442,7 +1442,7 @@ function StepUploads({
         return (
           <section
             key={u.kind}
-            className="rounded-md border border-hairline bg-surface p-4"
+            className="rounded-card border border-line-soft bg-surface shadow-card p-4"
           >
             <div className="mb-2 flex items-baseline justify-between">
               <h3 className="text-[13.5px] font-semibold">
@@ -1500,7 +1500,7 @@ function ReviewCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-md border border-hairline bg-surface">
+    <section className="rounded-card border border-line-soft bg-surface shadow-card">
       <div className="flex items-center justify-between px-5 pt-4">
         <h2 className="text-[15px] font-semibold">{title}</h2>
         <Button
@@ -1598,7 +1598,7 @@ function StepReview({
             <div>
               <p className="mb-1.5 font-medium">Requested by</p>
               <p className="flex items-center gap-2">
-                <span className="grid size-6 place-items-center rounded-full bg-[#e0e7ff] text-[10px] font-semibold text-[#4f46e5]">
+                <span className="grid size-6 place-items-center rounded-full bg-primary-soft text-[10px] font-semibold text-primary-text">
                   {initials((provider?.name ?? "").replace("Dr. ", ""))}
                 </span>
                 {provider?.name}
@@ -1649,7 +1649,7 @@ function StepReview({
           </div>
         </div>
       </ReviewCard>
-      <section className="rounded-md border border-hairline bg-surface p-5">
+      <section className="rounded-card border border-line-soft bg-surface shadow-card p-5">
         <h2 className="mb-3 text-[15px] font-semibold">Order note</h2>
         <NoteEditor
           value={note}
@@ -1717,7 +1717,7 @@ function MissingInfoDialog({
                       : items.filter((x) => x !== o),
                   )
                 }
-                className="size-3.5 accent-[#0b6a9a]"
+                className="size-3.5 accent-primary"
               />
               {o}
             </label>
@@ -1800,7 +1800,7 @@ export function FaxViewer({ intake }: { intake: IntakeItem }) {
       </div>
       <div className="flex-1 overflow-auto p-6">
         <div
-          className="mx-auto origin-top bg-white p-8 font-serif text-[13px] text-slate-800 shadow-2xl"
+          className="theme-light mx-auto origin-top bg-white p-8 font-serif text-[13px] text-slate-800 shadow-2xl"
           style={{ width: 560, transform: `scale(${zoom / 100})` }}
         >
           {page === 1 ? (

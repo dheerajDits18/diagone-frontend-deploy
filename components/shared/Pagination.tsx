@@ -12,12 +12,24 @@ export function usePaged<T>(rows: T[], pageSize = 10) {
 }
 
 /** "Showing 1-10 of 30 items" with numbered pages, as in the design tables. */
-export function Pagination({ page, pages, setPage, total, pageSize }: { page: number; pages: number; setPage: (n: number) => void; total: number; pageSize: number }) {
+export function Pagination({
+  page,
+  pages,
+  setPage,
+  total,
+  pageSize,
+}: {
+  page: number;
+  pages: number;
+  setPage: (n: number) => void;
+  total: number;
+  pageSize: number;
+}) {
   if (total === 0) return null;
   const from = (page - 1) * pageSize + 1;
   const to = Math.min(total, page * pageSize);
   return (
-    <div className="flex items-center justify-between gap-3 border-t border-hairline px-3 py-2.5 text-[11.5px] text-subtle">
+    <div className="flex items-center justify-between gap-3 border-t border-line-soft px-4 py-3 text-[12.5px] text-subtle">
       <span className="num">
         Showing {from}-{to} of {total} items
       </span>
@@ -28,7 +40,12 @@ export function Pagination({ page, pages, setPage, total, pageSize }: { page: nu
             type="button"
             onClick={() => setPage(n)}
             aria-current={n === page ? "page" : undefined}
-            className={cn("num grid size-6 place-items-center rounded text-[12px]", n === page ? "bg-slate-200 font-semibold text-ink" : "text-ink hover:bg-slate-100")}
+            className={cn(
+              "num grid size-8 place-items-center rounded-[9px] text-[13px] font-semibold",
+              n === page
+                ? "bg-primary text-white"
+                : "text-muted hover:bg-surface-2 hover:text-ink",
+            )}
           >
             {n}
           </button>

@@ -38,7 +38,7 @@ function Choices<T extends string | number | undefined>({
               "inline-flex h-7 min-w-7 items-center justify-center rounded-md border px-2 text-[12px]",
               o.value === value
                 ? "border-primary bg-primary-soft font-semibold text-primary"
-                : "border-hairline text-muted hover:bg-slate-50",
+                : "border-hairline text-muted hover:bg-surface-2",
             )}
           >
             {o.show}
@@ -179,7 +179,7 @@ export function Slider({
         max={max}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full accent-[#0b6a9a]"
+        className="w-full accent-primary"
       />
     </label>
   );

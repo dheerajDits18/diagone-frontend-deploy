@@ -170,7 +170,7 @@ function Earlier({ order, test }: { order: ApiOrder; test: OrderTest }) {
   if (!earlier.length) return null;
   const { questions = [], valueFields = [] } = test.record ?? {};
   return (
-    <div className="space-y-3 rounded-md border border-hairline bg-slate-50/60 p-3">
+    <div className="space-y-3 rounded-md border border-hairline bg-surface-2 p-3">
       <p className="font-medium">Recorded before correction</p>
       {earlier.map((t) => {
         const values = valuesLine(valueFields, t.values);

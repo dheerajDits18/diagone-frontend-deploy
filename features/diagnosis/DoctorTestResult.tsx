@@ -29,6 +29,7 @@ import {
   isFindingMissing,
   missingFindingsMessage,
 } from "@/lib/findings";
+import { isSignedWithoutLines, openingLineErrors } from "@/lib/opening-lines";
 import { patientName } from "@/lib/order-status";
 import { fmtStamp, fmtUS } from "@/lib/dates";
 import { emptyReport } from "@/lib/report";
@@ -41,6 +42,7 @@ import {
   signerRefusal,
   useLabSigner,
 } from "./LabSigner";
+import { OpeningLines } from "./OpeningLines";
 import { PatientRecord } from "./PatientRecord";
 import { ReportDueLine } from "./ReportDueLine";
 import { SignDialog } from "./SignDialog";
@@ -71,6 +73,7 @@ function formOf(r: DiagnosisReport): Omit<ReportInput, "findings"> {
     rightAmplitude,
     leftAmplitude,
     ecochgImpression,
+    answer,
     recommendation,
   } = r;
   return {
@@ -89,6 +92,7 @@ function formOf(r: DiagnosisReport): Omit<ReportInput, "findings"> {
     rightAmplitude,
     leftAmplitude,
     ecochgImpression,
+    answer,
     recommendation,
   };
 }
@@ -106,6 +110,11 @@ export function DoctorTestResult({
   const cstOptions = L.reference?.cstOptions ?? [];
   const p = L.patientOf(order);
   const finalized = !!order.report?.finalizedAt;
+  const oldLayout = isSignedWithoutLines(order.report);
+  const lines = (r: DiagnosisReport) => ({
+    answer: r.answer ?? "",
+    recommendation: r.recommendation,
+  });
   const pdf = order.documents.find((d) => d.kind === "final_report");
   const [r, setR] = React.useState<DiagnosisReport>(() => ({
     ...emptyReport(),
@@ -156,7 +165,10 @@ export function DoctorTestResult({
     missing.some((x) => x.test.code === code) ? message : null;
   const turnOn = "Enable interpretation, then select Normal or Abnormal";
 
+  const lineErrors = openingLineErrors(lines(r));
   const errors = {
+    answer: lineErrors.answer ?? null,
+    recommendation: lineErrors.recommendation ?? null,
     medicalHistory: !r.medicalHistory.trim()
       ? "Medical History can't be blank"
       : null,
@@ -175,9 +187,6 @@ export function DoctorTestResult({
         : lacks("ABR", turnOn),
     ovempResult: lacks("oVEMP", "Select Normal or Abnormal"),
     ecochgImpression: lacks("ECochG", "Write the impression"),
-    recommendation: !r.recommendation.trim()
-      ? "Recommendation can't be blank"
-      : null,
   };
   const E = (k: keyof typeof errors) => (tried ? errors[k] : null);
   const set = (patch: Partial<DiagnosisReport>) =>
@@ -306,7 +315,7 @@ export function DoctorTestResult({
         {!finalized && order.results?.dueDate && (
           <ReportDueLine results={order.results} />
         )}
-        <section className="rounded-md border border-hairline bg-surface px-5 py-3 text-[12.5px]">
+        <section className="rounded-card border border-line-soft bg-surface shadow-card px-5 py-3 text-[12.5px]">
           <span className="font-medium">{p ? patientName(p) : "Patient"}</span>
           <span className="text-subtle">
             {" "}
@@ -314,6 +323,18 @@ export function DoctorTestResult({
             Order {order.orderNumber}
           </span>
         </section>
+        {!(lab.doctorBeside && !finalized) && !oldLayout && (
+          <OpeningLines
+            value={lines(r)}
+            onChange={set}
+            errors={{
+              answer: E("answer"),
+              recommendation: E("recommendation"),
+            }}
+            disabled={dis}
+            signed={finalized}
+          />
+        )}
         <div className="grid gap-4 xl:grid-cols-2">
           {lab.doctorBeside && !finalized ? (
             <NotSignedYet />
@@ -610,21 +631,18 @@ export function DoctorTestResult({
                     isFixedForm
                   />
                 ))}
-                <Field
-                  label={
-                    <>
-                      <Num n={15} />
-                      Recommendation
-                    </>
-                  }
-                  error={E("recommendation")}
-                >
-                  {textarea(
-                    "recommendation",
-                    "Next steps for the referring provider",
-                    E("recommendation"),
-                  )}
-                </Field>
+                {oldLayout && (
+                  <Field
+                    label={
+                      <>
+                        <Num n={15} />
+                        Recommendation
+                      </>
+                    }
+                  >
+                    {textarea("recommendation", "")}
+                  </Field>
+                )}
               </div>
             </Section>
           )}
@@ -643,6 +661,9 @@ export function DoctorTestResult({
 
       {preview && (
         <SignDialog
+          patient={patientName(p)}
+          orderNumber={order.orderNumber}
+          lines={lines(r)}
           busy={busy}
           onClose={() => setPreview(false)}
           onConfirm={confirm}

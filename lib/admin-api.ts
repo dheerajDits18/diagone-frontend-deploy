@@ -54,7 +54,7 @@ export interface RoleFields {
   permissions?: string[];
 }
 
-/** Whose roles: the caller's own (templates for a Super Admin), or one company's, for a Super Admin. */
+/** Whose roles: the caller's own (the built-in ones for a Super Admin), or one company's, for a Super Admin. */
 const rolesPath = (companyId?: string) =>
   companyId
     ? `admin/companies/${encodeURIComponent(companyId)}/roles`

@@ -36,7 +36,9 @@ const FLOW = [
 ];
 
 function Wordmark({ light }: { light?: boolean }) {
-  return <Logo className={cn("h-9", light ? "text-white" : "text-navy")} />;
+  return (
+    <Logo className={cn("h-9", light ? "text-white" : "text-[#082636]")} />
+  );
 }
 
 function Ecg({
@@ -115,8 +117,15 @@ const FOOTNOTE =
 
 /** The frame around every auth screen (sign in, forgot password, set password): dark and immersive, with a white form card. */
 export function AuthShell({ children }: { children: React.ReactNode }) {
+  // Back to the original 16 px text base while this screen is open (see .auth-screen in globals.css).
+  React.useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.classList.add("auth-screen");
+    return () => root.classList.remove("auth-screen");
+  }, []);
   return (
-    <div className="fixed inset-0 z-[70] overflow-y-auto bg-[#061722] text-white">
+    // .auth-classic keeps the screen's own light colours in both themes (globals.css).
+    <div className="auth-classic fixed inset-0 z-[70] overflow-y-auto bg-[#061722] text-white">
       <div
         className="pointer-events-none absolute inset-0 overflow-hidden"
         aria-hidden
@@ -129,7 +138,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
       <div className="relative mx-auto grid min-h-full max-w-6xl items-center gap-12 px-6 py-10 lg:grid-cols-[1.1fr_minmax(0,440px)] lg:gap-20">
         <div className="hidden lg:block">
           <Wordmark light />
-          <h2 className="mt-10 max-w-md text-4xl font-semibold leading-tight tracking-tight">
+          <h2 className="mt-10 max-w-md text-4xl font-semibold leading-tight tracking-tight text-white">
             Balance and hearing diagnostics,{" "}
             <span className="bg-gradient-to-r from-sky-300 to-teal-300 bg-clip-text text-transparent">
               from referral to report.
@@ -146,7 +155,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           <div className="mb-6 flex justify-center lg:hidden">
             <Wordmark light />
           </div>
-          <div className="animate-rise-in rounded-2xl bg-white p-7 text-ink shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_30px_80px_-20px_rgba(14,165,233,0.35)] sm:p-9">
+          <div className="auth-card animate-rise-in rounded-2xl bg-white p-7 text-ink shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_30px_80px_-20px_rgba(14,165,233,0.35)] sm:p-9">
             {children}
           </div>
           <p className="mt-5 flex items-center justify-center gap-1.5 text-xs text-white/55">

@@ -32,7 +32,7 @@ const MAX_PARTS = 30;
 const HEADING = "report-heading";
 
 const BADGE = {
-  you: "bg-slate-100 text-muted",
+  you: "bg-surface-2 text-muted",
   technician: "bg-sky-100 text-sky-800",
   doctor: "bg-amber-100 text-amber-900",
 };
@@ -255,7 +255,7 @@ export function ReportBuilder({
                         disabled={isFull}
                         onClick={() => add(kind)}
                         {...drag({ kind })}
-                        className="flex cursor-grab flex-col items-center gap-1.5 rounded-md border border-hairline bg-surface px-2 py-3 text-[12px] font-medium text-ink hover:border-primary hover:bg-primary-soft disabled:cursor-not-allowed disabled:opacity-50"
+                        className="flex cursor-grab flex-col items-center gap-1.5 rounded-card border border-line-soft bg-surface shadow-card px-2 py-3 text-[12px] font-medium text-ink hover:border-primary hover:bg-primary-soft disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <Icon className="size-4 text-primary" aria-hidden />
                         {standardName(kind)}
@@ -311,9 +311,9 @@ export function ReportBuilder({
           )}
         </div>
 
-        <div className="rounded-md bg-slate-100 p-3 sm:p-5">
+        <div className="rounded-md bg-surface-2 p-3 sm:p-5">
           <div
-            className="mx-auto max-w-[44rem] border border-hairline bg-white px-4 py-5 text-[12.5px] leading-[1.35] text-ink shadow-sm sm:px-7"
+            className="mx-auto max-w-[44rem] theme-light border border-hairline bg-white px-4 py-5 text-[12.5px] leading-[1.35] text-ink shadow-sm sm:px-7"
             onDragOver={(e) => {
               if (!dragged) return;
               e.preventDefault();
@@ -336,7 +336,9 @@ export function ReportBuilder({
               drop();
             }}
           >
-            <Fixed>Patient details and medical history</Fixed>
+            <Fixed>
+              Answer and Next step, patient details and medical history
+            </Fixed>
             <div
               {...pick(HEADING, "name of the test")}
               className={cn(
@@ -398,7 +400,7 @@ export function ReportBuilder({
                 {dropAt === shown.length && <DropLine />}
               </li>
             </ul>
-            <Fixed>Summary, recommendation and signatures</Fixed>
+            <Fixed>Summary and signatures</Fixed>
           </div>
         </div>
       </div>
@@ -412,7 +414,7 @@ const DropLine = () => (
 
 /** The rest of the report, which no test changes. */
 const Fixed = ({ children }: { children: React.ReactNode }) => (
-  <div className="rounded border border-dashed border-hairline bg-slate-50 px-3 py-2 text-[12px] text-subtle">
+  <div className="rounded border border-dashed border-hairline bg-surface-2 px-3 py-2 text-[12px] text-subtle">
     {children}
     <span className="block text-[11px]">Added to every report for you</span>
   </div>

@@ -165,7 +165,7 @@ export function TestResult({ order, onChanged }: Props) {
             { label: "Test Result" },
           ]}
         />
-        <PageBody className="mx-auto max-w-2xl">
+        <PageBody>
           {isToday ? (
             <Banner tone="info" title="Ready to start">
               Start the session when {pName} has arrived. If they did not come,
@@ -218,7 +218,7 @@ export function TestResult({ order, onChanged }: Props) {
             { label: "Test Result" },
           ]}
         />
-        <PageBody className="mx-auto max-w-2xl">
+        <PageBody>
           <Banner tone="info" title="Not open for testing">
             This order is not in a state where results can be entered.
           </Banner>
@@ -269,7 +269,7 @@ export function TestResult({ order, onChanged }: Props) {
           )
         }
       />
-      <PageBody className="mx-auto max-w-4xl">
+      <PageBody>
         {correction && (
           <Banner
             tone="info"
@@ -331,7 +331,6 @@ export function TestResult({ order, onChanged }: Props) {
         <DialogContent
           title="Submit results"
           description="Check what will be sent. Signed documents lock on submit."
-          className="max-w-xl"
           footer={
             <>
               <Button
@@ -404,9 +403,9 @@ function PatientBanner({ order }: { order: ApiOrder }) {
     ],
   ];
   return (
-    <section className="rounded-md border border-hairline bg-surface px-5 py-4">
+    <section className="rounded-card border border-line-soft bg-surface shadow-card px-5 py-4">
       <h3 className="mb-3 text-[14px] font-semibold">Patient Information</h3>
-      <dl className="grid gap-x-8 gap-y-2 text-[12.5px] sm:grid-cols-2">
+      <dl className="grid gap-x-8 gap-y-2 text-[12.5px] sm:grid-cols-2 xl:grid-cols-3">
         {rows.map(([k, v]) => (
           <div key={k} className="flex gap-3">
             <dt className="w-24 shrink-0 font-medium">{k}</dt>
@@ -503,7 +502,7 @@ function HistoryTab({
   return (
     <div className="space-y-4">
       <Letterhead title="Medical History Information" />
-      <section className="rounded-md border border-hairline bg-surface px-5 py-4">
+      <section className="rounded-card border border-line-soft bg-surface shadow-card px-5 py-4">
         <h3 className="mb-4 text-[14px] font-semibold">
           Medical History Information
         </h3>
@@ -516,7 +515,7 @@ function HistoryTab({
           showMissing={tried}
         />
       </section>
-      <section className="rounded-md border border-hairline bg-surface px-5 py-4">
+      <section className="rounded-card border border-line-soft bg-surface shadow-card px-5 py-4">
         <h3 className="mb-3 text-[14px] font-semibold">Signature</h3>
         <div className="grid gap-5 md:grid-cols-2">
           <SignaturePad
@@ -697,7 +696,7 @@ function OrderTab({
   return (
     <div className="space-y-4">
       <Letterhead title="Patient Testing Information" />
-      <section className="rounded-md border border-hairline bg-surface px-5 py-4">
+      <section className="rounded-card border border-line-soft bg-surface shadow-card px-5 py-4">
         <h3 className="mb-4 text-[14px] font-semibold">
           Patient Testing Information
         </h3>
@@ -725,7 +724,7 @@ function OrderTab({
                   disabled={readOnlyTest || !!correction}
                 />
                 {d.answer === "yes" && !!t.record?.questions.length && (
-                  <div className="mt-3 rounded-md border border-hairline bg-slate-50/60 p-3">
+                  <div className="mt-3 rounded-md border border-hairline bg-surface-2 p-3">
                     <QuestionFields
                       name={t.id}
                       questions={t.record.questions}
@@ -761,7 +760,7 @@ function OrderTab({
                   </Field>
                 )}
                 {d.answer === "no" && (
-                  <div className="mt-3 space-y-3 rounded-md border border-hairline bg-slate-50/60 p-3">
+                  <div className="mt-3 space-y-3 rounded-md border border-hairline bg-surface-2 p-3">
                     <p className="text-[12px] font-semibold uppercase tracking-wide text-accent">
                       Declination report
                     </p>
@@ -811,7 +810,7 @@ function OrderTab({
           })}
         </ul>
       </section>
-      <section className="rounded-md border border-hairline bg-surface px-5 py-4">
+      <section className="rounded-card border border-line-soft bg-surface shadow-card px-5 py-4">
         <h3 className="mb-3 text-[14px] font-semibold">Signature</h3>
         <div className="grid gap-5 md:grid-cols-2">
           <SignaturePad
@@ -886,7 +885,7 @@ function DocumentTab({
   return (
     <div className="space-y-4">
       {pending ? (
-        <section className="flex flex-col items-center gap-2 rounded-md border border-hairline bg-surface px-6 py-14 text-center">
+        <section className="flex flex-col items-center gap-2 rounded-card border border-line-soft bg-surface shadow-card px-6 py-14 text-center">
           <span className="grid size-14 place-items-center rounded-full bg-rose-50 text-accent">
             <Ban className="size-7" />
           </span>
@@ -897,7 +896,7 @@ function DocumentTab({
           </p>
         </section>
       ) : (
-        <section className="rounded-md border border-hairline bg-surface px-5 py-4">
+        <section className="rounded-card border border-line-soft bg-surface shadow-card px-5 py-4">
           <h3 className="mb-4 text-[14px] font-semibold">Upload Document</h3>
           {performed.length === 0 && (
             <p className="text-[12.5px] text-subtle">

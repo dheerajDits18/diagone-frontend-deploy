@@ -28,6 +28,7 @@ import { InvoicePage } from "@/features/invoice/InvoicePage";
 import { PracticesList } from "@/features/practices/PracticesList";
 import { PracticeDetail } from "@/features/practices/PracticeDetail";
 import { Onboarding } from "@/features/practices/Onboarding";
+import { OfficePage, OwnPractice } from "@/features/practices/OfficePage";
 import { UsersPage } from "@/features/users/UsersPage";
 import { LiveUserDetail } from "@/features/users/UserDetail";
 import { RolesPage } from "@/features/roles/RolesPage";
@@ -70,11 +71,15 @@ function RouteContent() {
         "new-order-",
         "test-",
         "diagnosis-",
+        "office",
+        "onboarding",
         "users",
         "user-",
         "tests",
         "tests-history",
         "tests-",
+        "roles",
+        "role-",
       ].includes(match.def.id));
   const simulated = useSimulatedLoad(
     match.def?.prefix
@@ -139,18 +144,12 @@ function RouteContent() {
       return <PracticesList />;
     case "practice-": {
       const p = data.practices.find((x) => x.id === param);
-      return p ? (
-        <PracticeDetail key={p.id} practice={p} mode="admin" />
-      ) : (
-        <NotFound />
-      );
+      return p ? <PracticeDetail key={p.id} practice={p} /> : <NotFound />;
     }
-    case "office": {
-      const p = data.practices.find((x) => x.id === roleDef.persona.scopeId)!;
-      return <PracticeDetail practice={p} mode="office" />;
-    }
+    case "office":
+      return <OwnPractice>{(p) => <OfficePage practice={p} />}</OwnPractice>;
     case "onboarding":
-      return <Onboarding />;
+      return <OwnPractice>{(p) => <Onboarding practice={p} />}</OwnPractice>;
     case "users":
       return <UsersPage />;
     case "user-":
@@ -165,11 +164,12 @@ function RouteContent() {
       return <TestEditorPage key={param} id={param} />;
     case "roles":
       return <RolesPage />;
-    case "role-": {
-      if (param === "new") return <RoleEditor key="new" />;
-      const r = data.roles.find((x) => x.key === param);
-      return r ? <RoleEditor key={r.key} roleKey={r.key} /> : <NotFound />;
-    }
+    case "role-":
+      return param === "new" ? (
+        <RoleEditor key="new" />
+      ) : (
+        <RoleEditor key={param} roleKey={param} />
+      );
     default:
       return <NotFound />;
   }

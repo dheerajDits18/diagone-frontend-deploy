@@ -55,7 +55,7 @@ export function Logo({
   if (collapsed) return <LogoMark className="size-8" />;
   return (
     <Wordmark
-      className={cn("h-7", tone === "light" ? "text-white" : "text-navy")}
+      className={cn("h-7", tone === "light" ? "text-white" : "text-ink")}
     />
   );
 }
@@ -63,7 +63,7 @@ export function Logo({
 /** Letterhead block used on generated documents (testing information, superbill, reports). */
 export function Letterhead({ title }: { title: string }) {
   return (
-    <div className="flex items-start justify-between gap-6 rounded-md border border-hairline bg-surface px-6 py-5">
+    <div className="flex items-start justify-between gap-6 rounded-card border border-line-soft bg-surface shadow-card px-6 py-5">
       <div>
         <h2 className="text-2xl font-light text-accent">{title}</h2>
         <div className="mt-3 text-[12px] leading-5 text-ink">
@@ -74,7 +74,7 @@ export function Letterhead({ title }: { title: string }) {
           <p className="text-primary underline">www.diagone.example</p>
         </div>
       </div>
-      <Wordmark className="h-10 text-navy" />
+      <Wordmark className="h-10 text-ink" />
     </div>
   );
 }

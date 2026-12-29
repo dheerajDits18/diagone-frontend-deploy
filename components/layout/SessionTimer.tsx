@@ -48,8 +48,8 @@ export function SessionTimer() {
       <Tooltip content="Automatic sign-out after 15 minutes without activity in any tab. Any activity resets the timer.">
         <span
           className={cn(
-            "num inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[12px] font-medium",
-            warning ? "border-rose-200 bg-rose-50 text-rose-700" : remaining < 5 * 60_000 ? "border-amber-200 bg-amber-50 text-amber-800" : "border-hairline bg-surface text-muted",
+            "num inline-flex h-10 items-center gap-1.5 rounded-ctl border px-3 text-[13px] font-semibold",
+            warning ? "border-transparent bg-danger text-white" : remaining < 5 * 60_000 ? "border-transparent bg-warn text-deep" : "border-topbar-line bg-topbar-ctl text-white",
           )}
         >
           <Clock className="size-3.5" aria-hidden />
@@ -78,7 +78,7 @@ export function SessionTimer() {
 /** Text links on the auth screens: 14 px, at least 44 px tall to tap, with a visible focus ring. */
 const AUTH_LINK_CLASS =
   "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
-const AUTH_BUTTON_CLASS = "mt-6 h-11 w-full rounded-lg bg-gradient-to-b from-primary to-primary-hover text-sm shadow-sm shadow-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
+const AUTH_BUTTON_CLASS = "mt-6 h-11 w-full rounded-lg! bg-gradient-to-b from-primary to-primary-hover text-sm shadow-sm shadow-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2";
 
 export function SignInScreen() {
   const { locked, signIn, forgotPassword, resetPassword, lockReason, pendingLink, clearPendingLink } = useAuth();

@@ -121,7 +121,7 @@ export function CompanyDetail({ id }: { id: string }) {
       />
       <PageBody>
         {tab === "overview" && (
-          <div className="space-y-4">
+          <div className="space-y-5">
             <Overview
               company={c}
               onSaved={company.mutate}
@@ -223,7 +223,7 @@ function Overview({
   };
 
   return (
-    <section className="max-w-xl space-y-4 rounded-md border border-hairline bg-surface p-4">
+    <section className="grid items-start gap-x-8 gap-y-4 rounded-card border border-line-soft bg-surface p-5 shadow-card lg:grid-cols-2">
       <form onSubmit={save} className="flex items-end gap-2">
         <Field
           label="Company name"
@@ -299,7 +299,7 @@ function Owner({
   };
 
   return (
-    <section className="max-w-xl space-y-4 rounded-md border border-hairline bg-surface p-4">
+    <section className="grid items-start gap-x-8 gap-y-4 rounded-card border border-line-soft bg-surface p-5 shadow-card lg:grid-cols-2">
       <InfoRows
         rows={[
           ["Name", ownerName(company)],
@@ -353,7 +353,7 @@ function Roles({ companyId }: { companyId: string }) {
   if (!roles.data.length)
     return <EmptyState icon={ShieldCheck} title="No roles" />;
   return (
-    <section className="rounded-md border border-hairline bg-surface">
+    <section className="rounded-card border border-line-soft bg-surface shadow-card">
       <Table>
         <THead>
           <TR>
@@ -372,11 +372,11 @@ function Roles({ companyId }: { companyId: string }) {
                   className="ml-1 text-[11px] text-subtle"
                   title={
                     r.shared
-                      ? "Shared by every company. Only a Super Admin edits it; the company clones it to change it."
+                      ? "Shared by all companies. Only a Super Admin edits it."
                       : undefined
                   }
                 >
-                  {r.shared ? "Shared" : "Custom"}
+                  {r.shared ? "Built-in" : "Custom"}
                 </span>
               </TD>
               <TD className="font-mono text-[12px]">{r.key}</TD>
@@ -387,8 +387,8 @@ function Roles({ companyId }: { companyId: string }) {
         </TBody>
       </Table>
       <p className="border-t border-hairline px-3 py-2.5 text-[12px] text-subtle">
-        Each company has its own copy of the role templates, made when it was
-        created. The owner manages these roles.
+        Built-in roles are shared by all companies. A company can also make its
+        own roles.
       </p>
     </section>
   );
