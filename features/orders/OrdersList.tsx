@@ -24,6 +24,7 @@ import {
   OrderStatusPill,
   useStatusDisplay,
 } from "@/components/shared/StatusPill";
+import { NextStepSummary } from "@/components/shared/NextStepSummary";
 import { MaskedField } from "@/components/shared/MaskedField";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Button } from "@/components/ui/button";
@@ -237,6 +238,7 @@ export function OrdersList() {
                         <TH>Order ID</TH>
                         <TH>First name</TH>
                         <TH>Last name</TH>
+                        <TH>Next step</TH>
                         {role === "doctor" ? (
                           <>
                             <TH>Location</TH>
@@ -276,6 +278,13 @@ export function OrdersList() {
                             </TD>
                             <TD className="font-medium">{p?.firstName}</TD>
                             <TD className="font-medium">{p?.lastName}</TD>
+                            <TD className="min-w-60 max-w-80">
+                              <NextStepSummary
+                                orderId={o.id}
+                                nextStep={o.nextStep}
+                                warnings={o.warnings}
+                              />
+                            </TD>
                             {role === "doctor" ? (
                               <>
                                 <TD>
