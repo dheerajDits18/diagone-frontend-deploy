@@ -722,6 +722,9 @@ const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
   { method: "POST", pattern: /^audit\/refusals$/ },
   // Super admin (the API answers 404 to anyone else) and roles.
   { method: "GET", pattern: /^admin\/overview$/ },
+  // Fax and Invoice switches (SA14).
+  { method: "GET", pattern: /^admin\/features$/ },
+  { method: "PATCH", pattern: /^admin\/features$/ },
   { method: "GET", pattern: /^admin\/companies(\/[\w-]+)?$/ },
   { method: "POST", pattern: /^admin\/companies$/ },
   { method: "PATCH", pattern: /^admin\/companies\/[\w-]+$/ },

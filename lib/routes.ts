@@ -1,4 +1,5 @@
 import type { Permission, RoleDefinition, RoleKey } from "@/types/rbac";
+import type { PlatformFeature, PlatformFeatures } from "@/types/domain";
 import { can, canAny, viewOf, type ViewKey } from "@/lib/rbac";
 
 /**
@@ -25,6 +26,8 @@ export interface RouteDef {
   roleKeys?: RoleKey[];
   /** Any one of these is enough. */
   anyPermission?: Permission[];
+  /** Unfinished: hidden from everyone until a Super Admin switches it on (SA14). */
+  feature?: PlatformFeature;
   /** Full-screen flows hide the navigation rail. */
   fullscreen?: boolean;
   /** Which nav item stays highlighted for detail pages. */
@@ -33,7 +36,7 @@ export interface RouteDef {
     label: string;
     icon: string;
     group: NavGroup;
-    badge?: "fax" | "orders";
+    badge?: "orders";
   };
 }
 
@@ -122,7 +125,8 @@ export const ROUTES: RouteDef[] = [
     title: "Faxes",
     roles: ["operations"],
     permission: "intake:manage",
-    nav: { label: "Fax", icon: "Printer", group: "main", badge: "fax" },
+    feature: "fax",
+    nav: { label: "Fax", icon: "Printer", group: "main" },
   },
   {
     id: "fax-order-",
@@ -130,6 +134,7 @@ export const ROUTES: RouteDef[] = [
     title: "Create patient order",
     roles: ["operations"],
     permission: "intake:manage",
+    feature: "fax",
     fullscreen: true,
     navParent: "fax",
   },
@@ -138,6 +143,7 @@ export const ROUTES: RouteDef[] = [
     title: "Invoice",
     roles: ["operations"],
     permission: "billing:manage",
+    feature: "invoice",
     nav: { label: "Invoice", icon: "CircleDollarSign", group: "main" },
   },
 
@@ -271,8 +277,21 @@ export function matchRoute(path: string): RouteMatch {
   return { def: null, path: clean };
 }
 
-/** A route opens when the role's portal experience has the screen and the role holds its permission. */
-export function routeAllowed(def: RouteDef, role: RoleDefinition): boolean {
+export const NO_FEATURES: PlatformFeatures = { fax: false, invoice: false };
+
+/** An unfinished screen that is switched off. Nobody opens it, whatever their role (SA14). */
+export const switchedOff = (
+  def: RouteDef,
+  features: PlatformFeatures,
+): boolean => !!def.feature && !features[def.feature];
+
+/** A route opens when it is not switched off, the role's portal experience has the screen and the role holds its permission. */
+export function routeAllowed(
+  def: RouteDef,
+  role: RoleDefinition,
+  features: PlatformFeatures,
+): boolean {
+  if (switchedOff(def, features)) return false;
   const view = viewOf(role);
   if (!def.roles.includes(view)) return false;
   if (def.roleKeys && view !== "platform" && !def.roleKeys.includes(role.key))
@@ -286,12 +305,17 @@ export function routeAllowed(def: RouteDef, role: RoleDefinition): boolean {
  * The screen a role starts on (OP8). The API's own choice when the role can open it, then Orders, then
  * the first menu item it can open. Null when it can open none, so nothing sends it round in a loop.
  */
-export function homeOf(role: RoleDefinition): string | null {
+export function homeOf(
+  role: RoleDefinition,
+  features: PlatformFeatures,
+): string | null {
   const opens = (path: string) => {
     const { def } = matchRoute(path);
-    return !!def && routeAllowed(def, role);
+    return !!def && routeAllowed(def, role, features);
   };
   if (opens(role.home)) return role.home;
   if (opens("orders")) return "orders";
-  return ROUTES.find((r) => r.nav && routeAllowed(r, role))?.id ?? null;
+  return (
+    ROUTES.find((r) => r.nav && routeAllowed(r, role, features))?.id ?? null
+  );
 }

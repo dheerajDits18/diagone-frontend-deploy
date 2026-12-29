@@ -24,7 +24,7 @@ export function AccessDenied({
   what: string;
   screen: string;
 }) {
-  const { def } = useAuth();
+  const { def, features } = useAuth();
   const [recorded, setRecorded] = React.useState<"saving" | "yes" | "no">(
     "saving",
   );
@@ -52,7 +52,7 @@ export function AccessDenied({
         {recorded === "no" && " The attempt could not be recorded."}
       </p>
       {/* A role that can open no screen has nowhere to go. */}
-      {homeOf(def) && (
+      {homeOf(def, features) && (
         <Button className="mt-6" onClick={() => navigateTo(def.home)}>
           {homeLabel(def.home)}
         </Button>

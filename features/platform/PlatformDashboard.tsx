@@ -17,6 +17,7 @@ import {
   describeCompanyError,
   ownerName,
 } from "@/features/companies/company-ui";
+import { ScreenSwitches } from "./ScreenSwitches";
 import { activityText } from "@/lib/activity-text";
 import { adminApi } from "@/lib/admin-api";
 import { fmtStamp, fmtStampZone } from "@/lib/dates";
@@ -205,6 +206,7 @@ export function PlatformDashboard() {
             </section>
           </>
         )}
+        <ScreenSwitches />
       </PageBody>
       <CreateCompanyDialog
         open={creating}

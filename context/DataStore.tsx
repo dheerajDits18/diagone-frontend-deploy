@@ -125,11 +125,6 @@ export interface DataStore extends State {
     onDelivery?: (channel: DeliveryChannel, ok: boolean) => void,
   ) => void;
 
-  /* inbox */
-  markNotificationRead: (id: string) => void;
-  markAllNotificationsRead: (role: string) => void;
-  toggleTask: (id: string) => void;
-
   /* order extras */
   addOrderNote: (
     orderId: string,
@@ -1025,23 +1020,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           );
         });
       },
-
-      markNotificationRead: (id) =>
-        mutate((d) => {
-          const n = d.notifications.find((x) => x.id === id);
-          if (n) n.read = true;
-        }),
-      markAllNotificationsRead: (role) =>
-        mutate((d) => {
-          d.notifications.forEach((n) => {
-            if ((n.audience as string[]).includes(role)) n.read = true;
-          });
-        }),
-      toggleTask: (id) =>
-        mutate((d) => {
-          const t = d.tasks.find((x) => x.id === id);
-          if (t) t.done = !t.done;
-        }),
 
       addOrderNote: (orderId, kind, text) =>
         mutate((d) => {
