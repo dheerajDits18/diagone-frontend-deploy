@@ -5,6 +5,7 @@ import type {
   ISODate,
 } from "@/types/domain";
 import { addDays } from "@/lib/dates";
+import { needsYou } from "@/lib/next-step";
 
 export interface LocationDay {
   locationId: string;
@@ -22,15 +23,6 @@ export interface DaySummary {
   total: number;
   appointments: number;
   issues: number;
-}
-
-/** Sessions that still need the operations team: not yet verified, not yet called, or a no-show. */
-export function needsAttention(s: CalendarSession): boolean {
-  return (
-    s.orderStatus === "new" ||
-    (s.orderStatus === "insurance_verified" && !s.patientCallConfirmed) ||
-    s.orderStatus === "no_show"
-  );
 }
 
 /**
@@ -78,7 +70,7 @@ export function summarizeDay(
     booked,
     total,
     appointments: appts.length,
-    issues: appts.filter(needsAttention).length,
+    issues: appts.filter(needsYou).length,
   };
 }
 

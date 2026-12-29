@@ -8,7 +8,7 @@ import {
   Hourglass,
 } from "lucide-react";
 import { toast } from "sonner";
-import type { StepAction } from "@/types/domain";
+import type { NextStep, StepAction } from "@/types/domain";
 import type { ApiOrder } from "@/lib/api-types";
 import { useAuth } from "@/context/AuthContext";
 import { useCatalog } from "@/context/Catalog";
@@ -18,6 +18,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { openCorrection } from "@/lib/corrections";
 import { fmtStamp, fmtStampIn } from "@/lib/dates";
 import { documentUrl, orderApi } from "@/lib/orders-api";
+import { screenOf, takeRequestedAction } from "@/lib/next-step";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -35,12 +36,15 @@ interface Props {
  * and which buttons this person gets. This card only says where each button goes.
  */
 export function NextStepCard(props: Props) {
-  const { order, onChanged } = props;
+  const step = props.order.nextStep;
+  return step ? <StepCard {...props} step={step} /> : null;
+}
+
+function StepCard(props: Props & { step: NextStep }) {
+  const { order, onChanged, step } = props;
   const { can } = useAuth();
   const [busy, setBusy] = React.useState(false);
   const [noShowOpen, setNoShowOpen] = React.useState(false);
-  const step = order.nextStep;
-  if (!step) return null;
 
   // One action at a time: the buttons are disabled while a call is running.
   const save = async (work: () => Promise<ApiOrder>, done: string) => {
@@ -64,10 +68,10 @@ export function NextStepCard(props: Props) {
       : "report:diagnose",
   );
   const pdf = order.documents.find((d) => d.kind === "final_report");
-  const toReport = () => navigateTo(`diagnosis-${order.id}`);
-  const toTesting = () => navigateTo(`test-${order.id}`);
+  const toScreen = (action: StepAction) => () =>
+    navigateTo(screenOf(action, order.id)!);
   const run: Record<StepAction, () => void> = {
-    edit_order: () => navigateTo(`new-order-${order.id}`),
+    edit_order: toScreen("edit_order"),
     verify_insurance: props.onInsurance,
     switch_to_self_pay: () =>
       void save(
@@ -83,22 +87,30 @@ export function NextStepCard(props: Props) {
         "Call recorded",
       ),
     assign_technician: props.onAssign,
-    start_visit: toTesting,
+    start_visit: toScreen("start_visit"),
     record_no_show: () => setNoShowOpen(true),
-    record_results: toTesting,
-    correct_results: toTesting,
-    write_report: toReport,
-    add_diagnosis: toReport,
+    record_results: toScreen("record_results"),
+    correct_results: toScreen("correct_results"),
+    write_report: toScreen("write_report"),
+    add_diagnosis: toScreen("add_diagnosis"),
     view_report: () =>
       isSigner
-        ? toReport()
+        ? navigateTo(`diagnosis-${order.id}`)
         : window.open(documentUrl(order.id, pdf!.id), "_blank", "noopener"),
   };
   const actions = step.actions.filter(
     (a) => a.key !== "view_report" || isSigner || pdf,
   );
-  // On a coming visit operations may still move it to today, but there is nothing they have to do.
-  const isWaiting = !actions.length || step.code === "wait_for_visit";
+  const isWaiting = !step.isYours;
+  // Someone pressed a button in a list or on the schedule: open its dialog here.
+  const openRequested = React.useEffectEvent(() => {
+    const action = takeRequestedAction(order.id);
+    const isOffered = [step, ...(order.warnings ?? [])].some((x) =>
+      x.actions.some((a) => a.key === action),
+    );
+    if (action && isOffered) run[action]();
+  });
+  React.useEffect(() => openRequested(), []);
   const Icon = !step.who ? CheckCircle2 : isWaiting ? Hourglass : ArrowRight;
 
   return (
