@@ -262,7 +262,7 @@ export function CreateCompanyDialog({
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <div
-              className="grid h-16 w-36 shrink-0 place-items-center rounded-md theme-light border border-hairline bg-white p-2"
+              className="flex h-16 w-36 shrink-0 items-center justify-center overflow-hidden rounded-md theme-light border border-hairline bg-white p-2"
               aria-label="Logo preview"
             >
               {logo ? (
@@ -271,7 +271,7 @@ export function CreateCompanyDialog({
                 <img
                   src={logo.url}
                   alt="Chosen logo"
-                  className="max-h-full max-w-full object-contain"
+                  className="block h-full w-full object-contain"
                 />
               ) : (
                 <span className="text-[11.5px] text-subtle">No logo</span>
