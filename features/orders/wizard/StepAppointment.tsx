@@ -129,10 +129,12 @@ export function StepAppointment({
         title="Location"
         description="Nearest first. Distances are from the practice location."
         actions={
-          suggestions.length > 0 ? (
+          suggestions.length + extra.length > 0 ? (
             <Badge tone="neutral">
-              {suggestions.length}{" "}
-              {suggestions.length === 1 ? "location" : "locations"}
+              {suggestions.length + extra.length}{" "}
+              {suggestions.length + extra.length === 1
+                ? "location"
+                : "locations"}
             </Badge>
           ) : undefined
         }

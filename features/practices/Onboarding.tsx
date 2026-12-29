@@ -84,7 +84,7 @@ export function Onboarding({ practice }: { practice: Practice }) {
 
   return (
     <div className="min-h-screen bg-canvas">
-      <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-hairline bg-surface px-4">
+      <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line-soft bg-surface px-4">
         <Button
           size="icon-sm"
           variant="ghost"
@@ -140,9 +140,9 @@ export function Onboarding({ practice }: { practice: Practice }) {
                 disabled={locked}
                 onClick={() => setStep(i)}
                 className={cn(
-                  "flex flex-1 items-center gap-2 rounded-md px-3 py-2.5 text-left text-[13px] transition md:flex-none",
+                  "flex flex-1 items-center gap-2 rounded-ctl px-3 py-2.5 text-left text-[13px] transition md:flex-none",
                   i === step
-                    ? "bg-surface font-semibold text-accent shadow-xs ring-1 ring-hairline"
+                    ? "bg-primary-soft font-semibold text-primary-text"
                     : "text-subtle hover:text-ink",
                   locked && "cursor-not-allowed opacity-60",
                 )}
@@ -151,10 +151,10 @@ export function Onboarding({ practice }: { practice: Practice }) {
                   className={cn(
                     "grid size-5 place-items-center rounded-full text-[10px]",
                     complete
-                      ? "bg-emerald-500 text-white"
+                      ? "bg-primary text-white"
                       : i === step
-                        ? "bg-accent text-white"
-                        : "bg-slate-200 text-subtle",
+                        ? "bg-primary text-white ring-2 ring-primary/25"
+                        : "border border-line-soft bg-surface-2 text-subtle",
                   )}
                 >
                   {complete ? (
@@ -349,7 +349,7 @@ export function Onboarding({ practice }: { practice: Practice }) {
           footer={<Button onClick={() => navigateTo("office")}>OK</Button>}
         >
           <div className="flex flex-col items-center gap-2 py-4 text-center">
-            <span className="grid size-12 place-items-center rounded-full bg-emerald-50 text-emerald-600">
+            <span className="grid size-12 place-items-center rounded-full bg-ok-soft text-ok-text">
               <Check className="size-6" />
             </span>
             <p className="text-[14px] font-semibold">

@@ -145,7 +145,7 @@ function DocumentsTab({ practice }: { practice: Practice }) {
   const { saving, run } = useSaving();
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-      <section className="rounded-md border border-hairline bg-surface">
+      <section className="overflow-hidden rounded-card border border-line-soft bg-surface shadow-card">
         <Table>
           <THead>
             <TR>
@@ -341,7 +341,7 @@ function PatientsTab({ practice }: { practice: Practice }) {
           {ordersError}
         </Banner>
       )}
-      <section className="rounded-md border border-hairline bg-surface">
+      <section className="overflow-hidden rounded-card border border-line-soft bg-surface shadow-card">
         <Table>
           <THead>
             <TR>
@@ -421,7 +421,6 @@ function PatientsTab({ practice }: { practice: Practice }) {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
           title={editing ? "Edit patient" : "Add patient"}
-          className="max-w-2xl"
           footer={
             <>
               <Button
@@ -466,7 +465,7 @@ function ProvidersTab({ practice }: { practice: Practice }) {
           <Plus /> Add provider
         </Button>
       </div>
-      <section className="rounded-md border border-hairline bg-surface">
+      <section className="overflow-hidden rounded-card border border-line-soft bg-surface shadow-card">
         <Table>
           <THead>
             <TR>
@@ -585,11 +584,14 @@ function DailySummaryTab({ practice }: { practice: Practice }) {
         ) : status !== "ready" ? (
           <p className="text-[12.5px] text-subtle">Loading…</p>
         ) : (
-          <div className="space-y-3 rounded-md border border-hairline bg-canvas p-4 text-[12.5px]">
+          <div className="space-y-3 rounded-ctl border border-line-soft bg-surface-2 p-4 text-[12.5px]">
             <p className="font-semibold">Daily summary for {practice.name}</p>
             <div className="grid grid-cols-3 gap-2 text-center">
               {figures.map(([label, value]) => (
-                <div key={label} className="rounded bg-surface p-2">
+                <div
+                  key={label}
+                  className="rounded-ctl-sm border border-line-soft bg-surface p-2"
+                >
                   <p className="num text-lg font-semibold">{value}</p>
                   <p className="text-[11px] text-subtle">{label}</p>
                 </div>

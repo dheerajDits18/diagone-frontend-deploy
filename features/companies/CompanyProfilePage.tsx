@@ -90,20 +90,12 @@ function ProfileTab() {
         <LoadingState />
       ) : (
         <div className="space-y-5">
-          <div className="rounded-card border border-line-soft bg-surface shadow-card p-4">
-            <p className="text-[12px] text-muted">Company name</p>
-            <p className="mt-0.5 text-[15px] font-semibold text-ink">
-              {p.name}
-            </p>
-            <p className="mt-1 text-[12px] text-subtle">
-              To change the name, contact Diagone support.
-            </p>
-          </div>
           <CompanyProfileEditor
             company={p}
             actions={OWN}
             onSaved={mutate}
             onConflict={refresh}
+            nameNote="To change the name, contact Diagone support."
           />
           <ReportSignerSettings />
         </div>
