@@ -109,7 +109,7 @@ function MoveForm({ order, onOpenChange, onMoved }: { order: ApiOrder; onOpenCha
                     disabled={!w.available}
                     onClick={() => setWindowId(w.windowId)}
                     aria-pressed={windowId === w.windowId}
-                    className={cn("num flex items-center justify-between rounded-md border px-3 py-2 text-[12.5px] transition", windowId === w.windowId ? "border-primary bg-primary-soft font-semibold text-primary ring-1 ring-primary" : "border-hairline hover:border-primary", !w.available && "cursor-not-allowed text-slate-400 line-through")}
+                    className={cn("num flex items-center justify-between rounded-md border px-3 py-2 text-[12.5px] transition", windowId === w.windowId ? "border-primary bg-primary-soft font-semibold text-primary ring-1 ring-primary" : "border-hairline hover:border-primary", !w.available && "cursor-not-allowed text-subtle line-through")}
                   >
                     {fmtTime(w.start)} – {fmtTime(w.end)}
                     <span className="text-[11px] font-normal text-subtle no-underline">{w.available ? "Available" : "Full"}</span>

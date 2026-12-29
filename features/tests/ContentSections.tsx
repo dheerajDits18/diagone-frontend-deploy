@@ -20,7 +20,7 @@ export function DetailsSection({ content, onChange, problems }: SectionProps) {
   const set = (change: Partial<TestContent>) =>
     onChange({ ...content, ...change });
   return (
-    <div className="max-w-2xl space-y-3">
+    <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_8rem]">
         <Field
           label="Name"
@@ -160,7 +160,6 @@ export function PreparationSection({ content, onChange }: SectionProps) {
       htmlFor="test-preparation"
       optional
       hint="What to do before the test, such as medicines to stop or food to avoid."
-      className="max-w-2xl"
     >
       <Textarea
         id="test-preparation"

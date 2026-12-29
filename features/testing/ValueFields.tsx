@@ -53,7 +53,7 @@ export function ValueFields({
   showMissing: boolean;
 }) {
   return (
-    <ul className="divide-y divide-hairline rounded-md border border-hairline bg-surface">
+    <ul className="divide-y divide-hairline rounded-card border border-line-soft bg-surface shadow-card">
       {fields.map((f) => (
         <li key={f.id} className="flex flex-wrap items-center gap-3 px-3 py-2">
           <div className="min-w-40 flex-1">

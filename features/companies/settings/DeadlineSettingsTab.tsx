@@ -39,7 +39,7 @@ export function DeadlineSettingsTab() {
     );
   if (!s) return <LoadingState />;
   return (
-    <div className="max-w-3xl space-y-4">
+    <div className="grid items-start gap-5 xl:grid-cols-2">
       <DeadlineRulesForm
         key={s.version}
         settings={s}

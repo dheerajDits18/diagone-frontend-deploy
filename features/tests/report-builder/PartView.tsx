@@ -55,7 +55,7 @@ export function PartView({
         <>
           {title}
           <table className="w-full border-collapse text-left">
-            <thead className="bg-slate-50 text-muted">
+            <thead className="bg-surface-2 text-muted">
               <tr>
                 {["Value", "Measured", "Normal limits"].map((h) => (
                   <th key={h} className="px-2 py-1 font-semibold">

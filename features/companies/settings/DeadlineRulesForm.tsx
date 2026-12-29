@@ -140,8 +140,8 @@ export function DeadlineRulesForm({
           role="status"
           className={`rounded-md border px-4 py-3 text-[12.5px] ${
             notice === noticeNow
-              ? "border-hairline bg-slate-50"
-              : "border-amber-200 bg-[#fdf0d5]"
+              ? "border-hairline bg-surface-2"
+              : "border-warn/25 bg-warn-soft"
           }`}
         >
           <p className="font-semibold">

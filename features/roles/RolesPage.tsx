@@ -101,7 +101,7 @@ function RolesTable({ roles, permissions }: RoleData) {
           className="w-60"
         />
       </div>
-      <section className="rounded-md border border-hairline bg-surface">
+      <section className="rounded-card border border-line-soft bg-surface shadow-card">
         <Table>
           <THead>
             <TR>
@@ -118,7 +118,7 @@ function RolesTable({ roles, permissions }: RoleData) {
             {rows.map((r) => (
               <TR
                 key={r.key}
-                className="cursor-pointer hover:bg-slate-50"
+                className="cursor-pointer hover:bg-surface-2"
                 onClick={() => navigateTo(`role-${r.key}`)}
               >
                 <TD>
@@ -173,7 +173,7 @@ function PermissionsTable({ roles, permissions }: RoleData) {
     <>
       <p className="max-w-3xl text-[12.5px] text-subtle">
         Permissions are{" "}
-        <code className="rounded bg-slate-100 px-1">module:action</code> keys.
+        <code className="rounded bg-surface-2 px-1">module:action</code> keys.
         The list is fixed in the API&apos;s code, which enforces every key.
       </p>
       <SearchInput
@@ -182,7 +182,7 @@ function PermissionsTable({ roles, permissions }: RoleData) {
         placeholder="Search permissions"
         className="w-60"
       />
-      <section className="rounded-md border border-hairline bg-surface">
+      <section className="rounded-card border border-line-soft bg-surface shadow-card">
         <Table>
           <THead>
             <TR>
@@ -197,7 +197,7 @@ function PermissionsTable({ roles, permissions }: RoleData) {
                 <TR>
                   <TD
                     colSpan={3}
-                    className="bg-slate-50 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-subtle"
+                    className="bg-surface-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-subtle"
                   >
                     {m}
                   </TD>

@@ -94,7 +94,7 @@ export function CompaniesPage({ filter }: { filter?: string }) {
             ]}
           />
         </div>
-        <section className="rounded-md border border-hairline bg-surface">
+        <section className="rounded-card border border-line-soft bg-surface shadow-card">
           {list.status === "error" ? (
             <ErrorState message={describeCompanyError(list.error)} onRetry={list.reload} />
           ) : !list.data ? (
@@ -121,7 +121,7 @@ export function CompaniesPage({ filter }: { filter?: string }) {
                 </THead>
                 <TBody>
                   {list.data.items.map((c) => (
-                    <TR key={c.id} className="cursor-pointer hover:bg-slate-50" onClick={() => navigateTo(`company-${c.id}`)}>
+                    <TR key={c.id} className="cursor-pointer hover:bg-surface-2" onClick={() => navigateTo(`company-${c.id}`)}>
                       <TD className="font-medium">
                         <RouteLink to={`company-${c.id}`} className="hover:underline" onClick={(e) => e.stopPropagation()}>
                           {c.name}

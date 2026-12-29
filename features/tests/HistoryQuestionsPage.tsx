@@ -89,7 +89,7 @@ function HistoryEditor({
         }
         tabs={<TestsNav current="tests-history" />}
       />
-      <PageBody className="max-w-4xl">
+      <PageBody>
         <Problems problems={problems} />
         <p className="max-w-2xl text-[12.5px] text-muted">
           One list for all your tests. Each test ticks the questions it needs,

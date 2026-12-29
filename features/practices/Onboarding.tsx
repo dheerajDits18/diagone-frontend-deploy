@@ -125,7 +125,7 @@ export function Onboarding({ practice }: { practice: Practice }) {
           style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
         />
       </div>
-      <div className="mx-auto flex max-w-6xl flex-col gap-5 p-4 md:flex-row md:p-6">
+      <div className="flex flex-col gap-5 p-4 md:flex-row md:p-6">
         <nav
           className="flex shrink-0 gap-1 md:w-52 md:flex-col"
           aria-label="Onboarding steps"
@@ -381,7 +381,7 @@ function StepTable({
   rows: string[][];
 }) {
   return (
-    <section className="rounded-md border border-hairline bg-surface">
+    <section className="rounded-card border border-line-soft bg-surface shadow-card">
       <div className="flex flex-wrap items-center gap-2 px-5 py-4">
         <h2 className="text-[15px] font-semibold">{title}</h2>
         <div className="ml-auto flex gap-2">{actions}</div>

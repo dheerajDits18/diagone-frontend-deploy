@@ -283,7 +283,7 @@ export function TestReport({
         {!finalized && !correction && order.results?.dueDate && (
           <ReportDueLine results={order.results} />
         )}
-        <section className="rounded-md border border-hairline bg-surface px-5 py-3 text-[12.5px]">
+        <section className="rounded-card border border-line-soft bg-surface shadow-card px-5 py-3 text-[12.5px]">
           <span className="font-medium">{p ? patientName(p) : "Patient"}</span>
           <span className="text-subtle">
             {" "}

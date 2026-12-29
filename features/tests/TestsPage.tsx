@@ -102,7 +102,7 @@ function TestsTable({
   };
 
   return (
-    <section className="rounded-md border border-hairline bg-surface">
+    <section className="rounded-card border border-line-soft bg-surface shadow-card">
       <Table>
         <THead>
           <TR>
@@ -116,7 +116,7 @@ function TestsTable({
         </THead>
         <TBody>
           {tests.map((t) => (
-            <TR key={t.id} className="hover:bg-slate-50">
+            <TR key={t.id} className="hover:bg-surface-2">
               <TD>
                 <RouteLink
                   to={`tests-${t.id}`}
