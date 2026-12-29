@@ -3,11 +3,11 @@
 import * as React from "react";
 import { Eye, EyeOff, Lock } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { useData } from "@/context/DataStore";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
-export type PhiKind = "dob" | "phone" | "email" | "memberId" | "mrn" | "address";
+export type PhiKind =
+  "dob" | "phone" | "email" | "memberId" | "mrn" | "address";
 
 const CONTACT_KINDS: PhiKind[] = ["phone", "email", "address"];
 
@@ -33,16 +33,28 @@ function mask(value: string, kind: PhiKind): string {
 const REMASK_AFTER_MS = 30_000;
 
 /**
- * Protected Health Information field. Masked by default; authorised roles can
- * click to reveal (logged to the audit trail, auto re-masks after 30 s);
- * unauthorised roles see a locked placeholder and cannot reveal at all.
+ * Protected Health Information field. Masked on screen by default; authorised roles can
+ * click to reveal it, and it masks again after 30 s. Unauthorised roles see a locked
+ * placeholder. The API decides what each role receives; a reveal is not audited, because
+ * the API has no route to record one.
  */
-export function MaskedField({ value, kind, label, entityId, className }: { value: string; kind: PhiKind; label: string; entityId?: string; className?: string }) {
+export function MaskedField({
+  value,
+  kind,
+  label,
+  className,
+}: {
+  value: string;
+  kind: PhiKind;
+  label: string;
+  className?: string;
+}) {
   const { can, def } = useAuth();
-  const { log } = useData();
   const [revealed, setRevealed] = React.useState(false);
 
-  const authorised = can("phi:reveal") && (!CONTACT_KINDS.includes(kind) || can("phi:view_contact"));
+  const authorised =
+    can("phi:reveal") &&
+    (!CONTACT_KINDS.includes(kind) || can("phi:view_contact"));
 
   React.useEffect(() => {
     if (!revealed) return;
@@ -52,8 +64,15 @@ export function MaskedField({ value, kind, label, entityId, className }: { value
 
   if (!authorised) {
     return (
-      <Tooltip content={`${def.shortLabel} role is not permitted to view ${label.toLowerCase()}.`}>
-        <span className={cn("inline-flex items-center gap-1.5 rounded-md bg-surface-2 px-1.5 py-0.5 text-xs font-medium text-subtle", className)}>
+      <Tooltip
+        content={`${def.shortLabel} role is not permitted to view ${label.toLowerCase()}.`}
+      >
+        <span
+          className={cn(
+            "inline-flex items-center gap-1.5 rounded-md bg-surface-2 px-1.5 py-0.5 text-xs font-medium text-subtle",
+            className,
+          )}
+        >
           <Lock className="size-3" aria-hidden />
           Restricted
         </span>
@@ -64,17 +83,18 @@ export function MaskedField({ value, kind, label, entityId, className }: { value
   return (
     <span className={cn("inline-flex items-center gap-1.5", className)}>
       <span className="num">{revealed ? value || "—" : mask(value, kind)}</span>
-      <Tooltip content={revealed ? "Hide" : `Reveal ${label.toLowerCase()} (logged)`}>
+      <Tooltip content={revealed ? "Hide" : `Reveal ${label.toLowerCase()}`}>
         <button
           type="button"
-          onClick={() => {
-            if (!revealed) log("phi_access", "PHI revealed", `${label} viewed.`, { entityId, sensitive: true });
-            setRevealed((r) => !r);
-          }}
+          onClick={() => setRevealed((r) => !r)}
           className="rounded p-0.5 text-subtle transition hover:bg-surface-2 hover:text-primary"
           aria-label={revealed ? `Hide ${label}` : `Reveal ${label}`}
         >
-          {revealed ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+          {revealed ? (
+            <EyeOff className="size-3.5" />
+          ) : (
+            <Eye className="size-3.5" />
+          )}
         </button>
       </Tooltip>
     </span>
@@ -85,7 +105,9 @@ export function MaskedField({ value, kind, label, entityId, className }: { value
 export function Restricted({ label }: { label: string }) {
   const { def } = useAuth();
   return (
-    <Tooltip content={`${def.shortLabel} role is not permitted to view ${label.toLowerCase()}.`}>
+    <Tooltip
+      content={`${def.shortLabel} role is not permitted to view ${label.toLowerCase()}.`}
+    >
       <span className="inline-flex items-center gap-1.5 rounded-md bg-surface-2 px-1.5 py-0.5 text-xs font-medium text-subtle">
         <Lock className="size-3" aria-hidden />
         Restricted
