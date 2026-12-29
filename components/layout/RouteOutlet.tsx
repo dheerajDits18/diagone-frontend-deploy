@@ -3,21 +3,19 @@
 import * as React from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useData } from "@/context/DataStore";
-import { useRouter } from "@/context/Router";
+import { replaceTo, useRouter } from "@/context/Router";
 import { routeAllowed } from "@/lib/routes";
 import {
-  DashboardSkeleton,
   PageSkeleton,
   ScheduleSkeleton,
 } from "@/components/shared/PageSkeleton";
 import { useSimulatedLoad } from "@/components/shared/useSimulatedLoad";
 import { AccessDenied, NotFound } from "./AccessDenied";
 
-import { Dashboard } from "@/features/dashboard/Dashboard";
+import { OwnerDashboard } from "@/features/dashboard/OwnerDashboard";
 import { PlatformDashboard } from "@/features/platform/PlatformDashboard";
 import { CompaniesPage } from "@/features/companies/CompaniesPage";
 import { CompanyDetail } from "@/features/companies/CompanyDetail";
-import { RevenueView } from "@/features/dashboard/RevenueView";
 import { Schedule } from "@/features/schedule/Schedule";
 import { OrdersList } from "@/features/orders/OrdersList";
 import { NewOrderWizard } from "@/features/orders/NewOrderWizard";
@@ -50,6 +48,12 @@ export function RouteOutlet() {
   );
 }
 
+/** Replaces the address, so Back does not return to the page that sent the user on. */
+function GoTo({ path }: { path: string }) {
+  React.useEffect(() => replaceTo(path), [path]);
+  return <PageSkeleton />;
+}
+
 function RouteContent() {
   const { role, roleKey, def: roleDef } = useAuth();
   const data = useData();
@@ -59,6 +63,7 @@ function RouteContent() {
     role === "platform" ||
     (!!match.def &&
       [
+        "dashboard",
         "orders",
         "order-",
         "new-order",
@@ -81,6 +86,9 @@ function RouteContent() {
   const allowed = def ? routeAllowed(def, roleDef) : false;
 
   if (!def) return <NotFound />;
+  // An old /dashboard link opens the role's own first screen. It is not a refused attempt (OP8).
+  if (!allowed && def.id === "dashboard" && roleDef.home !== "dashboard")
+    return <GoTo path={roleDef.home} />;
   if (!allowed)
     return (
       <AccessDenied
@@ -90,28 +98,18 @@ function RouteContent() {
       />
     );
   if (loading)
-    return def.id === "dashboard" ? (
-      <DashboardSkeleton />
-    ) : def.id === "schedule" ? (
-      <ScheduleSkeleton />
-    ) : (
-      <PageSkeleton />
-    );
+    return def.id === "schedule" ? <ScheduleSkeleton /> : <PageSkeleton />;
 
   const param = match.param ?? "";
   switch (def.id) {
     case "dashboard":
-      return role === "platform" ? <PlatformDashboard /> : <Dashboard />;
+      return role === "platform" ? <PlatformDashboard /> : <OwnerDashboard />;
     case "companies":
       return <CompaniesPage />;
     case "companies-":
       return <CompaniesPage key={param} filter={param} />;
     case "company-":
       return <CompanyDetail key={param} id={param} />;
-    case "dashboard-revenue":
-      return <RevenueView />;
-    case "revenue-":
-      return <RevenueView practiceId={param} />;
     case "schedule":
       return <Schedule />;
     case "orders":
