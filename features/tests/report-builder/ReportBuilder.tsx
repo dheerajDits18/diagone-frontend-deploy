@@ -336,7 +336,9 @@ export function ReportBuilder({
               drop();
             }}
           >
-            <Fixed>Patient details and medical history</Fixed>
+            <Fixed>
+              Answer and Next step, patient details and medical history
+            </Fixed>
             <div
               {...pick(HEADING, "name of the test")}
               className={cn(
@@ -398,7 +400,7 @@ export function ReportBuilder({
                 {dropAt === shown.length && <DropLine />}
               </li>
             </ul>
-            <Fixed>Summary, recommendation and signatures</Fixed>
+            <Fixed>Summary and signatures</Fixed>
           </div>
         </div>
       </div>

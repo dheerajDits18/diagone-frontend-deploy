@@ -27,6 +27,7 @@ import {
   isFindingMissing,
   missingFindingsMessage,
 } from "@/lib/findings";
+import { isSignedWithoutLines, openingLineErrors } from "@/lib/opening-lines";
 import { patientName } from "@/lib/order-status";
 import { documentUrl, orderApi, type TestReportInput } from "@/lib/orders-api";
 import { emptyReport } from "@/lib/report";
@@ -39,6 +40,7 @@ import {
   signerRefusal,
   useLabSigner,
 } from "./LabSigner";
+import { OpeningLines } from "./OpeningLines";
 import { PatientRecord } from "./PatientRecord";
 import { SendBackDialog } from "./SendBackDialog";
 import { SignDialog } from "./SignDialog";
@@ -52,7 +54,7 @@ type Form = Pick<
   | "cstImpression"
   | "cstResult"
   | "recommendation"
->;
+> & { answer: string };
 
 /**
  * The doctor's report, with a section for each ordered test (TB5). Before signing, the doctor can send
@@ -72,6 +74,7 @@ export function TestReport({
   const p = L.patientOf(order);
   const correction = openCorrection(order);
   const finalized = !!order.report?.finalizedAt;
+  const oldLayout = isSignedWithoutLines(order.report);
   const hasCst = !!order.reportForm?.cstSection;
   const performed = order.tests.filter((t) => t.status === "performed");
   const pdf = order.documents.find((d) => d.kind === "final_report");
@@ -83,6 +86,7 @@ export function TestReport({
       cstOption: r.cstOption,
       cstImpression: r.cstImpression,
       cstResult: r.cstResult,
+      answer: r.answer ?? "",
       recommendation: r.recommendation,
     };
   });
@@ -109,9 +113,7 @@ export function TestReport({
       ? {}
       : { medicalHistory: "Medical History can't be blank" }),
     ...(hasCst && !form.cstResult ? { cstResult: choose } : {}),
-    ...(form.recommendation.trim()
-      ? {}
-      : { recommendation: "Recommendation can't be blank" }),
+    ...openingLineErrors(form),
   };
   const E = (k: keyof Form) => (tried ? (errors[k] ?? null) : null);
   const missing = performed.filter((t) =>
@@ -190,7 +192,7 @@ export function TestReport({
       () => toast.success("Sent back to the technician"),
     );
 
-  const text = (k: "medicalHistory" | "cstImpression" | "recommendation") => ({
+  const text = (k: "medicalHistory" | "cstImpression") => ({
     id: `report-${k}`,
     rows: 3,
     disabled,
@@ -289,6 +291,18 @@ export function TestReport({
             Order {order.orderNumber}
           </span>
         </section>
+        {!(lab.doctorBeside && !finalized) && !oldLayout && (
+          <OpeningLines
+            value={{ answer: form.answer, recommendation: form.recommendation }}
+            onChange={set}
+            errors={{
+              answer: E("answer"),
+              recommendation: E("recommendation"),
+            }}
+            disabled={disabled}
+            signed={finalized}
+          />
+        )}
         <div className="grid items-start gap-4 xl:grid-cols-2">
           <div className="min-w-0 space-y-4">
             {lab.doctorBeside && !finalized ? (
@@ -368,16 +382,19 @@ export function TestReport({
                         </Field>
                       </>
                     )}
-                    <Field
-                      label="Recommendation"
-                      htmlFor="report-recommendation"
-                      error={E("recommendation")}
-                    >
-                      <Textarea
-                        {...text("recommendation")}
-                        placeholder="Next steps for the referring provider"
-                      />
-                    </Field>
+                    {oldLayout && (
+                      <Field
+                        label="Recommendation"
+                        htmlFor="report-recommendation"
+                      >
+                        <Textarea
+                          id="report-recommendation"
+                          rows={3}
+                          disabled
+                          value={form.recommendation}
+                        />
+                      </Field>
+                    )}
                   </div>
                 </Section>
               </>
@@ -397,6 +414,9 @@ export function TestReport({
       </PageBody>
       {dialog === "sign" && (
         <SignDialog
+          patient={patientName(p)}
+          orderNumber={order.orderNumber}
+          lines={form}
           busy={busy}
           onClose={() => setDialog(null)}
           onConfirm={sign}
