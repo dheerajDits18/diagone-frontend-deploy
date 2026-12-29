@@ -10,7 +10,8 @@ import {
   type RoleScope,
 } from "@/types/rbac";
 import { can as canFn, viewOf, type ViewKey } from "@/lib/rbac";
-import { homeOf } from "@/lib/routes";
+import { homeOf, NO_FEATURES } from "@/lib/routes";
+import { PLATFORM_FEATURES, type PlatformFeatures } from "@/types/domain";
 import {
   openSessionSync,
   type SessionMessage,
@@ -43,6 +44,8 @@ interface AuthState {
   isSuperAdmin: boolean;
   /** The signed-in user's company, from the session profile. Null for a Super Admin, who belongs to none. */
   company: SessionCompany | null;
+  /** Unfinished screens the Super Admin has switched on, from the session profile (SA14). */
+  features: PlatformFeatures;
   authReady: boolean;
   apiAuthenticated: boolean;
   isImpersonating: boolean;
@@ -80,6 +83,15 @@ function companyFromProfile(profile: AuthProfile): SessionCompany | null {
   const name = text(company.name);
   return id && name ? { id, name } : null;
 }
+
+/** Anything but a clear "on" is off, so an older API never shows an unfinished screen. */
+function featuresFromProfile(profile: AuthProfile): PlatformFeatures {
+  const sent = record(profile.features);
+  const features = { ...NO_FEATURES };
+  for (const key of PLATFORM_FEATURES) features[key] = sent[key] === true;
+  return features;
+}
+
 export interface PendingLink {
   token: string;
   invite: boolean;
@@ -197,7 +209,10 @@ function roleFromProfile(profile: AuthProfile): RoleDefinition {
     shared: role.shared === true,
     builtIn: role.builtIn === true,
   };
-  return { ...definition, home: homeOf(definition) ?? home };
+  return {
+    ...definition,
+    home: homeOf(definition, featuresFromProfile(profile)) ?? home,
+  };
 }
 
 /** Stands in while nobody is signed in: no permissions, so nothing is allowed. */
@@ -220,6 +235,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const data = useData();
   const [apiRole, setApiRole] = React.useState<RoleDefinition | null>(null);
   const [company, setCompany] = React.useState<SessionCompany | null>(null);
+  const [features, setFeatures] = React.useState(NO_FEATURES);
   const [apiAuthenticated, setApiAuthenticated] = React.useState(false);
   const [isImpersonating, setIsImpersonating] = React.useState(false);
   const [authReady, setAuthReady] = React.useState(false);
@@ -246,6 +262,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const nextRole = roleFromProfile(profile);
       setApiRole(nextRole);
       setCompany(companyFromProfile(profile));
+      setFeatures(featuresFromProfile(profile));
       setApiAuthenticated(true);
       setIsImpersonating(impersonating);
       setLocked(false);
@@ -434,6 +451,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     def,
     isSuperAdmin: def.isSuperAdmin,
     company: apiAuthenticated ? company : null,
+    features: apiAuthenticated ? features : NO_FEATURES,
     authReady,
     apiAuthenticated,
     isImpersonating,
