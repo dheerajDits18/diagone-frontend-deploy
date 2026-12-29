@@ -129,10 +129,6 @@ export const orderApi = {
     api.post<ApiOrder>(`orders/${id}/submit-results`, {}),
 };
 
-/** Where an order document is downloaded from. The browser sends its cookie; no token is in the address. */
-export const documentUrl = (orderId: string, docId: string) =>
-  `/api/data/orders/${orderId}/documents/${docId}/download`;
-
 /** The patient's preparation sheet, made from the order each time it is opened. */
 export const preparationUrl = (orderId: string) =>
   `/api/data/orders/${orderId}/preparation-sheet`;
@@ -140,19 +136,12 @@ export const preparationUrl = (orderId: string) =>
 /** Files go through the web server, which allows 4 MB a request. */
 export const MAX_FILE_MB = 4;
 
-/** Kinds a person can attach. The other kinds are made by the system and have no file to open yet. */
-export const UPLOAD_KINDS: { kind: DocumentKind; label: string }[] = [
-  { kind: "demographics", label: "Demographics" },
-  { kind: "insurance_card", label: "Insurance card" },
-  { kind: "hearing_test", label: "Hearing test" },
-  { kind: "office_notes", label: "Office notes" },
-  { kind: "referral", label: "Referral" },
-];
-export const isUploadedKind = (kind: DocumentKind) =>
-  UPLOAD_KINDS.some((k) => k.kind === kind);
-/** Documents with a stored file that opens: what people attach, and the signed report PDF. */
-export const isOpenableKind = (kind: DocumentKind) =>
-  isUploadedKind(kind) || kind === "final_report";
+export {
+  documentUrl,
+  isOpenableKind,
+  isUploadedKind,
+  UPLOAD_KINDS,
+} from "@/lib/order-files";
 
 /** Where a result file is downloaded from. The browser sends its cookie; no token is in the address. */
 export const resultFileUrl = (

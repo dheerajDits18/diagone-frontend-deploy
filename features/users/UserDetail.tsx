@@ -13,6 +13,7 @@ import { ErrorState, LoadingState } from "@/components/shared/LoadState";
 import { NotFound } from "@/components/layout/AccessDenied";
 import { Button } from "@/components/ui/button";
 import { UserDialog } from "./UserDialog";
+import { activityText } from "@/lib/activity-text";
 import { useAudit, useUser, usersApi, type ApiUser } from "@/lib/users-api";
 import { can } from "@/lib/rbac";
 import { fmtStamp } from "@/lib/dates";
@@ -52,6 +53,7 @@ function UserDetail({
       ? { actorUserId: user.id, limit: 8, offset: 0 }
       : null,
   );
+  const events = (activity.page?.items ?? []).map(activityText);
   const active = user.status === "active";
   const practice = user.practiceId
     ? catalog.practice(user.practiceId)
@@ -232,13 +234,13 @@ function UserDetail({
               </p>
             ) : activity.status === "loading" ? (
               <p className="text-[12.5px] text-subtle">Loading activity…</p>
-            ) : (activity.page?.items.length ?? 0) === 0 ? (
+            ) : events.length === 0 ? (
               <p className="text-[12.5px] text-subtle">
                 No activity recorded for this user yet.
               </p>
             ) : (
               <ul className="divide-y divide-hairline text-[12.5px]">
-                {activity.page!.items.map((e) => (
+                {events.map((e) => (
                   <li key={e.id} className="flex gap-3 py-2">
                     <span className="flex-1">
                       {e.action}

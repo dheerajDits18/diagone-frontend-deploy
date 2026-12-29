@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { LineTabs } from "@/components/ui/tabs";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { UserDialog } from "./UserDialog";
+import { activityText } from "@/lib/activity-text";
 import {
   useAudit,
   useCompanyRoles,
@@ -298,6 +299,7 @@ function ActivityItem({
   today: boolean;
 }) {
   const system = e.actorRole === "System" || !e.actorName;
+  const text = activityText(e);
   return (
     <li className="flex items-start gap-3 rounded-md border border-hairline bg-surface px-3 py-2.5 text-[12.5px]">
       {system ? (
@@ -312,9 +314,9 @@ function ActivityItem({
           <span className="font-medium text-primary">
             {e.actorName || "System"}
           </span>{" "}
-          <span>{e.action.toLowerCase()}</span>
+          <span>{text.action.toLowerCase()}</span>
         </p>
-        <p className="mt-0.5 text-subtle">{e.detail}</p>
+        <p className="mt-0.5 text-subtle">{text.detail}</p>
       </div>
       <span className="shrink-0 text-right text-[11.5px] text-subtle">
         {today
