@@ -300,7 +300,6 @@ function PatientsTab({ practice }: { practice: Practice }) {
                       value={p.phone}
                       kind="phone"
                       label="Patient phone"
-                      entityId={p.id}
                     />
                   </TD>
                   <TD className="num">{tested ? fmtUS(tested) : unknown}</TD>

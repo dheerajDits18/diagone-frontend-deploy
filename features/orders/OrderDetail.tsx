@@ -486,13 +486,7 @@ function PatientTab({ order }: { order: ApiOrder }) {
             ["Full name", patientName(p)],
             [
               "MRN",
-              <MaskedField
-                key="m"
-                value={p.mrn}
-                kind="mrn"
-                label="MRN"
-                entityId={order.id}
-              />,
+              <MaskedField key="m" value={p.mrn} kind="mrn" label="MRN" />,
             ],
             [
               "DOB",
@@ -501,7 +495,6 @@ function PatientTab({ order }: { order: ApiOrder }) {
                 value={fmtUS(p.dob)}
                 kind="dob"
                 label="Date of birth"
-                entityId={order.id}
               />,
             ],
             [
@@ -520,7 +513,6 @@ function PatientTab({ order }: { order: ApiOrder }) {
                 value={p.phone}
                 kind="phone"
                 label="Patient phone"
-                entityId={order.id}
               />,
             ],
             [
@@ -530,7 +522,6 @@ function PatientTab({ order }: { order: ApiOrder }) {
                 value={p.email}
                 kind="email"
                 label="Patient email"
-                entityId={order.id}
               />,
             ],
             [
@@ -540,7 +531,6 @@ function PatientTab({ order }: { order: ApiOrder }) {
                 value={`${p.address.line1}, ${p.address.city}, ${p.address.state} ${p.address.zip}`}
                 kind="address"
                 label="Address"
-                entityId={order.id}
               />,
             ],
             ["Insurance", p.insurance?.payer ?? "Self-pay"],
@@ -552,7 +542,6 @@ function PatientTab({ order }: { order: ApiOrder }) {
                   value={p.insurance.memberId}
                   kind="memberId"
                   label="Member ID"
-                  entityId={order.id}
                 />
               ) : (
                 "—"

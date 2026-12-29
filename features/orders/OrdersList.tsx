@@ -346,7 +346,6 @@ export function OrdersList() {
                                       value={fmtUS(p.dob)}
                                       kind="dob"
                                       label="Date of birth"
-                                      entityId={o.id}
                                     />
                                   )}
                                 </TD>
