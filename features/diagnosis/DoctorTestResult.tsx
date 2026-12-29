@@ -34,6 +34,7 @@ import {
   useLabSigner,
 } from "./LabSigner";
 import { PatientRecord } from "./PatientRecord";
+import { ReportDueLine } from "./ReportDueLine";
 import { SignDialog } from "./SignDialog";
 
 export const NA_OPTIONS: {
@@ -263,11 +264,7 @@ export function DoctorTestResult({
         )}
         {!finalized && <SignerBanners lab={lab} blocked={blocked} />}
         {!finalized && order.results?.dueDate && (
-          <p className="text-[12px] text-subtle">
-            Results submitted {fmtStamp(order.results.submittedAt)} by{" "}
-            {order.results.submittedBy}. Report due{" "}
-            {fmtUS(order.results.dueDate)}.
-          </p>
+          <ReportDueLine results={order.results} />
         )}
         <section className="rounded-md border border-hairline bg-surface px-5 py-3 text-[12.5px]">
           <span className="font-medium">{p ? patientName(p) : "Patient"}</span>

@@ -23,7 +23,11 @@ import { navigateTo } from "@/context/Router";
 import { PageHeader, PageBody } from "@/components/shared/PageHeader";
 import { Banner, Section } from "@/components/shared/Section";
 import { InfoRows } from "@/components/shared/Form";
-import { OrderStatusPill, Pill } from "@/components/shared/StatusPill";
+import {
+  ClosedDayPill,
+  OrderStatusPill,
+  Pill,
+} from "@/components/shared/StatusPill";
 import { MaskedField } from "@/components/shared/MaskedField";
 import { Button } from "@/components/ui/button";
 import { LineTabs } from "@/components/ui/tabs";
@@ -41,7 +45,7 @@ import {
   patientName,
 } from "@/lib/order-status";
 import { openCorrection } from "@/lib/corrections";
-import { fmtStamp, fmtTime, fmtUS } from "@/lib/dates";
+import { fmtStamp, fmtStampIn, fmtTime, fmtUS } from "@/lib/dates";
 import { formatCurrency } from "@/lib/utils";
 import { DOC_LABEL } from "./Documents";
 import { CancelOrderDialog } from "./CancelOrderDialog";
@@ -259,6 +263,10 @@ function Banners({
   onMove: () => void;
   onCancel: () => void;
 }) {
+  const L = useCatalog();
+  // Deadlines are at 5:00 PM at the location, so they are shown in its time zone.
+  const deadline = (at: string) =>
+    fmtStampIn(at, L.location(order.diagoneLocationId)?.timeZone);
   const [busy, setBusy] = React.useState(false);
   // The moment the page opened, so the deadline check does not change between renders.
   const [now] = React.useState(() => Date.now());
@@ -382,9 +390,9 @@ function Banners({
             </>
           }
         >
-          Insurance is still unverified two business days before the visit.
+          Insurance was not verified by {deadline(order.hold.decisionDeadline)}.
           Choose self-pay, a later time or cancel. The hold is released{" "}
-          {fmtStamp(order.hold.releaseAt)}.
+          {deadline(order.hold.releaseAt)}.
         </Banner>
       ) : (
         <Banner
@@ -400,9 +408,9 @@ function Banners({
             ) : undefined
           }
         >
-          Verify by {fmtStamp(order.hold.verifyBy)}. Decision deadline{" "}
-          {fmtStamp(order.hold.decisionDeadline)}; an unconfirmed hold is
-          released {fmtStamp(order.hold.releaseAt)}.
+          Verify by {deadline(order.hold.verifyBy)}. Decision deadline{" "}
+          {deadline(order.hold.decisionDeadline)}; an unconfirmed hold is
+          released {deadline(order.hold.releaseAt)}.
         </Banner>
       ),
     );
@@ -506,6 +514,7 @@ function AppointmentTab({
                 <Pill tone={APPT_STATUS[a.status]?.tone ?? "neutral"}>
                   {APPT_STATUS[a.status]?.label ?? a.status}
                 </Pill>
+                {a.onClosedDay && showTech && <ClosedDayPill />}
               </div>
               <p className="flex items-center gap-2">
                 <MapPin className="size-3.5 text-primary" /> {loc?.name}

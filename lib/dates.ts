@@ -40,7 +40,11 @@ export function addBusinessDays(date: ISODate, n: number): ISODate {
   return cur;
 }
 
-export function nextBusinessDays(from: ISODate, count: number, startOffset = 0): ISODate[] {
+export function nextBusinessDays(
+  from: ISODate,
+  count: number,
+  startOffset = 0,
+): ISODate[] {
   const out: ISODate[] = [];
   let cur = startOffset > 0 ? addBusinessDays(from, startOffset) : from;
   if (!isBusinessDay(cur)) cur = addBusinessDays(cur, 1);
@@ -56,7 +60,20 @@ export function diffDays(a: ISODate, b: ISODate): number {
 }
 
 const WEEKDAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTH = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
 
 /** "Tue 22 Dec" */
 export function fmtDate(date: ISODate | undefined, withYear = false): string {
@@ -143,18 +160,28 @@ export function fmtStamp(at: ISODateTime): string {
 
 /** "Dec 18, 2026 at 3:05 PM CST": the viewer's local time with its zone, for activity lists. */
 export function fmtStampZone(at: ISODateTime): string {
+  return fmtStampIn(at);
+}
+
+/** The same, in a location's time zone: deadlines are at 5:00 PM there, wherever the viewer is. */
+export function fmtStampIn(at: ISODateTime, timeZone?: string): string {
   const d = new Date(at);
   const time = d.toLocaleTimeString("en-US", {
     hour: "numeric",
     minute: "2-digit",
     timeZoneName: "short",
+    timeZone,
   });
-  return `${d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} at ${time}`;
+  return `${d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone })} at ${time}`;
 }
 
 /** "December 18, 2026" */
 export function fmtLong(date: ISODate): string {
-  return new Date(`${date}T12:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  return new Date(`${date}T12:00:00`).toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
 }
 
 /** "MM/DD/YYYY" */
@@ -164,7 +191,7 @@ export function fmtUS(date: ISODate | undefined): string {
   return `${m}/${d}/${y}`;
 }
 
-/** Today as YYYY-MM-DD in UTC. The API takes "today" in UTC too, so both sides agree on the earliest bookable date. */
+/** Today as YYYY-MM-DD in UTC. For a date at a location, use `todayIn` or `todayAt` from lib/deadlines. */
 export function todayISO(): ISODate {
   return new Date().toISOString().slice(0, 10);
 }

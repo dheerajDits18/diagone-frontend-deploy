@@ -37,3 +37,13 @@ export function todayIn(timeZone: string): ISODate {
   );
   return `${p.year}-${p.month}-${p.day}`;
 }
+
+/** Today for a screen of several locations: their date when they share one time zone, else the viewer's. */
+export function todayAt(locations: { timeZone: string }[]): ISODate {
+  const zones = [...new Set(locations.map((l) => l.timeZone))];
+  return todayIn(
+    zones.length === 1
+      ? zones[0]
+      : Intl.DateTimeFormat().resolvedOptions().timeZone,
+  );
+}
