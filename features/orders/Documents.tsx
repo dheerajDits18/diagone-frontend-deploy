@@ -30,7 +30,7 @@ export function PatientInfoGrid({ order }: { order: Order }) {
     ["Technician", tech?.name ?? "Not assigned"],
   ];
   return (
-    <section className="rounded-md border border-hairline bg-surface px-5 py-4">
+    <section className="rounded-card border border-line-soft bg-surface shadow-card px-5 py-4">
       <h3 className="mb-3 text-[14px] font-semibold">Patient Information</h3>
       <dl className="grid gap-x-8 gap-y-2 text-[12.5px] sm:grid-cols-2">
         {rows.map(([k, v]) => (
@@ -98,10 +98,10 @@ export function MedicalHistoryDoc({ order }: { order: Order }) {
     <DocSheet>
       <Letterhead title="Medical History Information" />
       <PatientInfoGrid order={order} />
-      <section className="rounded-md border border-hairline bg-surface px-5 py-4">
+      <section className="rounded-card border border-line-soft bg-surface shadow-card px-5 py-4">
         <MedicalHistoryAnswers resp={resp} />
       </section>
-      <section className="rounded-md border border-hairline bg-surface px-5 py-4">
+      <section className="rounded-card border border-line-soft bg-surface shadow-card px-5 py-4">
         <h3 className="mb-3 text-[14px] font-semibold">Signature</h3>
         <SignatureRow signatures={sigs} />
       </section>
@@ -115,7 +115,7 @@ export function PatientOrderDoc({ order }: { order: Order }) {
     <DocSheet>
       <Letterhead title="Patient Testing Information" />
       <PatientInfoGrid order={order} />
-      <section className="rounded-md border border-hairline bg-surface px-5 py-4">
+      <section className="rounded-card border border-line-soft bg-surface shadow-card px-5 py-4">
         <ul className="space-y-3 text-[12.5px]">
           {order.tests.map((t) => {
             const tt = L.test(t.testId)!;
@@ -136,7 +136,7 @@ export function PatientOrderDoc({ order }: { order: Order }) {
           })}
         </ul>
       </section>
-      <section className="rounded-md border border-hairline bg-surface px-5 py-4">
+      <section className="rounded-card border border-line-soft bg-surface shadow-card px-5 py-4">
         <h3 className="mb-3 text-[14px] font-semibold">Signature</h3>
         <SignatureRow signatures={order.testingSignatures ?? order.results?.testingInfoSignatures} />
       </section>
@@ -151,7 +151,7 @@ export function DeclinationDoc({ order, test }: { order: Order; test: OrderTest 
     <DocSheet>
       <Letterhead title="Declination Report" />
       <PatientInfoGrid order={order} />
-      <section className="space-y-2 rounded-md border border-hairline bg-surface px-5 py-4 text-[12.5px]">
+      <section className="space-y-2 rounded-card border border-line-soft bg-surface shadow-card px-5 py-4 text-[12.5px]">
         <p>
           <span className="font-medium">Test:</span> {tt.cpt} - {tt.name}
         </p>
@@ -163,7 +163,7 @@ export function DeclinationDoc({ order, test }: { order: Order; test: OrderTest 
         </p>
         <p className="text-muted">I understand that declining this test may limit the information available to my doctor.</p>
       </section>
-      <section className="rounded-md border border-hairline bg-surface px-5 py-4">
+      <section className="rounded-card border border-line-soft bg-surface shadow-card px-5 py-4">
         <SignatureRow signatures={test.declination ? [test.declination.signature] : undefined} />
       </section>
     </DocSheet>
@@ -180,7 +180,7 @@ export function SuperbillDoc({ order }: { order: Order }) {
     <DocSheet>
       <Letterhead title="Superbill" />
       <PatientInfoGrid order={order} />
-      <section className="rounded-md border border-hairline bg-surface">
+      <section className="rounded-card border border-line-soft bg-surface shadow-card">
         <Table>
           <THead>
             <TR>
@@ -245,7 +245,7 @@ export function FinalReportDoc({ order }: { order: Order }) {
     <DocSheet>
       <Letterhead title="Final Report" />
       <PatientInfoGrid order={order} />
-      <section className="rounded-md border border-hairline bg-surface px-5 py-4">
+      <section className="rounded-card border border-line-soft bg-surface shadow-card px-5 py-4">
         <dl className="space-y-2.5 text-[12.5px]">
           {rows.map(([k, v]) => (
             <div key={k}>
@@ -256,7 +256,7 @@ export function FinalReportDoc({ order }: { order: Order }) {
         </dl>
       </section>
       {r?.signature && (
-        <section className="rounded-md border border-hairline bg-surface px-5 py-4">
+        <section className="rounded-card border border-line-soft bg-surface shadow-card px-5 py-4">
           <SignatureRow signatures={[r.signature]} />
         </section>
       )}
@@ -267,7 +267,7 @@ export function FinalReportDoc({ order }: { order: Order }) {
 function ScannedDoc({ doc }: { doc: OrderDocument }) {
   return (
     <div className="rounded-md bg-[#525659] p-6">
-      <div className="mx-auto max-w-md space-y-3 bg-white p-8 shadow-lg">
+      <div className="theme-light mx-auto max-w-md space-y-3 bg-white p-8 shadow-lg">
         <p className="text-center text-[12px] font-semibold uppercase tracking-wide text-subtle">{doc.kind.replace(/_/g, " ")}</p>
         {Array.from({ length: 14 }, (_, i) => (
           <div key={i} className="h-2 rounded bg-slate-200" style={{ width: `${55 + ((i * 37) % 45)}%` }} />
@@ -301,7 +301,7 @@ export function DocPreviewDialog({ order, doc, onClose, title }: { order: Order;
     <Dialog open={!!doc} onOpenChange={(v) => !v && onClose()}>
       <DialogContent
         title={title ?? doc?.fileName ?? "Document"}
-        className="max-w-3xl"
+        size="wide"
         footer={
           <>
             <Button variant="outline" onClick={() => toast.info("Sent to printer (demo)")}>

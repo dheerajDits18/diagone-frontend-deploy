@@ -114,7 +114,7 @@ export function InvoicePage() {
       </div>
       <PageBody>
         <p className="text-[12px] text-subtle">Invoices are generated from performed tests at each practice&apos;s agreed prices, with bundle codes applied. Payments are collected outside Diagone and recorded here as settled offline.</p>
-        <section className="rounded-md border border-hairline bg-surface">
+        <section className="rounded-card border border-line-soft bg-surface shadow-card">
           {rows.length === 0 ? (
             <EmptyState icon={Receipt} title="No invoices" body="Change the filters or generate an invoice for a practice." />
           ) : (
@@ -132,7 +132,7 @@ export function InvoicePage() {
               </THead>
               <TBody>
                 {rows.map((i) => (
-                  <TR key={i.id} className="cursor-pointer hover:bg-slate-50" onClick={() => setOpenId(i.id)}>
+                  <TR key={i.id} className="cursor-pointer hover:bg-surface-2" onClick={() => setOpenId(i.id)}>
                     <TD className="num font-medium text-primary">{i.id}</TD>
                     <TD>{L.practice(i.practiceId)?.name}</TD>
                     <TD className="num">
@@ -174,7 +174,7 @@ function InvoiceDialog({ invoice, onClose }: { invoice: Invoice; onClose: () => 
       <DialogContent
         title={`Invoice ${invoice.id}`}
         description={`${practice?.name} · ${fmtUS(invoice.periodStart)} – ${fmtUS(invoice.periodEnd)}`}
-        className="max-w-3xl"
+        size="wide"
         footer={
           <>
             <Button variant="outline" onClick={() => toast.success("Downloaded", { description: `${invoice.id}.pdf` })}>

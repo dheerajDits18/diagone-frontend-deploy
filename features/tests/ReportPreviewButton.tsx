@@ -44,7 +44,7 @@ export function ReportPreviewButton({
       {url && (
         <Dialog open onOpenChange={(next) => !next && close()}>
           <DialogContent
-            className="h-[92vh] max-w-4xl"
+            className="h-[92vh]" size="wide"
             title="Report preview"
             description="Made-up data. Nothing here is saved."
             footer={

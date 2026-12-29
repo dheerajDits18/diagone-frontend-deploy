@@ -36,7 +36,7 @@ export function TestPreview({
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        className="max-w-3xl"
+        size="wide"
         title={title}
         description="Read-only. Nothing here is saved."
         footer={

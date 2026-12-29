@@ -69,7 +69,7 @@ export function PracticesList() {
             ]}
           />
         </div>
-        <section className="rounded-md border border-hairline bg-surface">
+        <section className="rounded-card border border-line-soft bg-surface shadow-card">
           {rows.length === 0 ? (
             <EmptyState icon={Building2} title="No practices match" body="Try a different search or clear the filters." />
           ) : (
@@ -89,7 +89,7 @@ export function PracticesList() {
                 </THead>
                 <TBody>
                   {paged.slice.map((p) => (
-                    <TR key={p.id} className="cursor-pointer hover:bg-slate-50" onClick={() => (navigateTo(`practice-${p.id}`))}>
+                    <TR key={p.id} className="cursor-pointer hover:bg-surface-2" onClick={() => (navigateTo(`practice-${p.id}`))}>
                       <TD className="font-medium">{p.name}</TD>
                       <TD>{p.specialty}</TD>
                       <TD className="num">{p.phone}</TD>
@@ -182,7 +182,6 @@ function AddPracticeDialog({ open, onOpenChange }: { open: boolean; onOpenChange
       <DialogContent
         title="Add practice"
         description="The practice admin receives an onboarding link to finish locations, contacts and providers."
-        className="max-w-2xl"
         footer={
           <>
             <Button variant="outline" onClick={() => onOpenChange(false)}>

@@ -196,7 +196,7 @@ export function CreateCompanyDialog({
         <form
           id="new-company"
           onSubmit={submit}
-          className="space-y-3"
+          className="space-y-4"
           noValidate
         >
           <Field label="Company name" htmlFor="co-name" error={errors.name}>
@@ -210,7 +210,7 @@ export function CreateCompanyDialog({
             />
           </Field>
 
-          <p className="pt-1 text-[12.5px] font-semibold text-ink">Owner</p>
+          <p className="border-t border-line-soft pt-4 text-[11px] font-semibold uppercase tracking-[0.07em] text-subtle">Owner</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field
               label="First name"
@@ -251,8 +251,8 @@ export function CreateCompanyDialog({
             />
           </Field>
 
-          <div className="pt-1">
-            <p className="text-[12.5px] font-semibold text-ink">
+          <div className="border-t border-line-soft pt-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.07em] text-subtle">
               Report details
             </p>
             <p className="text-[12px] text-subtle">
@@ -262,7 +262,7 @@ export function CreateCompanyDialog({
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <div
-              className="grid h-16 w-36 shrink-0 place-items-center rounded-md border border-hairline bg-white p-2"
+              className="grid h-16 w-36 shrink-0 place-items-center rounded-md theme-light border border-hairline bg-white p-2"
               aria-label="Logo preview"
             >
               {logo ? (
@@ -310,7 +310,7 @@ export function CreateCompanyDialog({
               PNG or JPEG, up to 1 MB.
             </p>
             {errors.logo && (
-              <p role="alert" className="w-full text-[12px] text-rose-700">
+              <p role="alert" className="w-full text-[12px] text-danger-text">
                 {errors.logo}
               </p>
             )}
@@ -343,7 +343,7 @@ export function CreateCompanyDialog({
           {errors.form && (
             <p
               role="alert"
-              className="rounded bg-rose-50 px-2 py-1.5 text-[12.5px] text-rose-700"
+              className="rounded-ctl-sm bg-danger-soft px-3 py-2 text-[12.5px] text-danger-text"
             >
               {errors.form}
             </p>
