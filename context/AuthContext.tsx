@@ -10,6 +10,7 @@ import {
   type RoleScope,
 } from "@/types/rbac";
 import { can as canFn, viewOf, type ViewKey } from "@/lib/rbac";
+import { homeOf } from "@/lib/routes";
 import {
   openSessionSync,
   type SessionMessage,
@@ -155,7 +156,8 @@ const SCOPES: readonly RoleScope[] = [
 
 /**
  * The role exactly as the API sends it (F-6). Permissions, home page and the Super Admin flag come
- * only from the API: nothing is filled in from sample data or built-in roles.
+ * only from the API: nothing is filled in from sample data or built-in roles. A home page the role
+ * cannot open is replaced by the first one it can (OP8).
  */
 function roleFromProfile(profile: AuthProfile): RoleDefinition {
   const user = record(profile.user);
@@ -170,7 +172,7 @@ function roleFromProfile(profile: AuthProfile): RoleDefinition {
   const userName = [text(user.firstName), text(user.lastName)]
     .filter(Boolean)
     .join(" ");
-  return {
+  const definition: RoleDefinition = {
     key,
     label: text(role.label) ?? key,
     shortLabel: text(role.shortLabel) ?? text(role.label) ?? key,
@@ -195,6 +197,7 @@ function roleFromProfile(profile: AuthProfile): RoleDefinition {
     shared: role.shared === true,
     builtIn: role.builtIn === true,
   };
+  return { ...definition, home: homeOf(definition) ?? home };
 }
 
 /** Stands in while nobody is signed in: no permissions, so nothing is allowed. */

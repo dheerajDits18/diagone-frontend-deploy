@@ -741,6 +741,8 @@ const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
   },
   { method: "POST", pattern: /^company\/deadlines\/closed-days$/ },
   { method: "DELETE", pattern: /^company\/deadlines\/closed-days\/[\w-]+$/ },
+  // The owner's dashboard figures (OP1): the API takes the company from the token.
+  { method: "GET", pattern: /^company\/performance$/ },
   // The test builder (TB4): the caller's own company again.
   { method: "POST", pattern: /^company\/report-images$/ },
   { method: "GET", pattern: /^company\/report-images\/[\w-]+$/ },

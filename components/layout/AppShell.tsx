@@ -32,12 +32,9 @@ function RoleGuard() {
       navigate(def.home);
     } else if (previousRole.current !== roleKey) {
       if (match.def && !routeAllowed(match.def, def)) {
-        toast.info(
-          `Redirected to the ${def.shortLabel.toLowerCase()} dashboard`,
-          {
-            description: `${def.label} cannot open ${match.def.title.toLowerCase()}.`,
-          },
-        );
+        toast.info("Redirected to your home page", {
+          description: `${def.label} cannot open ${match.def.title.toLowerCase()}.`,
+        });
         navigate(def.home);
       } else {
         toast.success(`Now signed in as ${def.persona.name}`, {
