@@ -13,6 +13,7 @@ import type {
   PreparationHow,
   QuestionAnswer,
   RecordedValue,
+  SummaryDraft,
   TestFinding,
 } from "@/types/domain";
 
@@ -95,6 +96,12 @@ export const orderApi = {
       orderTestIds,
       reason,
     }),
+  /** Signer: an AI draft from the saved findings (AI1). Save first. It changes nothing in the report. */
+  draftSummary: (id: string) =>
+    api.post<SummaryDraft>(`orders/${id}/report/summary-draft`),
+  /** Records only that text was copied from a draft, never which (AI9). */
+  markDraftUsed: (id: string) =>
+    api.post<null>(`orders/${id}/report/summary-draft/used`),
   /** Referring doctor (L6): adds their own diagnosis once the lab's specialist has signed. The signed report does not change. */
   addDiagnosis: (id: string, text: string) =>
     api.post<ApiOrder>(`orders/${id}/report/diagnoses`, { text }),
@@ -179,7 +186,7 @@ export type ReportInput = Pick<
 /** The same for an order on the per-test form. */
 export type TestReportInput = Pick<
   DiagnosisReport,
-  "medicalHistory" | "answer" | "recommendation"
+  "medicalHistory" | "answer" | "recommendation" | "findingsSummary"
 > &
   Partial<
     Pick<DiagnosisReport, "cstOption" | "cstImpression" | "cstResult">

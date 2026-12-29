@@ -31,6 +31,7 @@ import { isSignedWithoutLines, openingLineErrors } from "@/lib/opening-lines";
 import { patientName } from "@/lib/order-status";
 import { documentUrl, orderApi, type TestReportInput } from "@/lib/orders-api";
 import { emptyReport } from "@/lib/report";
+import { testSectionId } from "@/lib/summary-draft";
 import { MissingFindings, NA_OPTIONS } from "./FindingFields";
 import {
   ClinicianDiagnoses,
@@ -44,6 +45,7 @@ import { OpeningLines } from "./OpeningLines";
 import { PatientRecord } from "./PatientRecord";
 import { SendBackDialog } from "./SendBackDialog";
 import { SignDialog } from "./SignDialog";
+import { DraftButton, DraftPanel, useSummaryDraft } from "./SummaryDraft";
 import { ReportDueLine } from "./ReportDueLine";
 import { TestFindingSection } from "./TestFindingSection";
 
@@ -54,7 +56,7 @@ type Form = Pick<
   | "cstImpression"
   | "cstResult"
   | "recommendation"
-> & { answer: string };
+> & { answer: string; findingsSummary: string };
 
 /**
  * The doctor's report, with a section for each ordered test (TB5). Before signing, the doctor can send
@@ -88,6 +90,7 @@ export function TestReport({
       cstResult: r.cstResult,
       answer: r.answer ?? "",
       recommendation: r.recommendation,
+      findingsSummary: r.findingsSummary ?? "",
     };
   });
   const [findings, setFindings] = React.useState<TestFinding[]>(() =>
@@ -133,14 +136,19 @@ export function TestReport({
     };
   };
 
-  const run = async (work: () => Promise<ApiOrder>, done: () => void) => {
-    if (busy) return;
+  /** True when it worked. */
+  const run = async (
+    work: () => Promise<ApiOrder>,
+    done?: () => void,
+  ): Promise<boolean> => {
+    if (busy) return false;
     setBusy(true);
     try {
       onChanged(await work());
       setRefused(null);
       setDialog(null);
-      done();
+      done?.();
+      return true;
     } catch (e) {
       // The API client has already toasted the failure; a signer refusal also stays on screen.
       const refusal = signerRefusal(e);
@@ -148,10 +156,18 @@ export function TestReport({
         setRefused(refusal);
         setDialog(null);
       }
+      return false;
     } finally {
       setBusy(false);
     }
   };
+  const draft = useSummaryDraft({
+    order,
+    findings,
+    missing,
+    // The API drafts from what is saved.
+    save: () => run(() => orderApi.saveReport(order.id, input())),
+  });
   const save = () =>
     void run(
       () => orderApi.saveReport(order.id, input()),
@@ -192,7 +208,7 @@ export function TestReport({
       () => toast.success("Sent back to the technician"),
     );
 
-  const text = (k: "medicalHistory" | "cstImpression") => ({
+  const text = (k: "medicalHistory" | "cstImpression" | "findingsSummary") => ({
     id: `report-${k}`,
     rows: 3,
     disabled,
@@ -312,6 +328,7 @@ export function TestReport({
                 {order.tests.map((t) => (
                   <TestFindingSection
                     key={t.id}
+                    id={testSectionId(t.id)}
                     order={order}
                     test={t}
                     finding={
@@ -331,6 +348,38 @@ export function TestReport({
                 ))}
                 <Section title="Summary">
                   <div className="space-y-5">
+                    {(!finalized || form.findingsSummary) && (
+                      <div className="space-y-3">
+                        <Field
+                          label="Summary of findings"
+                          htmlFor="report-findingsSummary"
+                          optional={!finalized}
+                          hint={
+                            finalized
+                              ? undefined
+                              : "Printed in the report only if you fill it in."
+                          }
+                        >
+                          <Textarea
+                            {...text("findingsSummary")}
+                            maxLength={4000}
+                          />
+                        </Field>
+                        {!disabled && <DraftButton draft={draft} />}
+                        {!finalized && !correction && (
+                          <DraftPanel
+                            draft={draft}
+                            tests={order.tests}
+                            value={form}
+                            disabled={disabled}
+                            onUse={(change) => {
+                              set(change);
+                              draft.recordUse();
+                            }}
+                          />
+                        )}
+                      </div>
+                    )}
                     <Field
                       label="Medical History"
                       htmlFor="report-medicalHistory"

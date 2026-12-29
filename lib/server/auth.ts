@@ -701,6 +701,11 @@ const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
   // Report (doctor): save the draft, sign, and send results back.
   { method: "PUT", pattern: /^orders\/[\w-]+\/report$/ },
   { method: "POST", pattern: /^orders\/[\w-]+\/report\/(finalize|send-back)$/ },
+  // The AI summary draft: ask for one, and record that it was used (AI1 to AI9).
+  {
+    method: "POST",
+    pattern: /^orders\/[\w-]+\/report\/summary-draft(\/used)?$/,
+  },
   // Lab specialist signing (L1, L6).
   { method: "POST", pattern: /^orders\/[\w-]+\/report\/diagnoses$/ },
   { method: "PATCH", pattern: /^diagone-locations\/[\w-]+\/report-signer$/ },
