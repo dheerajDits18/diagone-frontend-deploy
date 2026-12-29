@@ -76,7 +76,7 @@ export function HtmlSettings({
       {ignored.length > 0 && (
         <div
           role="status"
-          className="rounded-md border border-amber-200 bg-[#fdf0d5] p-2.5 text-[12px] text-ink"
+          className="rounded-md border border-warn/25 bg-warn-soft p-2.5 text-[12px] text-ink"
         >
           <p className="font-semibold">The report can&apos;t print these</p>
           <p className="break-words">{ignored.join(", ")}</p>

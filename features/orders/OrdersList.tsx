@@ -210,7 +210,7 @@ export function OrdersList() {
                 {rows.length} orders
               </span>
             </div>
-            <section className="rounded-md border border-hairline bg-surface">
+            <section className="rounded-card border border-line-soft bg-surface shadow-card">
               {rows.length === 0 ? (
                 base.length ? (
                   <EmptyState
@@ -278,7 +278,7 @@ export function OrdersList() {
                         return (
                           <TR
                             key={o.id}
-                            className="cursor-pointer hover:bg-slate-50"
+                            className="cursor-pointer hover:bg-surface-2"
                             onClick={() => open(o)}
                           >
                             <TD className="font-medium text-primary">
@@ -535,7 +535,7 @@ function MoreFilter({
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Overlay className="fixed inset-0 z-40" />
-        <Popover.Content className="fixed right-6 top-36 z-50 w-[420px] max-w-[calc(100vw-2rem)] rounded-md border border-hairline bg-surface shadow-xl outline-none">
+        <Popover.Content className="fixed right-6 top-36 z-50 w-[420px] max-w-[calc(100vw-2rem)] rounded-card border border-line-soft bg-surface shadow-card shadow-xl outline-none">
           <Popover.Title className="border-b border-hairline px-4 py-3 text-[14px] font-semibold">
             More filter
           </Popover.Title>

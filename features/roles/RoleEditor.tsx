@@ -351,14 +351,14 @@ function RoleForm({
                     "flex cursor-pointer items-start gap-2.5 rounded-md border p-3",
                     f.scope === s
                       ? "border-primary bg-primary-soft/50"
-                      : "border-hairline hover:bg-slate-50",
+                      : "border-hairline hover:bg-surface-2",
                     off && "cursor-default opacity-80",
                   )}
                 >
                   <input
                     type="radio"
                     name="scope"
-                    className="mt-0.5 accent-[#0b6a9a]"
+                    className="mt-0.5 accent-primary"
                     checked={f.scope === s}
                     disabled={off}
                     onChange={() => setF({ ...f, scope: s })}
@@ -395,10 +395,10 @@ function RoleForm({
                 grantable.every((p) => f.permissions.includes(p.key));
               return (
                 <div key={m} className="rounded-md border border-hairline">
-                  <label className="flex items-center gap-2 border-b border-hairline bg-slate-50 px-3 py-2 text-[12.5px] font-semibold">
+                  <label className="flex items-center gap-2 border-b border-hairline bg-surface-2 px-3 py-2 text-[12.5px] font-semibold">
                     <input
                       type="checkbox"
-                      className="size-3.5 accent-[#0b6a9a]"
+                      className="size-3.5 accent-primary"
                       checked={allOn}
                       disabled={locked || !grantable.length}
                       onChange={(e) => toggleModule(m, e.target.checked)}
@@ -415,12 +415,12 @@ function RoleForm({
                               "flex items-start gap-2 px-3 py-2",
                               locked || !grantableP
                                 ? "cursor-default"
-                                : "cursor-pointer hover:bg-slate-50",
+                                : "cursor-pointer hover:bg-surface-2",
                             )}
                           >
                             <input
                               type="checkbox"
-                              className="mt-0.5 size-3.5 accent-[#0b6a9a]"
+                              className="mt-0.5 size-3.5 accent-primary"
                               checked={f.permissions.includes(p.key)}
                               disabled={locked || !grantableP}
                               onChange={(e) => toggle(p.key, e.target.checked)}

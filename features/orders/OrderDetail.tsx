@@ -388,7 +388,7 @@ function AppointmentTab({
         </Section>
       )}
 
-      <section className="rounded-md border border-hairline bg-surface">
+      <section className="rounded-card border border-line-soft bg-surface shadow-card">
         <button
           type="button"
           onClick={() => setHistOpen(!histOpen)}
@@ -646,7 +646,7 @@ function OrderInfoTab({ order }: { order: ApiOrder }) {
         {order.clinicalNote && (
           <div className="mt-4 text-[12.5px]">
             <p className="mb-1 font-medium">Order note</p>
-            <p className="rounded-md bg-slate-50 px-3 py-2 text-muted">
+            <p className="rounded-md bg-surface-2 px-3 py-2 text-muted">
               {order.clinicalNote}
             </p>
           </div>

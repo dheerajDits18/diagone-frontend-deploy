@@ -67,7 +67,7 @@ export function PatientRecord({ order }: { order: ApiOrder }) {
     "history" | "order" | "document"
   >("history");
   return (
-    <section className="rounded-md border border-hairline bg-surface">
+    <section className="rounded-card border border-line-soft bg-surface shadow-card">
       <div className="flex flex-wrap items-center gap-3 border-b border-hairline px-5 pt-2">
         <h2 className="text-[15px] font-semibold">Patient Test Result</h2>
         <div className="ml-auto">

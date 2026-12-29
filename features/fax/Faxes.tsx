@@ -84,7 +84,7 @@ export function Faxes() {
           />
           <p className="ml-auto text-[12px] text-subtle">Faxes and referral emails land here. Place an order to book directly.</p>
         </div>
-        <section className="rounded-md border border-hairline bg-surface">
+        <section className="rounded-card border border-line-soft bg-surface shadow-card">
           {rows.length === 0 ? (
             <EmptyState icon={Inbox} title={view === "inbox" ? "Inbox is clear" : "Nothing processed yet"} body={view === "inbox" ? "New faxes and referral emails will appear here." : undefined} />
           ) : (
@@ -106,7 +106,7 @@ export function Faxes() {
                   {paged.slice.map((i) => {
                     const practice = i.matchedPracticeId ? L.practice(i.matchedPracticeId) : undefined;
                     return (
-                      <TR key={i.id} className="hover:bg-slate-50">
+                      <TR key={i.id} className="hover:bg-surface-2">
                         <TD>
                           <Select value={i.tag} onValueChange={(v) => data.updateIntake(i.id, { tag: v as IntakeItem["tag"] })} disabled={view !== "inbox"}>
                             <SelectTrigger className="h-7 w-28 border-0 bg-transparent px-0 shadow-none focus:ring-0" aria-label={`Tag for ${i.id}`}>
