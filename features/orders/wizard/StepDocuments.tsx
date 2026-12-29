@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { FileText, Info, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import type { DocumentKind, OrderDocument } from "@/types/domain";
 import type { ApiOrder } from "@/lib/api-types";
@@ -11,6 +12,8 @@ import {
   UPLOAD_KINDS,
 } from "@/lib/orders-api";
 import { FileDrop, FileList } from "@/components/shared/FileDrop";
+import { Badge } from "@/components/ui/badge";
+import { StepCard } from "./WizardChrome";
 
 /**
  * Step 4. Files are attached to the saved draft through the API and open again from the order (O7).
@@ -49,19 +52,22 @@ export function StepDocuments({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 md:grid-cols-2">
+    <div className="space-y-5">
+      <div className="grid gap-5 md:grid-cols-2">
         {UPLOAD_KINDS.map(({ kind, label }) => {
           const files = documents.filter((d) => d.kind === kind);
           return (
-            <div
+            <StepCard
               key={kind}
-              className="rounded-md border border-hairline bg-surface p-4"
+              icon={FileText}
+              title={label}
+              description="Optional"
+              actions={
+                files.length > 0 ? (
+                  <Badge tone="teal">{files.length} attached</Badge>
+                ) : undefined
+              }
             >
-              <p className="mb-2 text-[13px] font-medium">
-                {label}{" "}
-                <span className="font-normal text-subtle">(optional)</span>
-              </p>
               <FileDrop
                 compact
                 maxMb={MAX_FILE_MB}
@@ -78,7 +84,10 @@ export function StepDocuments({
                 }
               />
               {working === kind && (
-                <p className="mt-1 text-[12px] text-subtle">Working…</p>
+                <p className="mt-2 inline-flex items-center gap-1.5 text-[12px] text-subtle">
+                  <Loader2 className="size-3.5 animate-spin" aria-hidden />{" "}
+                  Working…
+                </p>
               )}
               <FileList
                 files={files.map((d) => ({ id: d.id, name: d.fileName }))}
@@ -92,14 +101,15 @@ export function StepDocuments({
                   window.open(documentUrl(orderId, id), "_blank", "noopener")
                 }
               />
-            </div>
+            </StepCard>
           );
         })}
       </div>
-      <p className="text-[11.5px] text-subtle">
+      <div className="flex items-center gap-2 rounded-ctl border border-info/20 bg-info-soft px-4 py-3 text-[12.5px] text-muted">
+        <Info className="size-4 shrink-0 text-info-text" aria-hidden />
         PDF, PNG or JPEG, up to {MAX_FILE_MB} MB each. You can submit without
         documents.
-      </p>
+      </div>
     </div>
   );
 }

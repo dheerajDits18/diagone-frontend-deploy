@@ -1,18 +1,19 @@
 "use client";
 
 import * as React from "react";
-import { X } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Save, X } from "lucide-react";
 import { toast } from "sonner";
 import type { Icd10Code, ISODate, OrderDocument } from "@/types/domain";
 import { useAuth } from "@/context/AuthContext";
 import { useCatalog } from "@/context/Catalog";
-import { navigateTo } from "@/context/Router";
+import { navigateTo, useLeaveGuard } from "@/context/Router";
 import { ApiError, api, describeApiError } from "@/lib/api";
 import type { ApiOrder, LocationSuggestions } from "@/lib/api-types";
 import { orderApi, useOrder, type OrderInput } from "@/lib/orders-api";
-import { cn } from "@/lib/utils";
 import { ErrorState, LoadingState } from "@/components/shared/LoadState";
+import { PageHeader } from "@/components/shared/PageHeader";
 import { Banner } from "@/components/shared/Section";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { StepPatient } from "./wizard/StepPatient";
@@ -20,14 +21,34 @@ import { StepOrder } from "./wizard/StepOrder";
 import { StepAppointment } from "./wizard/StepAppointment";
 import { StepDocuments } from "./wizard/StepDocuments";
 import { StepReview } from "./wizard/StepReview";
+import {
+  OrderSummary,
+  SectionLabel,
+  WizardStepper,
+  type StepDef,
+} from "./wizard/WizardChrome";
 import { useAvailability } from "./useAvailability";
 
-const STEPS = [
+const STEPS: StepDef[] = [
+  { title: "Patient", description: "Find or add a patient" },
+  { title: "Order", description: "Provider, tests and codes" },
+  { title: "Appointment", description: "Location, date and time" },
+  { title: "Documents", description: "Supporting files" },
+  { title: "Review", description: "Check and submit" },
+];
+const STEP_TITLES = [
   "Find or add a patient",
   "Order information",
   "Appointment information",
   "Upload documents",
   "Review patient order",
+];
+const STEP_INTRO = [
+  "Search the practice's patients or add a new one, then check their details.",
+  "Who requested the order, which tests, and why.",
+  "Nearest Diagone location in the practice's state first. The time is held until insurance is verified.",
+  "Attach supporting documents. They are saved with the draft.",
+  "Check everything before submitting.",
 ];
 const LAST_STEP = STEPS.length - 1;
 
@@ -69,7 +90,7 @@ export function NewOrderWizard({ draftId }: { draftId?: string }) {
     );
   else if (draftId && (draft.status !== "ready" || notDraft))
     gate = <LoadingState />;
-  if (gate) return <div className="min-h-screen bg-canvas">{gate}</div>;
+  if (gate) return <div className="bg-canvas">{gate}</div>;
 
   return (
     <WizardForm
@@ -130,6 +151,8 @@ function WizardForm({ initial }: { initial?: ApiOrder }) {
   const [note, setNote] = React.useState(initial?.clinicalNote ?? "");
   const [tried, setTried] = React.useState(false);
   const [cancelOpen, setCancelOpen] = React.useState(false);
+  // Where the person was heading when the menu, search or a link asked to leave; null for Cancel.
+  const [leaveTo, setLeaveTo] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState<null | "draft" | "submit">(null);
   const [serverError, setServerError] = React.useState<string | null>(null);
   const [savedId, setSavedId] = React.useState<string | null>(
@@ -361,178 +384,223 @@ function WizardForm({ initial }: { initial?: ApiOrder }) {
   const locationName =
     suggestions.find((s) => s.location.id === diagoneLocationId)?.location
       .name ?? catalog.location(diagoneLocationId)?.name;
-  const exit = () => navigateTo("orders");
+  const exit = () => navigateTo(leaveTo ?? "orders");
+  // The menu stays visible here, so leaving through it asks first, like Cancel.
+  const guard = React.useCallback((to: string) => {
+    setLeaveTo(to);
+    setCancelOpen(true);
+    return false;
+  }, []);
+  useLeaveGuard(guard);
   const disabled = busy !== null || docBusy;
 
-  return (
-    <div className="min-h-screen bg-canvas">
-      <header className="sticky top-0 z-20 border-b border-hairline bg-surface">
-        <div className="flex h-14 items-center gap-3 px-4">
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label="Close"
-            onClick={() => setCancelOpen(true)}
-          >
-            <X />
-          </Button>
-          <div className="mx-auto min-w-0 text-center">
-            <p className="truncate text-[14px] font-semibold">
-              Create patient order
-              {patient ? `: ${patient.firstName} ${patient.lastName}` : ""}
-            </p>
-            <p className="text-[11.5px] text-subtle">
-              Step {step + 1}: {STEPS[step]}
-            </p>
-          </div>
-          <div className="flex shrink-0 gap-2">
-            <Button
-              variant="outline"
-              disabled={disabled}
-              onClick={() =>
-                step === 0 ? setCancelOpen(true) : setStep(step - 1)
-              }
-            >
-              {step === 0 ? "Cancel" : "Back"}
-            </Button>
-            <Button
-              variant="outline"
-              className="hidden sm:inline-flex"
-              disabled={disabled}
-              onClick={saveDraft}
-            >
-              {busy === "draft" ? "Saving…" : "Save as Draft"}
-            </Button>
-            <Button onClick={goNext} disabled={disabled}>
-              {busy === "submit"
-                ? "Submitting…"
-                : step === 3
-                  ? "Review order"
-                  : step === LAST_STEP
-                    ? "Submit order"
-                    : "Next"}
-            </Button>
-          </div>
-        </div>
-        <div className="h-1 bg-hairline">
-          <div
-            className="h-1 bg-primary transition-all"
-            style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
-          />
-        </div>
-      </header>
+  const nextLabel =
+    busy === "submit"
+      ? "Submitting…"
+      : busy === "draft" && step === 2
+        ? "Saving…"
+        : step === 3
+          ? "Review order"
+          : step === LAST_STEP
+            ? "Submit order"
+            : "Next";
 
-      <div className={cn("mx-auto w-full max-w-5xl space-y-5 p-4 md:p-6")}>
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">
-            Step {step + 1}
-          </p>
-          <h1 className="text-xl font-semibold">{STEPS[step]}</h1>
-          <p className="text-[12.5px] text-subtle">
-            {
-              [
-                "Search the practice's patients or add a new one, then check their details.",
-                "Who requested the order, which tests, and why.",
-                "Nearest Diagone location in the practice's state first. The time is held until insurance is verified.",
-                "Attach supporting documents. They are saved with the draft.",
-                "Check everything before submitting.",
-              ][step]
-            }
-          </p>
+  return (
+    <div className="flex min-h-[calc(100vh-72px)] flex-col bg-canvas">
+      <PageHeader
+        title="Create patient order"
+        crumbs={[
+          { label: "Orders" },
+          {
+            label: patient
+              ? `${patient.firstName} ${patient.lastName}`
+              : "New order",
+          },
+        ]}
+        meta={
+          savedId ? (
+            <Badge tone="teal" dot>
+              Draft
+            </Badge>
+          ) : undefined
+        }
+        actions={
+          <>
+            <Button
+              variant="ghost"
+              disabled={disabled}
+              onClick={() => {
+                setLeaveTo(null);
+                setCancelOpen(true);
+              }}
+            >
+              <X /> Cancel
+            </Button>
+            <Button variant="outline" disabled={disabled} onClick={saveDraft}>
+              <Save /> {busy === "draft" ? "Saving…" : "Save as draft"}
+            </Button>
+          </>
+        }
+      />
+
+      <div className="flex-1 space-y-5 px-4 pb-6 pt-4 md:px-7 md:pt-5">
+        <WizardStepper
+          steps={STEPS}
+          current={step}
+          disabled={disabled}
+          onGoBack={setStep}
+        />
+
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="min-w-0 space-y-5">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div className="min-w-0">
+                <SectionLabel className="text-primary-text">
+                  Step {step + 1} of {STEPS.length}
+                </SectionLabel>
+                <h2 className="font-display mt-0.5 text-lg font-bold text-ink md:text-xl">
+                  {STEP_TITLES[step]}
+                </h2>
+                <p className="text-[12.5px] text-subtle">{STEP_INTRO[step]}</p>
+              </div>
+            </div>
+            {serverError && (
+              <Banner
+                tone="danger"
+                title={
+                  busy === null
+                    ? "The last action did not go through"
+                    : "Working…"
+                }
+              >
+                {serverError}
+              </Banner>
+            )}
+            {tried && errs.length > 0 && (
+              <Banner tone="danger" title="Please complete this step">
+                <ul className="list-disc pl-4">
+                  {errs.map((e) => (
+                    <li key={e}>{e}</li>
+                  ))}
+                </ul>
+              </Banner>
+            )}
+            {step === 0 && (
+              <StepPatient
+                practiceId={practiceId}
+                setPracticeId={setPracticeId}
+                lockPractice={clinicSide}
+                patientId={patientId}
+                setPatientId={setPatientId}
+              />
+            )}
+            {step === 1 && practice && (
+              <StepOrder
+                practiceId={practiceId}
+                providerId={providerId}
+                setProviderId={setProviderId}
+                practiceLocationId={practiceLocationId}
+                setPracticeLocationId={setLocPick}
+                testIds={testIds}
+                setTestIds={setTestIds}
+                codes={codes}
+                setCodes={setCodes}
+              />
+            )}
+            {step === 2 && (
+              <StepAppointment
+                suggestions={suggestions}
+                suggestionsError={
+                  suggested.forLocation === practiceLocationId
+                    ? suggested.error
+                    : null
+                }
+                locationId={diagoneLocationId}
+                setLocationId={(v) => {
+                  setDiagonePick(v);
+                  setDatePick("");
+                  setWindowId("");
+                }}
+                date={date}
+                setDate={(d) => {
+                  setDatePick(d);
+                  setWindowId("");
+                }}
+                windowId={windowId}
+                setWindowId={setWindowId}
+                availability={availability}
+                testIds={testIds}
+              />
+            )}
+            {step === 3 && savedId && (
+              <StepDocuments
+                orderId={savedId}
+                documents={documents}
+                onBusy={setDocBusy}
+                onChanged={(order) => {
+                  savedRef.current = { id: order.id, version: order.version };
+                  setDocuments(order.documents);
+                }}
+              />
+            )}
+            {step === 4 && patient && (
+              <StepReview
+                patient={patient}
+                provider={provider}
+                locationName={locationName}
+                date={date}
+                window={chosenWindow}
+                tests={tests}
+                codes={codes}
+                documents={documents}
+                note={note}
+                setNote={setNote}
+                onEdit={setStep}
+              />
+            )}
+          </div>
+
+          <aside className="lg:sticky lg:top-[92px]">
+            <OrderSummary
+              patient={patient}
+              practiceName={practice?.name}
+              practiceLocationName={
+                practice && practice.locations.length > 1
+                  ? practice.locations.find((l) => l.id === practiceLocationId)
+                      ?.name
+                  : undefined
+              }
+              provider={provider}
+              tests={tests}
+              codes={codes}
+              locationName={locationName}
+              date={date}
+              window={chosenWindow}
+              documents={documents}
+              savedId={savedId}
+            />
+          </aside>
         </div>
-        {serverError && (
-          <Banner
-            tone="danger"
-            title={
-              busy === null ? "The last action did not go through" : "Working…"
-            }
-          >
-            {serverError}
-          </Banner>
-        )}
-        {tried && errs.length > 0 && (
-          <Banner tone="danger" title="Please complete this step">
-            <ul className="list-disc pl-4">
-              {errs.map((e) => (
-                <li key={e}>{e}</li>
-              ))}
-            </ul>
-          </Banner>
-        )}
-        {step === 0 && (
-          <StepPatient
-            practiceId={practiceId}
-            setPracticeId={setPracticeId}
-            lockPractice={clinicSide}
-            patientId={patientId}
-            setPatientId={setPatientId}
-          />
-        )}
-        {step === 1 && practice && (
-          <StepOrder
-            practiceId={practiceId}
-            providerId={providerId}
-            setProviderId={setProviderId}
-            practiceLocationId={practiceLocationId}
-            setPracticeLocationId={setLocPick}
-            testIds={testIds}
-            setTestIds={setTestIds}
-            codes={codes}
-            setCodes={setCodes}
-          />
-        )}
-        {step === 2 && (
-          <StepAppointment
-            suggestions={suggestions}
-            suggestionsError={
-              suggested.forLocation === practiceLocationId
-                ? suggested.error
-                : null
-            }
-            locationId={diagoneLocationId}
-            setLocationId={(v) => {
-              setDiagonePick(v);
-              setDatePick("");
-              setWindowId("");
-            }}
-            date={date}
-            setDate={(d) => {
-              setDatePick(d);
-              setWindowId("");
-            }}
-            windowId={windowId}
-            setWindowId={setWindowId}
-            availability={availability}
-            testIds={testIds}
-          />
-        )}
-        {step === 3 && savedId && (
-          <StepDocuments
-            orderId={savedId}
-            documents={documents}
-            onBusy={setDocBusy}
-            onChanged={(order) => {
-              savedRef.current = { id: order.id, version: order.version };
-              setDocuments(order.documents);
-            }}
-          />
-        )}
-        {step === 4 && patient && (
-          <StepReview
-            patient={patient}
-            provider={provider}
-            locationName={locationName}
-            date={date}
-            window={chosenWindow}
-            tests={tests}
-            codes={codes}
-            documents={documents}
-            note={note}
-            setNote={setNote}
-            onEdit={setStep}
-          />
-        )}
       </div>
+
+      <footer className="sticky bottom-0 z-20 border-t border-hairline bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85">
+        <div className="flex items-center gap-3 px-4 py-3 md:px-7">
+          <Button
+            variant="outline"
+            disabled={disabled || step === 0}
+            onClick={() => setStep(step - 1)}
+          >
+            <ArrowLeft /> Back
+          </Button>
+          <span className="num mx-auto text-[13px] text-subtle">
+            Step {step + 1} of {STEPS.length}
+          </span>
+          <Button onClick={goNext} disabled={disabled}>
+            {nextLabel}
+            {step === LAST_STEP ? <CheckCircle2 /> : <ArrowRight />}
+          </Button>
+        </div>
+      </footer>
 
       <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
         <DialogContent

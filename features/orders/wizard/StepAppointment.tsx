@@ -1,7 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { ChevronLeft, ChevronRight, MapPin } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardList,
+  Clock,
+  MapPin,
+} from "lucide-react";
 import type { DiagoneLocation, ISODate } from "@/types/domain";
 import type { DayAvailability, LocationSuggestions } from "@/lib/api-types";
 import { fmtTime, todayISO } from "@/lib/dates";
@@ -9,17 +16,17 @@ import { todayIn } from "@/lib/deadlines";
 import { noFreeTimeMessage } from "@/lib/no-free-time";
 import { cn } from "@/lib/utils";
 import { useCatalog } from "@/context/Catalog";
-import { Field } from "@/components/shared/Form";
 import { Banner } from "@/components/shared/Section";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { useNoFreeTime, type Availability } from "../useAvailability";
+import {
+  Placeholder,
+  SectionLabel,
+  StepCard,
+  longDate,
+  tileClass,
+} from "./WizardChrome";
 
 interface Props {
   suggestions: LocationSuggestions["items"];
@@ -117,46 +124,117 @@ export function StepAppointment({
 
   return (
     <div className="space-y-5">
-      <section className="rounded-md border border-hairline bg-surface p-5">
-        <Field
-          label="Location"
-          hint={
-            loc
-              ? `${loc.address.line1}, ${loc.address.city}, ${loc.address.state}`
-              : undefined
-          }
-        >
-          <Select value={locationId} onValueChange={setLocationId}>
-            <SelectTrigger className="h-10 max-w-md">
-              <span className="flex items-center gap-2 truncate">
-                <MapPin className="size-4 shrink-0 text-primary" />
-                <SelectValue placeholder="Select location" />
-              </span>
-            </SelectTrigger>
-            <SelectContent>
-              {suggestions.map((s, i) => (
-                <SelectItem key={s.location.id} value={s.location.id}>
-                  {s.location.name} · {Math.round(s.miles)} mi
-                  {i === 0 ? " · Nearest" : ""}
-                </SelectItem>
-              ))}
-              {extra.map((l) => (
-                <SelectItem key={l.id} value={l.id}>
-                  {l.name} · {l.address.city}, {l.address.state}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
+      <StepCard
+        icon={MapPin}
+        title="Location"
+        description="Nearest first. Distances are from the practice location."
+        actions={
+          suggestions.length > 0 ? (
+            <Badge tone="neutral">
+              {suggestions.length}{" "}
+              {suggestions.length === 1 ? "location" : "locations"}
+            </Badge>
+          ) : undefined
+        }
+      >
         {suggestionsError && (
-          <div className="mt-3">
+          <div className="mb-4">
             <Banner tone="danger" title="Locations could not be loaded">
               {suggestionsError}
             </Banner>
           </div>
         )}
+        {suggestions.length + extra.length > 0 ? (
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {suggestions.map((s, i) => {
+              const on = s.location.id === locationId;
+              return (
+                <li key={s.location.id}>
+                  <button
+                    type="button"
+                    onClick={() => setLocationId(s.location.id)}
+                    className={cn(
+                      tileClass(on),
+                      "flex h-full items-start gap-3",
+                    )}
+                    aria-pressed={on}
+                  >
+                    <span
+                      className={cn(
+                        "grid size-9 shrink-0 place-items-center rounded-[11px]",
+                        on
+                          ? "bg-primary text-white"
+                          : "bg-surface-2 text-subtle",
+                      )}
+                    >
+                      <MapPin className="size-4" aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-2">
+                        <span className="truncate text-[13px] font-semibold text-ink">
+                          {s.location.name}
+                        </span>
+                        {i === 0 && <Badge tone="emerald">Nearest</Badge>}
+                      </span>
+                      <span className="mt-0.5 block truncate text-[12px] text-subtle">
+                        {s.location.address.line1}, {s.location.address.city},{" "}
+                        {s.location.address.state}
+                      </span>
+                      <span className="num mt-1 block text-[12px] font-medium text-muted">
+                        {Math.round(s.miles)} mi away
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+            {extra.map((l) => {
+              const on = l.id === locationId;
+              return (
+                <li key={l.id}>
+                  <button
+                    type="button"
+                    onClick={() => setLocationId(l.id)}
+                    className={cn(
+                      tileClass(on),
+                      "flex h-full items-start gap-3",
+                    )}
+                    aria-pressed={on}
+                  >
+                    <span
+                      className={cn(
+                        "grid size-9 shrink-0 place-items-center rounded-[11px]",
+                        on
+                          ? "bg-primary text-white"
+                          : "bg-surface-2 text-subtle",
+                      )}
+                    >
+                      <MapPin className="size-4" aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-semibold text-ink">
+                        {l.name}
+                      </span>
+                      <span className="mt-0.5 block truncate text-[12px] text-subtle">
+                        {l.address.line1}, {l.address.city}, {l.address.state}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          !suggestionsError && (
+            <Placeholder
+              icon={MapPin}
+              title="No locations to show yet"
+              body="Locations near the practice appear here."
+            />
+          )
+        )}
         {nothingFree && (
-          <div className="mt-3">
+          <div className="mt-4">
             <Banner tone="warning" title="No time is free for these tests here">
               {why.status === "loading"
                 ? "Checking why…"
@@ -177,17 +255,25 @@ export function StepAppointment({
             </Banner>
           </div>
         )}
-      </section>
-      <section className="rounded-md border border-hairline bg-surface p-5">
-        <h2 className="mb-4 text-[15px] font-semibold">
-          Select date &amp; time
-        </h2>
+      </StepCard>
+
+      <StepCard
+        icon={CalendarDays}
+        title="Select date & time"
+        description={
+          loc
+            ? `Free times at ${loc.name}. Highlighted dates have at least one free time.`
+            : "Highlighted dates have at least one free time."
+        }
+      >
         {!hasTests ? (
-          <p className="text-[12.5px] text-subtle">
-            Choose at least one test on the previous step to see free times.
-          </p>
+          <Placeholder
+            icon={ClipboardList}
+            title="No tests chosen"
+            body="Choose at least one test on the previous step to see free times."
+          />
         ) : availability.status === "error" ? (
-          <div className="space-y-2">
+          <div className="space-y-3">
             <Banner tone="danger" title="Free times could not be loaded">
               {availability.error}
             </Banner>
@@ -198,12 +284,12 @@ export function StepAppointment({
         ) : (
           <div
             className={cn(
-              "grid gap-6 md:grid-cols-[300px_1fr]",
+              "grid gap-6 md:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[360px_minmax(0,1fr)]",
               availability.status === "loading" && "opacity-60",
             )}
             aria-busy={availability.status === "loading"}
           >
-            <div>
+            <div className="rounded-ctl border border-hairline p-3">
               <div className="mb-2 flex items-center justify-between">
                 <Button
                   size="icon-sm"
@@ -214,7 +300,7 @@ export function StepAppointment({
                 >
                   <ChevronLeft />
                 </Button>
-                <span className="text-[13px] font-semibold">
+                <span className="text-sm font-semibold text-ink">
                   {MONTH_FORMAT.format(new Date(Date.UTC(y, m, 1)))}
                 </span>
                 <Button
@@ -227,9 +313,12 @@ export function StepAppointment({
                   <ChevronRight />
                 </Button>
               </div>
-              <div className="grid grid-cols-7 gap-1 text-center text-[11px] text-subtle">
+              <div className="grid grid-cols-7 gap-1 text-center">
                 {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((d) => (
-                  <span key={d} className="py-1">
+                  <span
+                    key={d}
+                    className="py-1 text-[11px] font-semibold uppercase tracking-[0.07em] text-subtle"
+                  >
                     {d}
                   </span>
                 ))}
@@ -244,13 +333,13 @@ export function StepAppointment({
                       disabled={!avail}
                       onClick={() => pick(d)}
                       className={cn(
-                        "num grid h-8 place-items-center rounded-full text-[12px] transition",
+                        "num mx-auto grid size-9 place-items-center rounded-full text-[12.5px] transition",
                         sel
-                          ? "bg-navy font-semibold text-white"
+                          ? "bg-primary font-semibold text-white shadow-brand"
                           : avail
-                            ? "bg-primary-soft font-medium text-primary hover:bg-sky-100"
-                            : "text-slate-300",
-                        d === today && !sel && "ring-1 ring-slate-300",
+                            ? "bg-primary-soft font-semibold text-primary-text hover:bg-primary-ring"
+                            : "text-subtle/50",
+                        d === today && !sel && "ring-1 ring-field",
                       )}
                       aria-label={`${d}${avail ? ", available" : ", unavailable"}`}
                       aria-pressed={sel}
@@ -260,59 +349,98 @@ export function StepAppointment({
                   );
                 })}
               </div>
+              <div className="mt-3 flex items-center gap-4 border-t border-line-soft pt-3 text-[11.5px] text-subtle">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-full bg-primary-soft ring-1 ring-primary-ring" />
+                  Free
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-full bg-primary" />
+                  Selected
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2.5 rounded-full ring-1 ring-field" />
+                  Today
+                </span>
+              </div>
             </div>
-            <div>
+            <div className="min-w-0">
               {date && day ? (
                 <>
-                  <p className="mb-3 text-[13px] font-semibold">
-                    {new Date(`${date}T12:00:00`).toLocaleDateString("en-US", {
-                      weekday: "long",
-                      month: "long",
-                      day: "numeric",
-                    })}
+                  <SectionLabel>Times</SectionLabel>
+                  <p className="mb-3 mt-0.5 text-[15px] font-semibold text-ink">
+                    {longDate(date)}
                   </p>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {day.windows.map((w) => (
-                      <button
-                        key={w.windowId}
-                        type="button"
-                        disabled={!w.available}
-                        onClick={() => setWindowId(w.windowId)}
-                        className={cn(
-                          "num flex items-center justify-between rounded-md border px-3 py-2 text-[12.5px] transition",
-                          windowId === w.windowId
-                            ? "border-primary bg-primary-soft font-semibold text-primary ring-1 ring-primary"
-                            : "border-hairline hover:border-primary",
-                          !w.available &&
-                            "cursor-not-allowed text-slate-400 line-through",
-                        )}
-                        aria-pressed={windowId === w.windowId}
-                      >
-                        {fmtTime(w.start)} – {fmtTime(w.end)}
-                        <span className="text-[11px] font-normal text-subtle no-underline">
-                          {w.available ? "Available" : "Full"}
-                        </span>
-                      </button>
-                    ))}
+                  <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+                    {day.windows.map((w) => {
+                      const on = windowId === w.windowId;
+                      return (
+                        <button
+                          key={w.windowId}
+                          type="button"
+                          disabled={!w.available}
+                          onClick={() => setWindowId(w.windowId)}
+                          className={cn(
+                            tileClass(on, !w.available),
+                            "num flex items-center gap-2.5",
+                          )}
+                          aria-pressed={on}
+                        >
+                          <Clock
+                            className={cn(
+                              "size-4 shrink-0",
+                              on ? "text-primary-text" : "text-subtle",
+                            )}
+                            aria-hidden
+                          />
+                          <span
+                            className={cn(
+                              "flex-1 text-[13px] font-semibold",
+                              !w.available && "line-through",
+                            )}
+                          >
+                            {fmtTime(w.start)} – {fmtTime(w.end)}
+                          </span>
+                          <span
+                            className={cn(
+                              "text-[11px] font-semibold",
+                              w.available ? "text-ok-text" : "text-subtle",
+                            )}
+                          >
+                            {w.available ? "Available" : "Full"}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </>
               ) : (
-                <p className="text-[12.5px] text-subtle">
-                  {availability.status === "loading"
-                    ? "Loading free times…"
-                    : openDates.length
-                      ? "Pick a highlighted date."
-                      : "No free times in the next 12 weeks for these tests at this location."}
-                </p>
+                <Placeholder
+                  icon={CalendarDays}
+                  title={
+                    availability.status === "loading"
+                      ? "Loading free times…"
+                      : openDates.length
+                        ? "Pick a date"
+                        : "No free times"
+                  }
+                  body={
+                    availability.status === "loading"
+                      ? undefined
+                      : openDates.length
+                        ? "Pick a highlighted date to see its times."
+                        : "No free times in the next 12 weeks for these tests at this location."
+                  }
+                />
               )}
-              <div className="mt-4 flex gap-2">
+              <div className="mt-5 flex flex-wrap gap-2">
                 <Button
                   variant="outline"
                   size="sm"
                   disabled={!prev}
                   onClick={() => prev && pick(prev)}
                 >
-                  <ChevronLeft className="!size-3.5" /> Previous available date
+                  <ChevronLeft /> Previous available date
                 </Button>
                 <Button
                   variant="outline"
@@ -320,13 +448,13 @@ export function StepAppointment({
                   disabled={!next}
                   onClick={() => next && pick(next)}
                 >
-                  Next available date <ChevronRight className="!size-3.5" />
+                  Next available date <ChevronRight />
                 </Button>
               </div>
             </div>
           </div>
         )}
-      </section>
+      </StepCard>
     </div>
   );
 }

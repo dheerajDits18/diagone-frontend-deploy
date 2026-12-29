@@ -1,11 +1,20 @@
 "use client";
 
 import * as React from "react";
-import { ClipboardList, Search, X } from "lucide-react";
+import {
+  ClipboardList,
+  FileSearch,
+  Plus,
+  Search,
+  Stethoscope,
+  X,
+} from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
 import type { Icd10Code } from "@/types/domain";
 import { useCatalog } from "@/context/Catalog";
-import { initials } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Field } from "@/components/shared/Form";
 import { Input } from "@/components/ui/input";
 import {
@@ -15,7 +24,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import {
+  Avatar,
+  Placeholder,
+  StepCard,
+  TickBox,
+  tileClass,
+} from "./WizardChrome";
 
 interface Props {
   practiceId: string;
@@ -80,8 +95,12 @@ export function StepOrder({
 
   return (
     <div className="space-y-5">
-      <section className="rounded-md border border-hairline bg-surface p-5">
-        <div className="grid gap-4 md:grid-cols-2">
+      <StepCard
+        icon={Stethoscope}
+        title="Referral"
+        description="Who requested this order, and for which practice location."
+      >
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           <Field label="Requested by">
             <Select value={providerId} onValueChange={setProviderId}>
               <SelectTrigger className="h-10">
@@ -91,9 +110,7 @@ export function StepOrder({
                 {providers.map((p) => (
                   <SelectItem key={p.id} value={p.id}>
                     <span className="inline-flex items-center gap-2">
-                      <span className="grid size-5 place-items-center rounded-full bg-[#e0e7ff] text-[9px] font-semibold text-[#4f46e5]">
-                        {initials(p.name.replace("Dr. ", ""))}
-                      </span>
+                      <Avatar name={p.name} className="size-5 text-[9px]" />
                       {p.name}{" "}
                       <span className="text-subtle">· NPI {p.npi}</span>
                     </span>
@@ -122,96 +139,113 @@ export function StepOrder({
             </Field>
           )}
         </div>
-      </section>
-      <section className="rounded-md border border-hairline bg-surface">
-        <div className="flex items-center justify-between px-5 py-4">
-          <h2 className="text-[15px] font-semibold">Custom panel</h2>
-          <span className="text-[12px] text-subtle">
-            {testIds.length} selected
-          </span>
-        </div>
-        <Table>
-          <THead>
-            <TR>
-              <TH className="w-10">
-                <input
-                  type="checkbox"
-                  aria-label="Select all tests"
-                  checked={allChecked}
-                  onChange={(e) =>
-                    setTestIds(e.target.checked ? offered.map((t) => t.id) : [])
-                  }
-                  className="size-3.5 accent-[#d92d20]"
-                />
-              </TH>
-              <TH className="w-24">CPT</TH>
-              <TH>Description</TH>
-            </TR>
-          </THead>
-          <TBody>
+      </StepCard>
+
+      <StepCard
+        icon={ClipboardList}
+        title="Custom panel"
+        description="The tests this practice can order. Tap a test to add or remove it."
+        actions={
+          <>
+            <Badge tone={testIds.length ? "teal" : "neutral"}>
+              {testIds.length} selected
+            </Badge>
+            {offered.length > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  setTestIds(allChecked ? [] : offered.map((t) => t.id))
+                }
+                aria-pressed={allChecked}
+              >
+                <TickBox on={allChecked} />
+                Select all
+              </Button>
+            )}
+          </>
+        }
+      >
+        {panel.length > 0 ? (
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {panel.map((t) => {
               const on = testIds.includes(t.id);
+              const gone = !canOrder.has(t.id);
               return (
-                <TR
-                  key={t.id}
-                  className="cursor-pointer hover:bg-slate-50"
-                  onClick={() =>
-                    setTestIds(
-                      on
-                        ? testIds.filter((x) => x !== t.id)
-                        : [...testIds, t.id],
-                    )
-                  }
-                >
-                  <TD>
-                    <input
-                      type="checkbox"
-                      readOnly
-                      checked={on}
-                      aria-label={t.name}
-                      className="pointer-events-none size-3.5 accent-[#d92d20]"
-                    />
-                  </TD>
-                  <TD className="num font-medium">{t.cpt}</TD>
-                  <TD>
-                    {t.name}
-                    {!canOrder.has(t.id) && (
-                      <span className="ml-2 text-[12px] text-accent">
-                        No longer available. Remove it to submit the order.
-                      </span>
+                <li key={t.id}>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setTestIds(
+                        on
+                          ? testIds.filter((x) => x !== t.id)
+                          : [...testIds, t.id],
+                      )
+                    }
+                    className={cn(
+                      tileClass(on),
+                      "flex h-full items-start gap-3",
+                      gone && "border-danger/40",
                     )}
-                  </TD>
-                </TR>
+                    aria-pressed={on}
+                  >
+                    <span className="pt-0.5">
+                      <TickBox on={on} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="num block text-[11px] font-semibold uppercase tracking-[0.07em] text-subtle">
+                        CPT {t.cpt}
+                      </span>
+                      <span className="mt-0.5 block text-[13px] font-semibold text-ink">
+                        {t.name}
+                      </span>
+                      {gone && (
+                        <span className="mt-1 block text-[12px] text-accent">
+                          No longer available. Remove it to submit the order.
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                </li>
               );
             })}
-            {panel.length === 0 && (
-              <TR>
-                <TD colSpan={3}>
-                  <EmptyState
-                    compact
-                    icon={ClipboardList}
-                    title="No tests available"
-                    body="There are no tests to order for this location yet."
-                  />
-                </TD>
-              </TR>
-            )}
-          </TBody>
-        </Table>
-      </section>
-      <section className="rounded-md border border-hairline bg-surface p-5">
-        <h2 className="mb-3 text-[15px] font-semibold">Diagnostic code</h2>
-        <div className="relative max-w-xl">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-subtle" />
+          </ul>
+        ) : (
+          <EmptyState
+            compact
+            icon={ClipboardList}
+            title="No tests available"
+            body="There are no tests to order for this location yet."
+          />
+        )}
+      </StepCard>
+
+      <StepCard
+        icon={FileSearch}
+        title="Diagnostic codes"
+        description="Add at least one ICD-10 code that explains why the tests are needed."
+        actions={
+          codes.length > 0 ? (
+            <Badge tone="teal">
+              {codes.length} {codes.length === 1 ? "code" : "codes"}
+            </Badge>
+          ) : undefined
+        }
+      >
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-subtle"
+            aria-hidden
+          />
           <Input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search ICD-10 code or description"
-            className="pl-8"
+            className="pl-9"
             aria-label="Search diagnostic code"
           />
           {needle && (
-            <div className="absolute inset-x-0 top-9 z-10 overflow-hidden rounded-md border border-hairline bg-surface shadow-lg">
+            <div className="absolute inset-x-0 top-11 z-10 max-h-80 overflow-auto rounded-ctl border border-hairline bg-surface p-1 shadow-pop">
               {hits.map((c) => (
                 <button
                   key={c.code}
@@ -220,12 +254,13 @@ export function StepOrder({
                     setCodes([...codes, c]);
                     setQ("");
                   }}
-                  className="flex w-full gap-3 px-3 py-2 text-left text-[12.5px] hover:bg-slate-50"
+                  className="flex w-full items-center gap-3 rounded-ctl-sm px-3 py-2 text-left text-[13px] text-ink hover:bg-primary-soft hover:text-primary-text"
                 >
                   <span className="num w-16 shrink-0 font-semibold">
                     {c.code}
                   </span>
-                  <span>{c.description}</span>
+                  <span className="min-w-0 flex-1">{c.description}</span>
+                  <Plus className="size-3.5 shrink-0 text-subtle" aria-hidden />
                 </button>
               ))}
               {hits.length === 0 && (
@@ -237,40 +272,42 @@ export function StepOrder({
             </div>
           )}
         </div>
-        {codes.length > 0 && (
-          <div className="mt-3 max-w-xl overflow-hidden rounded-md border border-hairline">
-            <Table>
-              <THead>
-                <TR>
-                  <TH className="w-24">ICD</TH>
-                  <TH>Description</TH>
-                  <TH className="w-10" />
-                </TR>
-              </THead>
-              <TBody>
-                {codes.map((c) => (
-                  <TR key={c.code}>
-                    <TD className="num font-medium">{c.code}</TD>
-                    <TD>{c.description}</TD>
-                    <TD>
-                      <button
-                        type="button"
-                        aria-label={`Remove ${c.code}`}
-                        onClick={() =>
-                          setCodes(codes.filter((x) => x.code !== c.code))
-                        }
-                        className="text-subtle hover:text-accent"
-                      >
-                        <X className="size-3.5" />
-                      </button>
-                    </TD>
-                  </TR>
-                ))}
-              </TBody>
-            </Table>
-          </div>
+        {codes.length > 0 ? (
+          <ul className="mt-4 grid gap-2 md:grid-cols-2">
+            {codes.map((c) => (
+              <li
+                key={c.code}
+                className="flex items-center gap-3 rounded-ctl border border-hairline bg-surface-2/60 px-3 py-2.5"
+              >
+                <span className="num rounded-ctl-sm bg-primary-soft px-2 py-0.5 text-[12px] font-semibold text-primary-text">
+                  {c.code}
+                </span>
+                <span className="min-w-0 flex-1 text-[13px] text-ink">
+                  {c.description}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Remove ${c.code}`}
+                  onClick={() =>
+                    setCodes(codes.filter((x) => x.code !== c.code))
+                  }
+                  className="text-subtle hover:text-accent"
+                >
+                  <X />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Placeholder
+            className="mt-4"
+            icon={FileSearch}
+            title="No codes added yet"
+            body="Search above and pick a code to add it."
+          />
         )}
-      </section>
+      </StepCard>
     </div>
   );
 }

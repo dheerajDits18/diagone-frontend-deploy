@@ -1,6 +1,16 @@
 "use client";
 
-import { Calendar, MapPin, Pencil } from "lucide-react";
+import type * as React from "react";
+import type { LucideIcon } from "lucide-react";
+import {
+  CalendarDays,
+  ClipboardList,
+  Clock,
+  MapPin,
+  Pencil,
+  StickyNote,
+  UserRound,
+} from "lucide-react";
 import type {
   Icd10Code,
   ISODate,
@@ -11,25 +21,31 @@ import type {
 } from "@/types/domain";
 import { fmtTime, fmtUS } from "@/lib/dates";
 import { UPLOAD_KINDS } from "@/lib/orders-api";
-import { initials } from "@/lib/utils";
 import { NoteEditor } from "@/components/shared/Form";
 import { Button } from "@/components/ui/button";
+import { Avatar, SectionLabel, StepCard, longDate } from "./WizardChrome";
 
 function ReviewCard({
   title,
+  icon,
   step,
   onEdit,
   children,
+  className,
 }: {
   title: string;
+  icon: LucideIcon;
   step: number;
   onEdit: (s: number) => void;
   children: React.ReactNode;
+  className?: string;
 }) {
   return (
-    <section className="rounded-md border border-hairline bg-surface">
-      <div className="flex items-center justify-between px-5 pt-4">
-        <h2 className="text-[15px] font-semibold">{title}</h2>
+    <StepCard
+      icon={icon}
+      title={title}
+      className={className}
+      actions={
         <Button
           size="sm"
           variant="outline-primary"
@@ -37,9 +53,27 @@ function ReviewCard({
         >
           <Pencil className="!size-3" /> Edit
         </Button>
-      </div>
-      <div className="px-5 pb-5 pt-3 text-[12.5px]">{children}</div>
-    </section>
+      }
+    >
+      <div className="text-[13px] text-ink">{children}</div>
+    </StepCard>
+  );
+}
+
+function Item({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="min-w-0">
+      <dt>
+        <SectionLabel>{label}</SectionLabel>
+      </dt>
+      <dd className="num mt-1 break-words font-medium">{children}</dd>
+    </div>
   );
 }
 
@@ -72,123 +106,137 @@ export function StepReview({
   onEdit,
 }: Props) {
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 lg:grid-cols-2">
-        <ReviewCard onEdit={onEdit} title="Patient info" step={0}>
-          <dl className="space-y-2">
-            {(
-              [
-                ["Full name", `${patient.firstName} ${patient.lastName}`],
-                ["DOB", fmtUS(patient.dob)],
-                [
-                  "Gender",
-                  patient.sex === "F"
-                    ? "Female"
-                    : patient.sex === "M"
-                      ? "Male"
-                      : "Not stated",
-                ],
-                ["Phone", patient.phone],
-                ["Email", patient.email || "—"],
-                ["Insurance", patient.insurance?.payer ?? "Self-pay"],
-              ] as [string, string][]
-            ).map(([k, v]) => (
-              <div key={k} className="flex gap-3">
-                <dt className="w-24 shrink-0 font-medium">{k}</dt>
-                <dd className="num">{v}</dd>
-              </div>
-            ))}
+    <div className="space-y-5">
+      <div className="grid gap-5 xl:grid-cols-2">
+        <ReviewCard
+          onEdit={onEdit}
+          title="Patient info"
+          icon={UserRound}
+          step={0}
+        >
+          <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+            <Item label="Full name">
+              {patient.firstName} {patient.lastName}
+            </Item>
+            <Item label="Date of birth">{fmtUS(patient.dob)}</Item>
+            <Item label="Gender">
+              {patient.sex === "F"
+                ? "Female"
+                : patient.sex === "M"
+                  ? "Male"
+                  : "Not stated"}
+            </Item>
+            <Item label="Phone">{patient.phone}</Item>
+            <Item label="Email">{patient.email || "—"}</Item>
+            <Item label="Insurance">
+              {patient.insurance?.payer ?? "Self-pay"}
+            </Item>
           </dl>
         </ReviewCard>
-        <ReviewCard onEdit={onEdit} title="Appointment info" step={2}>
-          <div className="space-y-2">
-            <p className="flex items-center gap-2">
-              <MapPin className="size-4 text-primary" /> {locationName ?? "—"}
-            </p>
-            <p className="flex items-center gap-2">
-              <Calendar className="size-4 text-primary" />{" "}
-              {date
-                ? new Date(`${date}T12:00:00`).toLocaleDateString("en-US", {
-                    weekday: "long",
-                    month: "long",
-                    day: "numeric",
-                    year: "numeric",
-                  })
-                : "—"}
-            </p>
-            <p className="num flex items-center gap-2">
-              <span className="w-4 text-center text-primary">◷</span>{" "}
-              {w ? `${fmtTime(w.start)} – ${fmtTime(w.end)}` : "—"}
-            </p>
-          </div>
+        <ReviewCard
+          onEdit={onEdit}
+          title="Appointment info"
+          icon={CalendarDays}
+          step={2}
+        >
+          <ul className="space-y-3">
+            {(
+              [
+                [MapPin, "Location", locationName ?? "—"],
+                [CalendarDays, "Date", date ? longDate(date, true) : "—"],
+                [
+                  Clock,
+                  "Time",
+                  w ? `${fmtTime(w.start)} – ${fmtTime(w.end)}` : "—",
+                ],
+              ] as [LucideIcon, string, string][]
+            ).map(([Icon, label, value]) => (
+              <li key={label} className="flex items-center gap-3">
+                <span className="grid size-9 shrink-0 place-items-center rounded-[11px] bg-primary-soft text-primary-text">
+                  <Icon className="size-4" aria-hidden />
+                </span>
+                <div className="min-w-0">
+                  <SectionLabel>{label}</SectionLabel>
+                  <p className="num font-medium">{value}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </ReviewCard>
       </div>
-      <ReviewCard onEdit={onEdit} title="Order info" step={1}>
-        <div className="grid gap-5 md:grid-cols-2">
-          <div className="space-y-4">
-            <div>
-              <p className="mb-1.5 font-medium">Requested by</p>
-              <p className="flex items-center gap-2">
-                <span className="grid size-6 place-items-center rounded-full bg-[#e0e7ff] text-[10px] font-semibold text-[#4f46e5]">
-                  {initials((provider?.name ?? "").replace("Dr. ", ""))}
-                </span>
-                {provider?.name}
-              </p>
-            </div>
-            <div>
-              <p className="mb-1.5 font-medium">Custom panel</p>
-              <ul className="space-y-1">
-                {tests.map((t) => (
-                  <li key={t.id} className="flex gap-3">
-                    <span className="num w-12 text-subtle">{t.cpt}</span>
-                    {t.name}
-                  </li>
-                ))}
-              </ul>
-            </div>
+      <ReviewCard
+        onEdit={onEdit}
+        title="Order info"
+        icon={ClipboardList}
+        step={1}
+      >
+        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+          <div>
+            <SectionLabel>Requested by</SectionLabel>
+            <p className="mt-1.5 flex items-center gap-2 font-medium">
+              <Avatar
+                name={provider?.name ?? ""}
+                className="size-7 text-[10px]"
+              />
+              {provider?.name ?? "—"}
+            </p>
           </div>
-          <div className="space-y-4">
-            <div>
-              <p className="mb-1.5 font-medium">Diagnostic codes</p>
-              <ul className="space-y-1">
-                {codes.map((c) => (
-                  <li key={c.code} className="flex gap-3">
-                    <span className="num w-16 font-medium">{c.code}</span>
-                    {c.description}
+          <div>
+            <SectionLabel>Custom panel ({tests.length})</SectionLabel>
+            <ul className="mt-1.5 space-y-1">
+              {tests.map((t) => (
+                <li key={t.id} className="flex gap-3">
+                  <span className="num w-12 shrink-0 text-subtle">{t.cpt}</span>
+                  {t.name}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <SectionLabel>Diagnostic codes</SectionLabel>
+            <ul className="mt-1.5 space-y-1">
+              {codes.map((c) => (
+                <li key={c.code} className="flex gap-3">
+                  <span className="num w-16 shrink-0 font-semibold text-primary-text">
+                    {c.code}
+                  </span>
+                  {c.description}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <SectionLabel>Uploaded documents</SectionLabel>
+            {documents.length ? (
+              <ul className="mt-1.5 space-y-1">
+                {documents.map((d) => (
+                  <li key={d.id} className="break-words">
+                    <span className="text-subtle">
+                      {UPLOAD_KINDS.find((k) => k.kind === d.kind)?.label ??
+                        "Document"}
+                      :
+                    </span>{" "}
+                    {d.fileName}
                   </li>
                 ))}
               </ul>
-            </div>
-            <div>
-              <p className="mb-1.5 font-medium">Uploaded documents</p>
-              {documents.length ? (
-                <ul className="space-y-1">
-                  {documents.map((d) => (
-                    <li key={d.id} className="break-words">
-                      <span className="text-subtle">
-                        {UPLOAD_KINDS.find((k) => k.kind === d.kind)?.label ??
-                          "Document"}
-                        :
-                      </span>{" "}
-                      {d.fileName}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-subtle">None</p>
-              )}
-            </div>
+            ) : (
+              <p className="mt-1.5 text-subtle">None</p>
+            )}
           </div>
         </div>
       </ReviewCard>
-      <section className="rounded-md border border-hairline bg-surface p-5">
-        <h2 className="mb-3 text-[15px] font-semibold">Order note</h2>
+      <StepCard
+        icon={StickyNote}
+        title="Order note"
+        description="Optional. Saved with the order."
+      >
         <NoteEditor
           value={note}
           onChange={setNote}
           placeholder="Anything the Diagone team or technician should know"
         />
-      </section>
+      </StepCard>
     </div>
   );
 }
