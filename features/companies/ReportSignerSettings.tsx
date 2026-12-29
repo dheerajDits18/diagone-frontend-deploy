@@ -46,7 +46,7 @@ export function ReportSignerSettings() {
   };
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <Section title="Who signs test reports">
         <div className="space-y-4">
           <p className="text-[12.5px] text-muted">

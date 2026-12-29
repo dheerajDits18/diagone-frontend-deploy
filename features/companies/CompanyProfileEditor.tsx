@@ -102,7 +102,7 @@ export function CompanyProfileEditor<T extends CompanyProfile>({
   onConflict: () => Promise<void>;
 }) {
   return (
-    <div className="max-w-3xl space-y-4">
+    <div className="grid items-start gap-5 xl:grid-cols-2">
       <LogoSection company={company} actions={actions} onSaved={onSaved} />
       <ContactSection
         company={company}
@@ -158,14 +158,14 @@ function LogoSection<T extends CompanyProfile>({
   };
 
   return (
-    <section className="space-y-4 rounded-md border border-hairline bg-surface p-4">
+    <section className="space-y-4 rounded-card border border-line-soft bg-surface shadow-card p-4">
       <div>
         <h3 className="text-[14px] font-semibold text-ink">Logo</h3>
       </div>
 
       <div className="flex flex-wrap items-center gap-5">
         <div
-          className="grid h-28 w-60 shrink-0 place-items-center rounded-md border border-hairline bg-white p-3"
+          className="grid h-28 w-60 shrink-0 place-items-center rounded-md theme-light border border-hairline bg-white p-3"
           aria-label="Logo preview"
         >
           {company.hasLogo ? (
@@ -284,7 +284,7 @@ function ContactSection<T extends CompanyProfile>({
   };
 
   return (
-    <section className="space-y-4 rounded-md border border-hairline bg-surface p-4">
+    <section className="space-y-4 rounded-card border border-line-soft bg-surface shadow-card p-4">
       <div>
         <h3 className="text-[14px] font-semibold text-ink">Contact details</h3>
       </div>
