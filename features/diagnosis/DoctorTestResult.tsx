@@ -3,7 +3,7 @@
 import * as React from "react";
 import { FileText } from "lucide-react";
 import { toast } from "sonner";
-import type { DiagnosisReport, TestFinding } from "@/types/domain";
+import type { DiagnosisReport, SignerCheck, TestFinding } from "@/types/domain";
 import type { ApiOrder } from "@/lib/api-types";
 import { useAuth } from "@/context/AuthContext";
 import { useCatalog } from "@/context/Catalog";
@@ -131,9 +131,9 @@ export function DoctorTestResult({
   const [tried, setTried] = React.useState(false);
   const [preview, setPreview] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
-  const lab = useLabSigner(order);
-  /** Why the API refused this signer: kept on screen. */
-  const [blocked, setBlocked] = React.useState<string | null>(null);
+  /** Why the API refused this signer: kept on screen until a save goes through. */
+  const [refused, setRefused] = React.useState<SignerCheck | null>(null);
+  const lab = useLabSigner(order, refused);
 
   const t = (id: string) => order.tests.find((x) => x.test.code === id);
   const note = (id: string) => {
@@ -189,12 +189,13 @@ export function DoctorTestResult({
     setBusy(true);
     try {
       onChanged(await work());
+      setRefused(null);
       done();
     } catch (e) {
       // The API client has already toasted the failure; a signer refusal also stays on screen.
       const refusal = signerRefusal(e);
       if (refusal) {
-        setBlocked(refusal);
+        setRefused(refusal);
         setPreview(false);
       }
     } finally {
@@ -300,7 +301,7 @@ export function DoctorTestResult({
             order. It has not been sent by email or fax.
           </Banner>
         )}
-        {!finalized && <SignerBanners lab={lab} blocked={blocked} />}
+        {!finalized && <SignerBanners lab={lab} />}
         {tried && !dis && <MissingFindings tests={missing} />}
         {!finalized && order.results?.dueDate && (
           <ReportDueLine results={order.results} />

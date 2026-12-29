@@ -4,7 +4,7 @@ import * as React from "react";
 import { FileText, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import type { ApiOrder } from "@/lib/api-types";
-import type { DiagnosisReport, TestFinding } from "@/types/domain";
+import type { DiagnosisReport, SignerCheck, TestFinding } from "@/types/domain";
 import { useAuth } from "@/context/AuthContext";
 import { useCatalog } from "@/context/Catalog";
 import { PageBody, PageHeader } from "@/components/shared/PageHeader";
@@ -96,9 +96,9 @@ export function TestReport({
   const [tried, setTried] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [dialog, setDialog] = React.useState<"sign" | "send-back" | null>(null);
-  const lab = useLabSigner(order);
-  /** Why the API refused this signer: kept on screen. */
-  const [blocked, setBlocked] = React.useState<string | null>(null);
+  /** Why the API refused this signer: kept on screen until a save goes through. */
+  const [refused, setRefused] = React.useState<SignerCheck | null>(null);
+  const lab = useLabSigner(order, refused);
   const disabled =
     finalized || !!correction || busy || lab.doctorBeside || lab.mayNotWrite;
   const set = (change: Partial<Form>) => setForm((f) => ({ ...f, ...change }));
@@ -136,13 +136,14 @@ export function TestReport({
     setBusy(true);
     try {
       onChanged(await work());
+      setRefused(null);
       setDialog(null);
       done();
     } catch (e) {
       // The API client has already toasted the failure; a signer refusal also stays on screen.
       const refusal = signerRefusal(e);
       if (refusal) {
-        setBlocked(refusal);
+        setRefused(refusal);
         setDialog(null);
       }
     } finally {
@@ -259,9 +260,7 @@ export function TestReport({
             order. It has not been sent by email or fax.
           </Banner>
         )}
-        {!finalized && !correction && (
-          <SignerBanners lab={lab} blocked={blocked} />
-        )}
+        {!finalized && !correction && <SignerBanners lab={lab} />}
         {tried && !disabled && <MissingFindings tests={missing} />}
         {correction && (
           <Banner
