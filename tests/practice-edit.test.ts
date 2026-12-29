@@ -37,6 +37,31 @@ test("a save sends only what changed, and never the status or billing", () => {
   );
 });
 
+test("the company's save also sends status, billing, two-factor and transaction ID", () => {
+  assert.deepEqual(practicePatch(practice, { ...practice }, true), {});
+  assert.deepEqual(
+    practicePatch(
+      practice,
+      {
+        ...practice,
+        phone: "(512) 555-0199",
+        status: "inactive",
+        billingType: "by_patient",
+        requiresTwoFactor: true,
+        transactionId: " T-1 ",
+      },
+      true,
+    ),
+    {
+      phone: "(512) 555-0199",
+      status: "inactive",
+      billingType: "by_patient",
+      requiresTwoFactor: true,
+      transactionId: "T-1",
+    },
+  );
+});
+
 test("an emptied optional field is cleared, not sent as empty text", () => {
   assert.deepEqual(practicePatch(practice, { ...practice, website: "" }), {
     website: null,

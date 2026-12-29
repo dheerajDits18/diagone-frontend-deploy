@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { Download } from "lucide-react";
 import { toast } from "sonner";
 import type {
   NotificationPrefs,
@@ -22,7 +21,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { CheckRow, Field } from "@/components/shared/Form";
-import { FileDrop } from "@/components/shared/FileDrop";
 
 export const US_STATES = ["TX", "OK", "LA", "NM", "AR"];
 export const STATE_NAMES: Record<string, string> = {
@@ -647,73 +645,6 @@ export function ProviderDialog({
             />
           </Field>
         </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-/* ------------------------------------------------------------------------ */
-
-export function BulkUploadDialog({
-  what,
-  open,
-  onOpenChange,
-}: {
-  what: string;
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
-}) {
-  const [file, setFile] = React.useState<string | null>(null);
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(v) => {
-        onOpenChange(v);
-        if (!v) setFile(null);
-      }}
-    >
-      <DialogContent
-        title={`Bulk upload ${what}`}
-        description="Upload a CSV that follows the template. Rows are checked before anything is saved."
-        footer={
-          <>
-            <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button
-              disabled={!file}
-              onClick={() => {
-                toast.success(
-                  `${what[0].toUpperCase() + what.slice(1)} queued for import`,
-                  { description: `${file}: rows will appear once validated.` },
-                );
-                onOpenChange(false);
-                setFile(null);
-              }}
-            >
-              Upload
-            </Button>
-          </>
-        }
-      >
-        <FileDrop
-          accept=".csv,text/csv"
-          formats="CSV"
-          sampleName={`${what.replace(/\s/g, "_")}_import.csv`}
-          onFile={(f) => setFile(f.name)}
-        />
-        {file && <p className="mt-2 text-[12.5px] text-primary">{file}</p>}
-        <button
-          type="button"
-          className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-primary hover:underline"
-          onClick={() =>
-            toast.info("Template downloaded", {
-              description: `${what.replace(/\s/g, "_")}_template.csv`,
-            })
-          }
-        >
-          <Download className="size-3.5" /> Download template
-        </button>
       </DialogContent>
     </Dialog>
   );

@@ -1,15 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  ExternalLink,
-  Layers,
-  Pencil,
-  Plus,
-  Send,
-  Trash2,
-  Upload,
-} from "lucide-react";
+import { ExternalLink, Layers, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import type {
   Practice,
@@ -17,7 +9,8 @@ import type {
   PracticeLocation,
   TestType,
 } from "@/types/domain";
-import { useData } from "@/context/DataStore";
+import { useCatalog } from "@/context/Catalog";
+import { ErrorState, LoadingState } from "@/components/shared/LoadState";
 import { PageHeader, PageBody } from "@/components/shared/PageHeader";
 import { Section } from "@/components/shared/Section";
 import {
@@ -42,7 +35,6 @@ import {
 } from "@/components/ui/select";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import {
-  BulkUploadDialog,
   ContactDialog,
   LocationDialog,
   NOTIFY_LABELS,
@@ -50,20 +42,40 @@ import {
   useSaving,
 } from "./forms";
 import { PRACTICE_STATUS, SPECIALTIES } from "./PracticesList";
-import { testCatalog } from "@/mockData";
-import { addressError } from "@/lib/practice-edit";
-import { DEMO_TODAY, fmtStamp, fmtTime } from "@/lib/dates";
-import { formatCurrency, uid } from "@/lib/utils";
+import { MAX_FILE_MB } from "@/lib/orders-api";
+import { practiceApi, practiceDocumentUrl } from "@/lib/practice-api";
+import { addressError, practicePatch } from "@/lib/practice-edit";
+import { fmtStampIn, fmtTime } from "@/lib/dates";
+import { formatCurrency } from "@/lib/utils";
 
 type AdminTab = "overview" | "contacts" | "location" | "documents" | "pricing";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-/** The company's view of a practice. It still shows sample data; a clinic's own view is OfficePage. */
+/** Loads one of the company's practices from the API for the `practice-<id>` screen. */
+export function CompanyPractice({ id }: { id: string }) {
+  const catalog = useCatalog();
+  if (catalog.status === "error")
+    return (
+      <ErrorState
+        message={catalog.error ?? "The practice could not be loaded."}
+        onRetry={catalog.reload}
+      />
+    );
+  if (catalog.status !== "ready") return <LoadingState />;
+  const practice = catalog.practice(id);
+  if (!practice)
+    return (
+      <ErrorState message="This practice was not found. It may belong to another company or have been removed." />
+    );
+  return <PracticeDetail key={practice.id} practice={practice} />;
+}
+
+/** The company's view of a practice (`practice:admin`). Everything here is loaded from and saved to the API. */
 export function PracticeDetail({ practice }: { practice: Practice }) {
-  const data = useData();
+  const catalog = useCatalog();
   const [adminTab, setAdminTab] = React.useState<AdminTab>("overview");
-  const [invite, setInvite] = React.useState(false);
+  const put = (saved: Promise<Practice>) => saved.then(catalog.putPractice);
 
   return (
     <div>
@@ -77,11 +89,6 @@ export function PracticeDetail({ practice }: { practice: Practice }) {
           <Pill tone={PRACTICE_STATUS[practice.status].tone}>
             {PRACTICE_STATUS[practice.status].label}
           </Pill>
-        }
-        actions={
-          <Button variant="outline-primary" onClick={() => setInvite(true)}>
-            <Send className="!size-3.5" /> Send onboarding link
-          </Button>
         }
         tabs={
           <LineTabs<AdminTab>
@@ -102,39 +109,29 @@ export function PracticeDetail({ practice }: { practice: Practice }) {
           <OverviewTab
             practice={practice}
             mode="admin"
-            test={(id) => testCatalog.find((t) => t.id === id)}
+            test={catalog.test}
             onSave={async (next) => {
-              const { id: _id, ...patch } = next;
-              void _id;
-              data.updatePractice(practice.id, patch);
+              const patch = practicePatch(practice, next, true);
+              if (Object.keys(patch).length)
+                await put(practiceApi.update(practice.id, patch));
             }}
           />
         )}
         {adminTab === "contacts" && (
           <ContactsTab
             practice={practice}
-            bulkUpload
-            onSave={async (c) =>
-              data.upsertContact(practice.id, { ...c, id: c.id || uid("pc") })
-            }
+            onSave={(c) => put(practiceApi.saveContact(practice.id, c))}
           />
         )}
         {adminTab === "location" && (
           <LocationTab
             practice={practice}
-            onSave={async (l) =>
-              data.addPracticeLocation(practice.id, { ...l, id: uid("pl") })
-            }
+            onSave={(l) => put(practiceApi.addLocation(practice.id, l))}
           />
         )}
         {adminTab === "documents" && <DocumentsTab practice={practice} />}
         {adminTab === "pricing" && <PricingTab practice={practice} />}
       </PageBody>
-      <InviteDialog
-        practice={practice}
-        open={invite}
-        onOpenChange={setInvite}
-      />
     </div>
   );
 }
@@ -642,17 +639,13 @@ export function OverviewTab({
 export function ContactsTab({
   practice,
   onSave,
-  bulkUpload,
 }: {
   practice: Practice;
   onSave: (contact: PracticeContact) => Promise<unknown>;
-  /** Sample screen only: nothing reads the file yet. */
-  bulkUpload?: boolean;
 }) {
   const [q, setQ] = React.useState("");
   const [editing, setEditing] = React.useState<PracticeContact | undefined>();
   const [open, setOpen] = React.useState(false);
-  const [bulk, setBulk] = React.useState(false);
   const rows = practice.contacts.filter(
     (c) =>
       !q ||
@@ -668,21 +661,15 @@ export function ContactsTab({
           placeholder="Search contacts"
           className="w-64"
         />
-        <div className="ml-auto flex gap-2">
-          {bulkUpload && (
-            <Button variant="outline" onClick={() => setBulk(true)}>
-              <Upload className="!size-3.5" /> Bulk upload
-            </Button>
-          )}
-          <Button
-            onClick={() => {
-              setEditing(undefined);
-              setOpen(true);
-            }}
-          >
-            <Plus /> Add user
-          </Button>
-        </div>
+        <Button
+          className="ml-auto"
+          onClick={() => {
+            setEditing(undefined);
+            setOpen(true);
+          }}
+        >
+          <Plus /> Add user
+        </Button>
       </div>
       <section className="rounded-card border border-line-soft bg-surface shadow-card">
         <Table>
@@ -756,7 +743,6 @@ export function ContactsTab({
         open={open}
         onOpenChange={setOpen}
       />
-      <BulkUploadDialog what="contacts" open={bulk} onOpenChange={setBulk} />
     </>
   );
 }
@@ -820,11 +806,13 @@ export function LocationTab({
 
 /* ------------------------------------------------------------------------ */
 
-function DocumentsTab({ practice }: { practice: Practice }) {
-  const data = useData();
+/** A practice's documents, for the company's view and the clinic's own (Office). */
+export function DocumentsTab({ practice }: { practice: Practice }) {
+  const catalog = useCatalog();
+  const { saving, run } = useSaving();
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-      <section className="rounded-card border border-line-soft bg-surface shadow-card">
+      <section className="overflow-hidden rounded-card border border-line-soft bg-surface shadow-card">
         <Table>
           <THead>
             <TR>
@@ -832,46 +820,27 @@ function DocumentsTab({ practice }: { practice: Practice }) {
               <TH>Uploaded by</TH>
               <TH>Uploaded</TH>
               <TH className="text-right">Size</TH>
-              <TH className="w-20" />
+              <TH className="w-10" />
             </TR>
           </THead>
           <TBody>
             {practice.documents.map((d) => (
               <TR key={d.id}>
-                <TD className="font-medium text-primary">{d.fileName}</TD>
+                <TD className="font-medium">{d.fileName}</TD>
                 <TD>{d.uploadedBy}</TD>
-                <TD className="num">{fmtStamp(d.uploadedAt)}</TD>
+                <TD className="num">{fmtStampIn(d.uploadedAt)}</TD>
                 <TD className="num text-right">{d.sizeKb} KB</TD>
                 <TD>
-                  <div className="flex justify-end gap-1">
-                    <Button
-                      size="icon-sm"
-                      variant="ghost"
-                      aria-label={`Open ${d.fileName}`}
-                      onClick={() =>
-                        toast.info(d.fileName, {
-                          description: "Opened in a new tab (demo).",
-                        })
-                      }
+                  <Button size="icon-sm" variant="ghost" asChild>
+                    <a
+                      href={practiceDocumentUrl(practice.id, d.id)}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`Download ${d.fileName}`}
                     >
                       <ExternalLink className="!size-3.5" />
-                    </Button>
-                    <Button
-                      size="icon-sm"
-                      variant="ghost"
-                      aria-label={`Delete ${d.fileName}`}
-                      onClick={() => {
-                        data.updatePractice(practice.id, {
-                          documents: practice.documents.filter(
-                            (x) => x.id !== d.id,
-                          ),
-                        });
-                        toast.success("Document removed");
-                      }}
-                    >
-                      <Trash2 className="!size-3.5" />
-                    </Button>
-                  </div>
+                    </a>
+                  </Button>
                 </TD>
               </TR>
             ))}
@@ -887,24 +856,26 @@ function DocumentsTab({ practice }: { practice: Practice }) {
       </section>
       <Section title="Upload documents">
         <FileDrop
-          sampleName="Business_associate_agreement_signed.pdf"
-          onFile={(f) => {
-            data.updatePractice(practice.id, {
-              documents: [
-                ...practice.documents,
-                {
-                  id: uid("pdoc"),
-                  kind: "referral",
-                  fileName: f.name,
-                  sizeKb: f.sizeKb,
-                  uploadedAt: `${DEMO_TODAY}T09:30:00`,
-                  uploadedBy: "You",
-                },
-              ],
-            });
-            toast.success("Document uploaded", { description: f.name });
+          accept="application/pdf,image/png,image/jpeg"
+          formats="PDF, PNG or JPEG"
+          maxMb={MAX_FILE_MB}
+          disabled={saving}
+          onFile={async (f, raw) => {
+            if (!raw) return;
+            const saved = await run(async () =>
+              catalog.putPractice(
+                await practiceApi.addDocument(practice.id, raw),
+              ),
+            );
+            if (saved)
+              toast.success("Document uploaded", { description: f.name });
           }}
         />
+        {saving && (
+          <p className="mt-2 text-[12px] text-subtle" role="status">
+            Uploading…
+          </p>
+        )}
       </Section>
     </div>
   );
@@ -913,10 +884,25 @@ function DocumentsTab({ practice }: { practice: Practice }) {
 /* ------------------------------------------------------------------------ */
 
 function PricingTab({ practice }: { practice: Practice }) {
-  const data = useData();
+  const catalog = useCatalog();
+  const { saving, run } = useSaving();
   const [editingCost, setEditingCost] = React.useState<string | null>(null);
   const [cost, setCost] = React.useState("");
   const [bundleOpen, setBundleOpen] = React.useState(false);
+  const save = (
+    testId: string,
+    patch: Parameters<typeof practiceApi.updatePanel>[2],
+  ) =>
+    run(async () =>
+      catalog.putPractice(
+        await practiceApi.updatePanel(practice.id, testId, patch),
+      ),
+    );
+  // A test the company has since switched off is left out of the reference list.
+  const rows = practice.customPanel.flatMap((c) => {
+    const t = catalog.test(c.testId);
+    return t ? [{ ...c, test: t }] : [];
+  });
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
@@ -944,87 +930,91 @@ function PricingTab({ practice }: { practice: Practice }) {
             </TR>
           </THead>
           <TBody>
-            {practice.customPanel.map((c) => {
-              const t = testCatalog.find((x) => x.id === c.testId)!;
-              return (
-                <TR key={c.testId}>
-                  <TD className="font-medium text-primary">{t.name}</TD>
-                  <TD className="num">{t.cpt}</TD>
-                  <TD className="w-40">
-                    {editingCost === c.testId ? (
-                      <form
-                        className="flex items-center gap-1"
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          const n = Math.round(parseFloat(cost) * 100);
-                          if (!Number.isFinite(n) || n <= 0)
-                            return toast.error("Enter a cost greater than $0");
-                          data.updatePanelEntry(practice.id, c.testId, {
-                            price: n,
-                          });
-                          setEditingCost(null);
-                          toast.success("Cost updated", {
-                            description: `${t.cpt} now ${formatCurrency(n)}`,
-                          });
-                        }}
-                      >
-                        <span className="text-subtle">$</span>
-                        <Input
-                          autoFocus
-                          value={cost}
-                          onChange={(e) =>
-                            setCost(e.target.value.replace(/[^\d.]/g, ""))
-                          }
-                          onBlur={() => setEditingCost(null)}
-                          className="h-7 w-24 num"
-                          aria-label={`${t.cpt} cost`}
-                        />
-                      </form>
-                    ) : (
-                      <button
-                        type="button"
-                        className="num underline decoration-dotted underline-offset-4 hover:text-primary"
-                        onClick={() => {
-                          setEditingCost(c.testId);
-                          setCost((c.price / 100).toFixed(2));
-                        }}
-                      >
-                        {formatCurrency(c.price)}
-                      </button>
-                    )}
-                  </TD>
-                  <TD className="text-center">
-                    <input
-                      type="checkbox"
-                      aria-label={`${t.cpt} in custom panel`}
-                      checked={c.inPanel}
-                      onChange={(e) =>
-                        data.updatePanelEntry(practice.id, c.testId, {
-                          inPanel: e.target.checked,
-                          defaultSelected:
-                            e.target.checked && c.defaultSelected,
-                        })
-                      }
-                      className="size-3.5 accent-primary"
-                    />
-                  </TD>
-                  <TD className="text-center">
-                    <input
-                      type="checkbox"
-                      aria-label={`${t.cpt} selected by default`}
-                      disabled={!c.inPanel}
-                      checked={c.defaultSelected}
-                      onChange={(e) =>
-                        data.updatePanelEntry(practice.id, c.testId, {
-                          defaultSelected: e.target.checked,
-                        })
-                      }
-                      className="size-3.5 accent-primary disabled:opacity-40"
-                    />
-                  </TD>
-                </TR>
-              );
-            })}
+            {rows.map(({ test: t, ...c }) => (
+              <TR key={c.testId}>
+                <TD className="font-medium text-primary">{t.name}</TD>
+                <TD className="num">{t.cpt}</TD>
+                <TD className="w-40">
+                  {editingCost === c.testId ? (
+                    <form
+                      className="flex items-center gap-1"
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        const n = Math.round(parseFloat(cost) * 100);
+                        if (!Number.isFinite(n) || n <= 0)
+                          return toast.error("Enter a cost greater than $0");
+                        if (!(await save(c.testId, { price: n }))) return;
+                        setEditingCost(null);
+                        toast.success("Cost updated", {
+                          description: `${t.cpt} now ${formatCurrency(n)}`,
+                        });
+                      }}
+                    >
+                      <span className="text-subtle">$</span>
+                      <Input
+                        autoFocus
+                        value={cost}
+                        disabled={saving}
+                        onChange={(e) =>
+                          setCost(e.target.value.replace(/[^\d.]/g, ""))
+                        }
+                        onBlur={() => !saving && setEditingCost(null)}
+                        className="h-7 w-24 num"
+                        aria-label={`${t.cpt} cost`}
+                      />
+                    </form>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      className="num underline decoration-dotted underline-offset-4 hover:text-primary disabled:opacity-60"
+                      onClick={() => {
+                        setEditingCost(c.testId);
+                        setCost((c.price / 100).toFixed(2));
+                      }}
+                    >
+                      {formatCurrency(c.price)}
+                    </button>
+                  )}
+                </TD>
+                <TD className="text-center">
+                  <input
+                    type="checkbox"
+                    aria-label={`${t.cpt} in custom panel`}
+                    checked={c.inPanel}
+                    disabled={saving}
+                    onChange={(e) =>
+                      void save(c.testId, {
+                        inPanel: e.target.checked,
+                        defaultSelected: e.target.checked && c.defaultSelected,
+                      })
+                    }
+                    className="size-3.5 accent-primary disabled:opacity-40"
+                  />
+                </TD>
+                <TD className="text-center">
+                  <input
+                    type="checkbox"
+                    aria-label={`${t.cpt} selected by default`}
+                    disabled={!c.inPanel || saving}
+                    checked={c.defaultSelected}
+                    onChange={(e) =>
+                      void save(c.testId, {
+                        defaultSelected: e.target.checked,
+                      })
+                    }
+                    className="size-3.5 accent-primary disabled:opacity-40"
+                  />
+                </TD>
+              </TR>
+            ))}
+            {rows.length === 0 && (
+              <TR>
+                <TD colSpan={5} className="py-10 text-center text-subtle">
+                  No tests are priced for this practice yet.
+                </TD>
+              </TR>
+            )}
           </TBody>
         </Table>
       </section>
@@ -1058,6 +1048,22 @@ function PricingTab({ practice }: { practice: Practice }) {
                 <span className="num ml-auto font-medium">
                   {formatCurrency(b.price)}
                 </span>
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  disabled={saving}
+                  aria-label={`Remove bundle ${b.billAsCpt}`}
+                  onClick={async () => {
+                    const removed = await run(async () =>
+                      catalog.putPractice(
+                        await practiceApi.removeBundle(practice.id, b.id),
+                      ),
+                    );
+                    if (removed) toast.success("Bundle removed");
+                  }}
+                >
+                  <Trash2 className="!size-3.5" />
+                </Button>
               </li>
             ))}
           </ul>
@@ -1081,47 +1087,71 @@ function BundleDialog({
   open: boolean;
   onOpenChange: (v: boolean) => void;
 }) {
-  const data = useData();
-  const [picked, setPicked] = React.useState<string[]>(["92517", "92518"]);
-  const [billAs, setBillAs] = React.useState("92519");
-  const [name, setName] = React.useState(
-    "Cervical/Ocular Vestibular Evoked Myogenic Potentials",
-  );
+  const catalog = useCatalog();
+  const { saving, run } = useSaving();
+  const tests = catalog.reference?.testCatalog ?? [];
+  const [picked, setPicked] = React.useState<string[]>([]);
+  const [billAs, setBillAs] = React.useState("");
+  const [name, setName] = React.useState("");
   const [cost, setCost] = React.useState("");
   const [tried, setTried] = React.useState(false);
   const errors = {
     picked: picked.length < 2 ? "Pick at least two tests." : null,
     billAs: !/^\d{5}$/.test(billAs) ? "Enter a 5-digit CPT code." : null,
+    name: !name.trim() ? "Enter a description." : null,
     cost: !(parseFloat(cost) > 0) ? "Enter the bundle cost." : null,
   };
+  const close = (v: boolean) => {
+    if (saving) return;
+    onOpenChange(v);
+    if (!v) {
+      setPicked([]);
+      setBillAs("");
+      setName("");
+      setCost("");
+      setTried(false);
+    }
+  };
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={close}>
       <DialogContent
         title="Bundle configuration"
         description="When every selected test is performed on the same order, the invoice uses the bundle code instead."
         footer={
           <>
-            <Button variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              variant="outline"
+              disabled={saving}
+              onClick={() => close(false)}
+            >
               Cancel
             </Button>
             <Button
-              onClick={() => {
+              disabled={saving}
+              onClick={async () => {
                 setTried(true);
                 if (Object.values(errors).some(Boolean)) return;
-                data.addBundle(
-                  practice.id,
-                  picked,
-                  billAs,
-                  name,
-                  Math.round(parseFloat(cost) * 100),
+                const added = await run(async () =>
+                  catalog.putPractice(
+                    await practiceApi.addBundle(practice.id, {
+                      whenCpts: picked,
+                      billAsCpt: billAs,
+                      name: name.trim(),
+                      price: Math.round(parseFloat(cost) * 100),
+                    }),
+                  ),
                 );
-                toast.success(`Set up bundle code ${billAs} success`);
+                if (!added) return;
+                toast.success(`Bundle code ${billAs} set up`);
                 onOpenChange(false);
-                setTried(false);
+                setPicked([]);
+                setBillAs("");
+                setName("");
                 setCost("");
+                setTried(false);
               }}
             >
-              Add bundle
+              {saving ? "Saving…" : "Add bundle"}
             </Button>
           </>
         }
@@ -1132,9 +1162,9 @@ function BundleDialog({
             error={tried ? errors.picked : null}
           >
             <div className="grid gap-1.5 sm:grid-cols-2">
-              {testCatalog.map((t) => (
+              {[...new Map(tests.map((t) => [t.cpt, t])).values()].map((t) => (
                 <CheckRow
-                  key={t.id}
+                  key={t.cpt}
                   label={
                     <span>
                       <span className="num font-medium">{t.cpt}</span> {t.code}
@@ -1160,11 +1190,16 @@ function BundleDialog({
                   setBillAs(e.target.value.replace(/\D/g, "").slice(0, 5))
                 }
                 className="num"
+                placeholder="92519"
                 invalid={tried && !!errors.billAs}
               />
             </Field>
-            <Field label="Description">
-              <Input value={name} onChange={(e) => setName(e.target.value)} />
+            <Field label="Description" error={tried ? errors.name : null}>
+              <Input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                invalid={tried && !!errors.name}
+              />
             </Field>
           </div>
           <Field label="Cost" error={tried ? errors.cost : null}>
@@ -1180,132 +1215,6 @@ function BundleDialog({
                 invalid={tried && !!errors.cost}
               />
             </div>
-          </Field>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-/* ------------------------------------------------------------------------ */
-
-function InviteDialog({
-  practice,
-  open,
-  onOpenChange,
-}: {
-  practice: Practice;
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
-}) {
-  const [f, setF] = React.useState({
-    first: "",
-    last: "",
-    email: "",
-    role: "Practice Admin",
-    title: "Practice manager",
-  });
-  const [tried, setTried] = React.useState(false);
-  const errors = {
-    first: !f.first.trim() ? "First name is required." : null,
-    email: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)
-      ? "Enter a valid email."
-      : null,
-  };
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        title="Send onboarding link"
-        description={`The recipient sets a password and completes ${practice.name}'s setup.`}
-        footer={
-          <>
-            <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button
-              onClick={() => {
-                setTried(true);
-                if (Object.values(errors).some(Boolean)) return;
-                toast.success("Onboarding link sent", {
-                  description: `${f.first} ${f.last} (${f.email}) as ${f.role}.`,
-                });
-                onOpenChange(false);
-                setTried(false);
-                setF({
-                  first: "",
-                  last: "",
-                  email: "",
-                  role: "Practice Admin",
-                  title: "Practice manager",
-                });
-              }}
-            >
-              Send
-            </Button>
-          </>
-        }
-      >
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="First name" error={tried ? errors.first : null}>
-            <Input
-              value={f.first}
-              onChange={(e) => setF({ ...f, first: e.target.value })}
-              invalid={tried && !!errors.first}
-            />
-          </Field>
-          <Field label="Last name" optional>
-            <Input
-              value={f.last}
-              onChange={(e) => setF({ ...f, last: e.target.value })}
-            />
-          </Field>
-          <Field
-            label="Email"
-            className="sm:col-span-2"
-            error={tried ? errors.email : null}
-          >
-            <Input
-              value={f.email}
-              onChange={(e) => setF({ ...f, email: e.target.value })}
-              invalid={tried && !!errors.email}
-            />
-          </Field>
-          <Field label="Role">
-            <Select
-              value={f.role}
-              onValueChange={(v) => setF({ ...f, role: v })}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Practice Admin">Practice Admin</SelectItem>
-                <SelectItem value="Practice Staff">Practice Staff</SelectItem>
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field label="Title">
-            <Select
-              value={f.title}
-              onValueChange={(v) => setF({ ...f, title: v })}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {[
-                  "Practice manager",
-                  "Front desk lead",
-                  "Scheduler",
-                  "Medical assistant",
-                  "Billing coordinator",
-                ].map((t) => (
-                  <SelectItem key={t} value={t}>
-                    {t}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
           </Field>
         </div>
       </DialogContent>
