@@ -8,6 +8,7 @@ import type {
   DocumentKind,
   Icd10Code,
   ISODate,
+  MoveToTodayOptions,
   OrderSummary,
   QuestionAnswer,
   RecordedValue,
@@ -59,6 +60,12 @@ export const orderApi = {
   /** Operations: move the held time. The API releases the old time and resets the hold. */
   move: (id: string, pick: { date: ISODate; windowId: string }) =>
     api.post<ApiOrder>(`orders/${id}/move`, pick),
+  /** Operations: who is free today, for a confirmed visit booked on another day. */
+  moveToTodayOptions: (id: string) =>
+    api.get<MoveToTodayOptions>(`orders/${id}/move-to-today`),
+  /** Operations: the patient is here on another day. The visit stays confirmed and the patient call is kept. */
+  moveToToday: (id: string, pick: { windowId: string; technicianId: string }) =>
+    api.post<ApiOrder>(`orders/${id}/move-to-today`, pick),
   /** Attaches a PDF, PNG or JPEG to the order. The API checks the file's content, not its name. */
   addDocument: (id: string, kind: DocumentKind, file: File) =>
     api.upload<ApiOrder>(`orders/${id}/documents`, file, { kind }),

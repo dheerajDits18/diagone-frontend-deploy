@@ -30,9 +30,8 @@ const STATUS_HINT: Record<string, string> = {
   "Test in-progress": "The technician has started the session.",
   "Pending result": "Results submitted. Waiting for the doctor's diagnosis.",
   "Report in-progress": "The doctor has started the diagnosis.",
-  "Report due soon":
-    "The report is waiting for its signature and its due date is near.",
-  "Report overdue": "The report is past its due date.",
+  "Report due soon": "The report is not signed yet and its due date is near.",
+  "Report overdue": "The report is not signed yet and is past its due date.",
   Closed: "Report delivered and invoiced.",
   Pending: "Waiting for missing information from the practice.",
   Drafted: "Saved as a draft. Not yet submitted.",

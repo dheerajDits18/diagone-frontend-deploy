@@ -46,6 +46,7 @@ import { CancelOrderDialog } from "./CancelOrderDialog";
 import { InsuranceEditor } from "./ops/InsuranceEditor";
 import { AssignTechnician } from "./ops/AssignTechnician";
 import { MoveDialog } from "./ops/MoveDialog";
+import { MoveToTodayDialog } from "./ops/MoveToTodayDialog";
 import { NextStepCard } from "./NextStepCard";
 
 type Tab =
@@ -89,6 +90,7 @@ export function OrderDetail({
   const [tab, setTab] = React.useState<Tab>("appointment");
   const [cancelOpen, setCancelOpen] = React.useState(false);
   const [moveOpen, setMoveOpen] = React.useState(false);
+  const [todayOpen, setTodayOpen] = React.useState(false);
   const isOps = role === "operations";
   // The permission decides, as in the API, so a next step's button always has a screen to open.
   const canConfirm = can("booking:confirm");
@@ -155,6 +157,7 @@ export function OrderDetail({
           onInsurance={() => setTab("insurance")}
           onAssign={toAssign}
           onMove={() => setMoveOpen(true)}
+          onMoveToToday={() => setTodayOpen(true)}
           onCancel={() => setCancelOpen(true)}
         />
         {tab === "appointment" && (
@@ -187,12 +190,20 @@ export function OrderDetail({
         onCancelled={onChanged}
       />
       {canConfirm && (
-        <MoveDialog
-          order={order}
-          open={moveOpen}
-          onOpenChange={setMoveOpen}
-          onMoved={onChanged}
-        />
+        <>
+          <MoveDialog
+            order={order}
+            open={moveOpen}
+            onOpenChange={setMoveOpen}
+            onMoved={onChanged}
+          />
+          <MoveToTodayDialog
+            order={order}
+            open={todayOpen}
+            onOpenChange={setTodayOpen}
+            onMoved={onChanged}
+          />
+        </>
       )}
     </div>
   );
