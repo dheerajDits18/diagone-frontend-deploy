@@ -1,7 +1,7 @@
 import type {
   InsuranceResult,
-  Order,
   OrderStatus,
+  OrderSummary,
   OrderTestStatus,
   Patient,
 } from "@/types/domain";
@@ -75,13 +75,14 @@ export const TEST_STATUS_META: Record<
 };
 
 /** The API works out "due soon" and "overdue" with the company's settings and the date at the location. */
-export const isReportOverdue = (o: Order) => o.results?.dueStatus === "overdue";
-export const isReportDueSoon = (o: Order) =>
+export const isReportOverdue = (o: OrderSummary) =>
+  o.results?.dueStatus === "overdue";
+export const isReportDueSoon = (o: OrderSummary) =>
   o.results?.dueStatus === "due_soon";
 
 /** The order's status as shown. "Due soon" is only for the people who sign reports and for operations. */
 export function statusDisplay(
-  o: Order,
+  o: OrderSummary,
   showDueSoon: boolean,
 ): { label: string; tone: Tone } {
   if (isReportOverdue(o)) return { label: "Report overdue", tone: "rose" };

@@ -1,5 +1,5 @@
 import { Badge } from "@/components/ui/badge";
-import type { Order } from "@/types/domain";
+import type { OrderSummary } from "@/types/domain";
 import { useAuth } from "@/context/AuthContext";
 import { statusDisplay, type Tone } from "@/lib/order-status";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -43,7 +43,7 @@ export function useStatusDisplay() {
   const { role, can } = useAuth();
   const showDueSoon =
     role === "doctor" || role === "operations" || can("report:sign_lab");
-  return (order: Order) => statusDisplay(order, showDueSoon);
+  return (order: OrderSummary) => statusDisplay(order, showDueSoon);
 }
 
 /** A visit that was booked before its day was closed. */
@@ -61,7 +61,7 @@ export function OrderStatusPill({
   order,
   className,
 }: {
-  order: Order;
+  order: OrderSummary;
   className?: string;
 }) {
   const s = useStatusDisplay()(order);
