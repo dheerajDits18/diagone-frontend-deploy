@@ -1,4 +1,4 @@
-import { api, type Paged } from "@/lib/api";
+import { api, listAll, type Paged } from "@/lib/api";
 import type { InvitationResult } from "@/types/auth";
 import type {
   Company,
@@ -93,7 +93,7 @@ export const adminApi = {
       `admin/companies/${encodeURIComponent(id)}/owner/invitation`,
     ),
 
-  roles: (companyId?: string) => api.get<RoleWithCount[]>(rolesPath(companyId)),
+  roles: (companyId?: string) => listAll<RoleWithCount>(rolesPath(companyId)),
   role: (key: string, companyId?: string) =>
     api.get<RoleDefinition>(
       `${rolesPath(companyId)}/${encodeURIComponent(key)}`,
