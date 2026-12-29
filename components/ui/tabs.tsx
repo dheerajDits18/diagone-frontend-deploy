@@ -6,38 +6,71 @@ import { cn } from "@/lib/utils";
 export const Tabs = TabsPrimitive.Root;
 
 /** Segmented tabs (used for role pickers like Admin / Staff / Technician). */
-export function TabsList({ className, ...props }: React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>) {
-  return <TabsPrimitive.List className={cn("inline-flex items-center gap-0 border-b border-hairline", className)} {...props} />;
-}
-export function TabsTrigger({ className, ...props }: React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>) {
+export function TabsList({
+  className,
+  ...props
+}: React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>) {
   return (
-    <TabsPrimitive.Trigger
+    <TabsPrimitive.List
       className={cn(
-        "-mb-px inline-flex h-9 items-center gap-1.5 rounded-t-md border border-transparent px-4 text-[13px] font-medium text-muted transition hover:text-ink data-[state=active]:border-hairline data-[state=active]:border-b-white data-[state=active]:bg-surface data-[state=active]:text-primary",
+        "inline-flex items-center gap-1 border-b border-hairline",
         className,
       )}
       {...props}
     />
   );
 }
-export function TabsContent({ className, ...props }: React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>) {
-  return <TabsPrimitive.Content className={cn("mt-4 outline-none", className)} {...props} />;
+export function TabsTrigger({
+  className,
+  ...props
+}: React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>) {
+  return (
+    <TabsPrimitive.Trigger
+      className={cn(
+        "-mb-px inline-flex items-center gap-1.5 border-b-2 border-transparent px-[0.9rem] py-[0.7rem] text-sm font-semibold text-subtle transition hover:text-ink data-[state=active]:border-primary data-[state=active]:text-primary-text",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+export function TabsContent({
+  className,
+  ...props
+}: React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>) {
+  return (
+    <TabsPrimitive.Content
+      className={cn("mt-4 outline-none", className)}
+      {...props}
+    />
+  );
 }
 
-/** Text tabs with the red underline marker used across page headers. */
+/** Text tabs with the teal underline marker used across page headers. */
 export function LineTabs<T extends string>({
   tabs,
   value,
   onChange,
   className,
 }: {
-  tabs: { value: T; label: React.ReactNode; done?: boolean; disabled?: boolean }[];
+  tabs: {
+    value: T;
+    label: React.ReactNode;
+    done?: boolean;
+    disabled?: boolean;
+  }[];
   value: T;
   onChange: (v: T) => void;
   className?: string;
 }) {
   return (
-    <div role="tablist" className={cn("flex items-end gap-5 overflow-x-auto", className)}>
+    <div
+      role="tablist"
+      className={cn(
+        "flex items-end gap-1 overflow-x-auto [scrollbar-width:none]",
+        className,
+      )}
+    >
       {tabs.map((t) => {
         const active = t.value === value;
         return (
@@ -49,13 +82,15 @@ export function LineTabs<T extends string>({
             disabled={t.disabled}
             onClick={() => onChange(t.value)}
             className={cn(
-              "relative inline-flex h-10 shrink-0 items-center gap-1 whitespace-nowrap text-[13px] font-medium transition disabled:cursor-not-allowed disabled:opacity-40",
-              active ? "text-primary" : "text-subtle hover:text-ink",
+              "relative inline-flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap px-[0.9rem] text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40",
+              active ? "text-primary-text" : "text-subtle hover:text-ink",
             )}
           >
             {t.label}
             {t.done && <span className="text-subtle">✓</span>}
-            {active && <span className="absolute inset-x-0 bottom-0 h-0.5 rounded bg-primary" />}
+            {active && (
+              <span className="absolute inset-x-0 bottom-0 h-0.5 bg-primary" />
+            )}
           </button>
         );
       })}
@@ -69,12 +104,17 @@ export function RailTabs<T extends string>({
   value,
   onChange,
 }: {
-  tabs: { value: T; label: React.ReactNode; right?: React.ReactNode; disabled?: boolean }[];
+  tabs: {
+    value: T;
+    label: React.ReactNode;
+    right?: React.ReactNode;
+    disabled?: boolean;
+  }[];
   value: T;
   onChange: (v: T) => void;
 }) {
   return (
-    <nav className="flex flex-row gap-1 overflow-x-auto border-b border-hairline pb-2 lg:w-40 lg:flex-col lg:border-b-0 lg:border-l lg:pb-0">
+    <nav className="flex flex-row gap-1 overflow-x-auto border-b border-hairline pb-2 lg:w-44 lg:flex-col lg:border-b-0 lg:pb-0">
       {tabs.map((t) => {
         const active = t.value === value;
         return (
@@ -84,12 +124,13 @@ export function RailTabs<T extends string>({
             disabled={t.disabled}
             onClick={() => onChange(t.value)}
             className={cn(
-              "relative flex shrink-0 items-center justify-between gap-2 px-3 py-2 text-left text-[13px] transition disabled:cursor-not-allowed",
-              active ? "font-medium text-accent" : "text-subtle hover:text-ink",
+              "relative flex shrink-0 items-center justify-between gap-2 rounded-[11px] px-3 py-2 text-left text-sm font-medium transition disabled:cursor-not-allowed",
+              active
+                ? "bg-primary-soft font-semibold text-primary-text"
+                : "text-subtle hover:bg-surface-2 hover:text-ink",
               t.disabled && "opacity-60",
             )}
           >
-            {active && <span className="absolute bottom-0 left-0 h-0.5 w-full bg-accent lg:-left-px lg:top-0 lg:h-full lg:w-0.5" />}
             <span>{t.label}</span>
             {t.right}
           </button>
