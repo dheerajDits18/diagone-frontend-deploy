@@ -11,7 +11,7 @@ import {
   Printer,
   SearchX,
 } from "lucide-react";
-import type { Order } from "@/types/domain";
+import type { OrderSummary } from "@/types/domain";
 import { useAuth } from "@/context/AuthContext";
 import { useCatalog } from "@/context/Catalog";
 import { useRouter, navigateTo } from "@/context/Router";
@@ -24,6 +24,7 @@ import {
   OrderStatusPill,
   useStatusDisplay,
 } from "@/components/shared/StatusPill";
+import { NextStepSummary } from "@/components/shared/NextStepSummary";
 import { MaskedField } from "@/components/shared/MaskedField";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Button } from "@/components/ui/button";
@@ -123,7 +124,7 @@ export function OrdersList() {
   const paged = usePaged(rows, 10);
   const activeRanges = Object.values(ranges).filter(Boolean).length;
 
-  const open = (o: Order) => {
+  const open = (o: OrderSummary) => {
     if (o.status === "draft") navigate(`new-order-${o.id}`);
     else if (role === "doctor" && o.results?.submittedAt)
       navigate(`diagnosis-${o.id}`);
@@ -237,6 +238,7 @@ export function OrdersList() {
                         <TH>Order ID</TH>
                         <TH>First name</TH>
                         <TH>Last name</TH>
+                        <TH>Next step</TH>
                         {role === "doctor" ? (
                           <>
                             <TH>Location</TH>
@@ -276,6 +278,13 @@ export function OrdersList() {
                             </TD>
                             <TD className="font-medium">{p?.firstName}</TD>
                             <TD className="font-medium">{p?.lastName}</TD>
+                            <TD className="min-w-60 max-w-80">
+                              <NextStepSummary
+                                orderId={o.id}
+                                nextStep={o.nextStep}
+                                warnings={o.warnings}
+                              />
+                            </TD>
                             {role === "doctor" ? (
                               <>
                                 <TD>
@@ -399,10 +408,10 @@ export function OrdersList() {
 }
 
 /** Late reports first, then the ones due soon. */
-const urgency = (o: Order) =>
+const urgency = (o: OrderSummary) =>
   isReportOverdue(o) ? 2 : isReportDueSoon(o) ? 1 : 0;
 
-function DeliveryIcons({ order }: { order: Order }) {
+function DeliveryIcons({ order }: { order: OrderSummary }) {
   const dl = order.report?.deliveries ?? [];
   if (!dl.length) return <span className="text-subtle">—</span>;
   return (
@@ -432,7 +441,7 @@ function DeliveryIcons({ order }: { order: Order }) {
 }
 
 /** How many documents the order has. Opening a file is not available until file storage is connected (O7). */
-function AttachmentCount({ order }: { order: Order }) {
+function AttachmentCount({ order }: { order: OrderSummary }) {
   const n = order.documents.length;
   if (!n)
     return (

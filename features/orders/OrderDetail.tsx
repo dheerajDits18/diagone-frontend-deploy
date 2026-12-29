@@ -2,24 +2,21 @@
 
 import * as React from "react";
 import {
-  AlertTriangle,
   CalendarClock,
   ChevronDown,
   ChevronUp,
   FileText,
   History,
-  Info,
   MapPin,
+  ClipboardCheck,
   Printer,
   UserCheck,
 } from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { toast } from "sonner";
 import type { OrderDocument } from "@/types/domain";
 import type { ApiOrder } from "@/lib/api-types";
 import { useAuth } from "@/context/AuthContext";
 import { useCatalog } from "@/context/Catalog";
-import { navigateTo } from "@/context/Router";
 import { PageHeader, PageBody } from "@/components/shared/PageHeader";
 import { Banner, Section } from "@/components/shared/Section";
 import { InfoRows } from "@/components/shared/Form";
@@ -35,23 +32,26 @@ import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import {
   documentUrl,
   isOpenableKind,
-  orderApi,
   preparationUrl,
   resultFileUrl,
 } from "@/lib/orders-api";
 import {
   INSURANCE_META,
+  PREPARATION_HOW,
   TEST_STATUS_META,
   patientName,
 } from "@/lib/order-status";
-import { openCorrection } from "@/lib/corrections";
-import { fmtStamp, fmtStampIn, fmtTime, fmtUS } from "@/lib/dates";
+import { fmtStamp, fmtTime, fmtUS } from "@/lib/dates";
 import { formatCurrency } from "@/lib/utils";
 import { DOC_LABEL } from "./Documents";
 import { CancelOrderDialog } from "./CancelOrderDialog";
 import { InsuranceEditor } from "./ops/InsuranceEditor";
 import { AssignTechnician } from "./ops/AssignTechnician";
+import { PreparationGivenDialog } from "./PreparationGivenDialog";
+import { HearingTestDialog } from "./HearingTestDialog";
 import { MoveDialog } from "./ops/MoveDialog";
+import { MoveToTodayDialog } from "./ops/MoveToTodayDialog";
+import { NextStepCard } from "./NextStepCard";
 
 type Tab =
   "appointment" | "patient" | "order" | "insurance" | "documents" | "activity";
@@ -94,17 +94,33 @@ export function OrderDetail({
   const [tab, setTab] = React.useState<Tab>("appointment");
   const [cancelOpen, setCancelOpen] = React.useState(false);
   const [moveOpen, setMoveOpen] = React.useState(false);
+  const [todayOpen, setTodayOpen] = React.useState(false);
+  const [givenOpen, setGivenOpen] = React.useState(false);
+  const [hearingOpen, setHearingOpen] = React.useState(false);
   const isOps = role === "operations";
-  const canConfirm = isOps && can("booking:confirm");
+  // The permission decides, as in the API, so a next step's button always has a screen to open.
+  const canConfirm = can("booking:confirm");
+  const canVerify = can("insurance:verify");
+  const toAssign = () => {
+    setTab("appointment");
+    // After the tab has drawn.
+    requestAnimationFrame(() =>
+      document
+        .getElementById("assign-technician")
+        ?.scrollIntoView({ behavior: "smooth", block: "center" }),
+    );
+  };
+  // Not twice: the next step sometimes offers it itself.
   const canCancel =
     CANCELLABLE.includes(order.status) &&
+    !order.nextStep?.actions.some((a) => a.key === "cancel_order") &&
     (can("order:cancel") || can("order:create"));
 
   const tabs: { value: Tab; label: string }[] = [
     { value: "appointment", label: "Appointment" },
     { value: "patient", label: "Patient info" },
     { value: "order", label: "Order info" },
-    ...(isOps || role === "clinic"
+    ...(isOps || canVerify || role === "clinic"
       ? [{ value: "insurance" as Tab, label: "Insurance" }]
       : []),
     { value: "documents", label: "Documents" },
@@ -128,56 +144,6 @@ export function OrderDetail({
         meta={<OrderStatusPill order={order} />}
         actions={
           <>
-            {role === "technician" &&
-              can("testing:perform") &&
-              (order.status === "scheduled" ||
-                order.status === "test_in_progress") && (
-                <Button onClick={() => navigateTo(`test-${order.id}`)}>
-                  {order.status === "scheduled"
-                    ? "Perform test"
-                    : openCorrection(order)
-                      ? "Correct results"
-                      : "Continue testing"}
-                </Button>
-              )}
-            {role === "doctor" &&
-              can("report:diagnose") &&
-              (order.reportSigner === "lab_specialist"
-                ? // L6: the lab's specialist signs; the doctor reads it and adds their diagnosis.
-                  ["result_finalized", "delivered", "delivery_failed"].includes(
-                    order.status,
-                  )
-                : [
-                    "pending_result",
-                    "report_in_progress",
-                    "result_finalized",
-                  ].includes(order.status)) && (
-                <Button onClick={() => navigateTo(`diagnosis-${order.id}`)}>
-                  {order.reportSigner === "lab_specialist"
-                    ? "View report and add diagnosis"
-                    : order.status === "result_finalized"
-                      ? "View report"
-                      : "Write report"}
-                </Button>
-              )}
-            {can("report:sign_lab") &&
-              order.reportSigner === "lab_specialist" &&
-              [
-                "pending_result",
-                "report_in_progress",
-                "result_finalized",
-                "delivered",
-                "delivery_failed",
-              ].includes(order.status) && (
-                <Button onClick={() => navigateTo(`diagnosis-${order.id}`)}>
-                  {order.report?.finalizedAt ? "View report" : "Read and sign"}
-                </Button>
-              )}
-            {order.status === "draft" && (
-              <Button onClick={() => navigateTo(`new-order-${order.id}`)}>
-                Continue editing
-              </Button>
-            )}
             {canCancel && (
               <Button
                 variant="destructive-outline"
@@ -191,14 +157,15 @@ export function OrderDetail({
         tabs={<LineTabs value={tab} onChange={setTab} tabs={tabs} />}
       />
       <PageBody>
-        <Banners
+        <NextStepCard
           order={order}
-          isOps={isOps}
-          canConfirm={canConfirm}
-          canVerify={isOps && can("insurance:verify")}
           onChanged={onChanged}
           onInsurance={() => setTab("insurance")}
+          onAssign={toAssign}
           onMove={() => setMoveOpen(true)}
+          onMoveToToday={() => setTodayOpen(true)}
+          onPreparation={() => setGivenOpen(true)}
+          onHearingTest={() => setHearingOpen(true)}
           onCancel={() => setCancelOpen(true)}
         />
         {tab === "appointment" && (
@@ -207,14 +174,13 @@ export function OrderDetail({
             canConfirm={canConfirm}
             onChanged={onChanged}
             onMove={() => setMoveOpen(true)}
+            onPreparation={() => setGivenOpen(true)}
           />
         )}
         {tab === "patient" && <PatientTab order={order} />}
         {tab === "order" && <OrderInfoTab order={order} />}
         {tab === "insurance" &&
-          (isOps &&
-          can("insurance:verify") &&
-          INSURANCE_EDITABLE.includes(order.status) ? (
+          (canVerify && INSURANCE_EDITABLE.includes(order.status) ? (
             <InsuranceEditor
               key={order.version}
               order={order}
@@ -232,221 +198,36 @@ export function OrderDetail({
         onOpenChange={setCancelOpen}
         onCancelled={onChanged}
       />
+      <PreparationGivenDialog
+        order={order}
+        open={givenOpen}
+        onOpenChange={setGivenOpen}
+        onMarked={onChanged}
+      />
+      <HearingTestDialog
+        order={order}
+        open={hearingOpen}
+        onOpenChange={setHearingOpen}
+        onUploaded={onChanged}
+      />
       {canConfirm && (
-        <MoveDialog
-          order={order}
-          open={moveOpen}
-          onOpenChange={setMoveOpen}
-          onMoved={onChanged}
-        />
+        <>
+          <MoveDialog
+            order={order}
+            open={moveOpen}
+            onOpenChange={setMoveOpen}
+            onMoved={onChanged}
+          />
+          <MoveToTodayDialog
+            order={order}
+            open={todayOpen}
+            onOpenChange={setTodayOpen}
+            onMoved={onChanged}
+          />
+        </>
       )}
     </div>
   );
-}
-
-function Banners({
-  order,
-  isOps,
-  canConfirm,
-  canVerify,
-  onChanged,
-  onInsurance,
-  onMove,
-  onCancel,
-}: {
-  order: ApiOrder;
-  isOps: boolean;
-  canConfirm: boolean;
-  canVerify: boolean;
-  onChanged: (o: ApiOrder) => void;
-  onInsurance: () => void;
-  onMove: () => void;
-  onCancel: () => void;
-}) {
-  const L = useCatalog();
-  // Deadlines are at 5:00 PM at the location, so they are shown in its time zone.
-  const deadline = (at: string) =>
-    fmtStampIn(at, L.location(order.diagoneLocationId)?.timeZone);
-  const [busy, setBusy] = React.useState(false);
-  // The moment the page opened, so the deadline check does not change between renders.
-  const [now] = React.useState(() => Date.now());
-  // One action at a time: the buttons are disabled while a call is running.
-  const act = async (
-    work: () => Promise<ApiOrder>,
-    done: { title: string; description?: string },
-  ) => {
-    if (busy) return;
-    setBusy(true);
-    try {
-      onChanged(await work());
-      toast.success(done.title, { description: done.description });
-    } catch {
-      // The API client has already toasted the failure.
-    } finally {
-      setBusy(false);
-    }
-  };
-  const out: React.ReactNode[] = [];
-  const pastDecision =
-    order.hold?.status === "active" &&
-    now >= new Date(order.hold.decisionDeadline).getTime();
-  if (order.status === "draft")
-    out.push(
-      <Banner key="d" tone="info" title="Draft">
-        This order has not been submitted. No time is held yet.
-      </Banner>,
-    );
-  const correction = openCorrection(order);
-  if (correction)
-    out.push(
-      <Banner
-        key="sb"
-        tone="info"
-        title={`Results sent back by ${correction.sentBackBy} on ${fmtStamp(correction.sentBackAt)}`}
-      >
-        {correction.reason}
-      </Banner>,
-    );
-  if (order.status === "cancelled")
-    out.push(
-      <Banner key="c" tone="danger" title="Order cancelled">
-        {order.cancelReason}
-      </Banner>,
-    );
-  if (order.status === "needs_information")
-    out.push(
-      <Banner key="ni" tone="warning" title="Pending: missing information">
-        {order.missingInfo}
-      </Banner>,
-    );
-  if (order.status === "no_show")
-    out.push(
-      <Banner
-        key="ns"
-        tone="warning"
-        title="Patient did not attend"
-        actions={
-          canConfirm ? (
-            <>
-              <Button size="sm" variant="outline" onClick={onMove}>
-                Reschedule
-              </Button>
-              <Button
-                size="sm"
-                variant="destructive-outline"
-                onClick={onCancel}
-              >
-                Cancel
-              </Button>
-            </>
-          ) : undefined
-        }
-      >
-        Operations will reschedule or cancel this appointment.
-      </Banner>,
-    );
-  if (isOps && order.status === "new" && order.hold?.status === "active")
-    out.push(
-      pastDecision ? (
-        <Banner
-          key="dd"
-          tone="danger"
-          icon={<AlertTriangle className="mt-0.5 size-4 text-rose-600" />}
-          title="Decision deadline passed"
-          actions={
-            <>
-              {canVerify && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() =>
-                    act(() => orderApi.switchToSelfPay(order.id), {
-                      title: "Switched to self-pay",
-                    })
-                  }
-                >
-                  Switch to self-pay
-                </Button>
-              )}
-              {canConfirm && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={onMove}
-                >
-                  Move to a later time
-                </Button>
-              )}
-              <Button
-                size="sm"
-                variant="destructive-outline"
-                disabled={busy}
-                onClick={onCancel}
-              >
-                Cancel
-              </Button>
-            </>
-          }
-        >
-          Insurance was not verified by {deadline(order.hold.decisionDeadline)}.
-          Choose self-pay, a later time or cancel. The hold is released{" "}
-          {deadline(order.hold.releaseAt)}.
-        </Banner>
-      ) : (
-        <Banner
-          key="h"
-          tone="info"
-          icon={<Info className="mt-0.5 size-4 text-sky-600" />}
-          title="Time held pending insurance verification"
-          actions={
-            canVerify ? (
-              <Button size="sm" variant="outline" onClick={onInsurance}>
-                Verify insurance
-              </Button>
-            ) : undefined
-          }
-        >
-          Verify by {deadline(order.hold.verifyBy)}. Decision deadline{" "}
-          {deadline(order.hold.decisionDeadline)}; an unconfirmed hold is
-          released {deadline(order.hold.releaseAt)}.
-        </Banner>
-      ),
-    );
-  if (
-    canConfirm &&
-    order.status === "insurance_verified" &&
-    !order.patientCallConfirmed
-  )
-    out.push(
-      <Banner
-        key="call"
-        tone="info"
-        icon={<Info className="mt-0.5 size-4 text-sky-600" />}
-        title="Call the patient to confirm the appointment"
-        actions={
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={busy}
-            onClick={() =>
-              act(() => orderApi.setCallConfirmed(order.id, true), {
-                title: "Call recorded",
-                description: "Assign a technician to finish booking.",
-              })
-            }
-          >
-            I called the patient
-          </Button>
-        }
-      >
-        Call the patient and confirm the booking before assigning a technician.
-        Only press the button once the call has happened.
-      </Banner>,
-    );
-  if (!out.length) return null;
-  return <div className="space-y-2">{out}</div>;
 }
 
 const APPT_STATUS: Record<
@@ -466,13 +247,15 @@ function AppointmentTab({
   canConfirm,
   onChanged,
   onMove,
+  onPreparation,
 }: {
   order: ApiOrder;
   canConfirm: boolean;
   onChanged: (o: ApiOrder) => void;
   onMove: () => void;
+  onPreparation: () => void;
 }) {
-  const { role } = useAuth();
+  const { role, can } = useAuth();
   const L = useCatalog();
   const [histOpen, setHistOpen] = React.useState(true);
   const a = order.appointment;
@@ -481,6 +264,13 @@ function AppointmentTab({
   // The practice sees the date, time and place, not who is assigned (FRD F4).
   const showTech = role === "operations" || role === "technician";
   const history = order.appointmentHistory ?? [];
+  const given = order.preparationGiven;
+  // The sheet can be given as soon as the order is submitted. Once the warning shows, its button does this.
+  const canMarkGiven =
+    order.hasPreparation &&
+    !given &&
+    can("order:create") &&
+    !order.warnings?.some((x) => x.code === "preparation_not_given");
   return (
     <div className="space-y-4">
       <Section
@@ -496,6 +286,11 @@ function AppointmentTab({
                 }
               >
                 <Printer className="!size-3.5" /> Preparation sheet
+              </Button>
+            )}
+            {canMarkGiven && (
+              <Button size="sm" variant="outline" onClick={onPreparation}>
+                Mark as given
               </Button>
             )}
             {canConfirm && a && MOVABLE.includes(order.status) && (
@@ -541,6 +336,16 @@ function AppointmentTab({
                   )}
                 </p>
               )}
+              {given && (
+                <p className="flex items-center gap-2">
+                  <ClipboardCheck className="size-3.5 shrink-0 text-primary" />
+                  <span>
+                    Preparation instructions given (
+                    {PREPARATION_HOW[given.how].toLowerCase()}) by {given.by},{" "}
+                    {fmtStamp(given.at)}
+                  </span>
+                </p>
+              )}
             </div>
             <ul className="space-y-1.5 text-[12.5px]">
               {order.tests.map((t) => {
@@ -567,12 +372,14 @@ function AppointmentTab({
       </Section>
 
       {canConfirm && order.status === "insurance_verified" && (
-        <AssignTechnician
-          key={order.version}
-          order={order}
-          onChanged={onChanged}
-          callNeeded={!order.patientCallConfirmed}
-        />
+        <div id="assign-technician">
+          <AssignTechnician
+            key={order.version}
+            order={order}
+            onChanged={onChanged}
+            callNeeded={!order.patientCallConfirmed}
+          />
+        </div>
       )}
 
       {role === "clinic" && order.technicianNote && (

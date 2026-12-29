@@ -149,7 +149,12 @@ export function TestResult({ order, onChanged }: Props) {
   };
 
   // The session has not been opened yet: the technician starts it, or records that the patient did not come.
+  // The API says whether this is its day: a visit starts only on its own day (NS11).
   if (order.status === "scheduled") {
+    const isToday = order.nextStep?.code === "start_visit";
+    const mayRecordNoShow = order.nextStep?.actions.some(
+      (a) => a.key === "record_no_show",
+    );
     return (
       <div>
         <PageHeader
@@ -161,13 +166,23 @@ export function TestResult({ order, onChanged }: Props) {
           ]}
         />
         <PageBody className="mx-auto max-w-2xl">
-          <Banner tone="info" title="Ready to start">
-            Start the session when {pName} has arrived. If they did not come,
-            record a no-show instead and operations will reschedule.
-          </Banner>
+          {isToday ? (
+            <Banner tone="info" title="Ready to start">
+              Start the session when {pName} has arrived. If they did not come,
+              record a no-show instead and operations will reschedule.
+            </Banner>
+          ) : (
+            <Banner
+              tone="warning"
+              title={`This visit is booked for ${fmtUS(order.appointment?.date)}, not today`}
+            >
+              It can start only on its own day. If {pName} is here now, ask
+              operations to move the visit to today.
+            </Banner>
+          )}
           <div className="mt-4 flex gap-2">
             <Button
-              disabled={busy}
+              disabled={busy || !isToday}
               onClick={() =>
                 run(() => orderApi.start(order.id), "Session started")
               }
@@ -176,7 +191,7 @@ export function TestResult({ order, onChanged }: Props) {
             </Button>
             <Button
               variant="destructive-outline"
-              disabled={busy}
+              disabled={busy || !mayRecordNoShow}
               onClick={() =>
                 run(async () => {
                   const next = await orderApi.noShow(order.id);

@@ -30,6 +30,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tooltip } from "@/components/ui/tooltip";
+import {
+  NextStepSummary,
+  WarningMark,
+} from "@/components/shared/NextStepSummary";
+import { stepText } from "@/lib/next-step";
 import { STATUS_META } from "@/lib/order-status";
 import { useCalendar, useCapacity } from "@/lib/schedule-api";
 import { windowById } from "@/lib/scheduling";
@@ -525,19 +530,31 @@ function ScheduledList({ sessions }: { sessions: CalendarSession[] }) {
       </p>
     );
   return (
-    <ul className="flex flex-1 flex-wrap gap-x-6 gap-y-2">
+    <ul className="min-w-0 flex-1 divide-y divide-hairline">
       {sessions.map((s) => (
-        <li key={s.id} className="flex items-center gap-2 text-[12.5px]">
-          <span className="num text-subtle">
+        <li
+          key={s.id}
+          className="flex flex-wrap items-start gap-x-3 gap-y-1 py-2 text-[12.5px] first:pt-0 last:pb-0"
+        >
+          <span className="num w-16 text-subtle">
             {fmtTime(windowById(s.windowId)?.start ?? "00:00")}
           </span>
-          <RouteLink
-            to={`order-${s.orderId}`}
-            className="font-medium hover:text-primary hover:underline"
-          >
-            {s.patientName}
-          </RouteLink>
-          <SessionStatusPill session={s} />
+          <span className="flex w-56 flex-wrap items-center gap-2">
+            <RouteLink
+              to={`order-${s.orderId}`}
+              className="font-medium hover:text-primary hover:underline"
+            >
+              {s.patientName}
+            </RouteLink>
+            <SessionStatusPill session={s} />
+          </span>
+          <div className="min-w-0 flex-1 basis-64">
+            <NextStepSummary
+              orderId={s.orderId}
+              nextStep={s.nextStep}
+              warnings={s.warnings}
+            />
+          </div>
         </li>
       ))}
     </ul>
@@ -584,7 +601,7 @@ function DayCell({
           {Number(s.date.slice(8))}
         </span>
         {s.issues > 0 && inMonth && (
-          <Tooltip content="Appointments that need insurance, a patient call, or a no-show follow-up">
+          <Tooltip content="Appointments with a warning or a next step for you">
             <span className="num rounded-full bg-accent px-1.5 text-[10.5px] font-semibold text-white">
               {s.issues}
             </span>
@@ -736,24 +753,28 @@ function ClinicSchedule() {
                       {appts.map((s) => {
                         const booked = s.status !== "requested";
                         return (
-                          <RouteLink
-                            key={s.id}
-                            to={`order-${s.orderId}`}
-                            className="flex items-center gap-1.5 rounded px-1 py-0.5 text-[11.5px] hover:bg-slate-50"
-                          >
-                            <span
-                              className={cn(
-                                "size-2 shrink-0 rounded-full",
-                                booked ? "bg-primary" : "border border-primary",
-                              )}
-                            />
-                            <span className="num text-subtle">
-                              {shortTime(s.windowId)}
-                            </span>
-                            <span className="truncate font-medium">
-                              {s.patientName}
-                            </span>
-                          </RouteLink>
+                          <Tooltip key={s.id} content={stepText(s)}>
+                            <RouteLink
+                              to={`order-${s.orderId}`}
+                              className="flex items-center gap-1.5 rounded px-1 py-0.5 text-[11.5px] hover:bg-slate-50"
+                            >
+                              <span
+                                className={cn(
+                                  "size-2 shrink-0 rounded-full",
+                                  booked
+                                    ? "bg-primary"
+                                    : "border border-primary",
+                                )}
+                              />
+                              <span className="num text-subtle">
+                                {shortTime(s.windowId)}
+                              </span>
+                              <span className="truncate font-medium">
+                                {s.patientName}
+                              </span>
+                              <WarningMark warnings={s.warnings} />
+                            </RouteLink>
+                          </Tooltip>
                         );
                       })}
                     </div>
@@ -894,28 +915,30 @@ function TechSchedule() {
                       const color =
                         catalog.practice(s.practiceId)?.color ?? "#2563eb";
                       return (
-                        <RouteLink
-                          key={s.id}
-                          to={`order-${s.orderId}`}
-                          className="absolute inset-x-1 overflow-hidden rounded border-l-4 px-2 py-1 text-[11px] shadow-xs hover:brightness-95"
-                          style={{
-                            top,
-                            height,
-                            borderColor: color,
-                            background: `${color}1a`,
-                          }}
-                        >
-                          <p className="truncate font-semibold">
-                            {s.patientName}
-                          </p>
-                          <p className="truncate text-muted">
-                            {s.practiceName}
-                          </p>
-                          <p className="num truncate text-subtle">
-                            {fmtTime(w.start)} · {s.testCount}{" "}
-                            {s.testCount === 1 ? "test" : "tests"}
-                          </p>
-                        </RouteLink>
+                        <Tooltip key={s.id} content={stepText(s)}>
+                          <RouteLink
+                            to={`order-${s.orderId}`}
+                            className="absolute inset-x-1 overflow-hidden rounded border-l-4 px-2 py-1 text-[11px] shadow-xs hover:brightness-95"
+                            style={{
+                              top,
+                              height,
+                              borderColor: color,
+                              background: `${color}1a`,
+                            }}
+                          >
+                            <p className="flex items-center gap-1 font-semibold">
+                              <WarningMark warnings={s.warnings} />
+                              <span className="truncate">{s.patientName}</span>
+                            </p>
+                            <p className="truncate text-muted">
+                              {s.practiceName}
+                            </p>
+                            <p className="num truncate text-subtle">
+                              {fmtTime(w.start)} · {s.testCount}{" "}
+                              {s.testCount === 1 ? "test" : "tests"}
+                            </p>
+                          </RouteLink>
+                        </Tooltip>
                       );
                     })}
                 </div>

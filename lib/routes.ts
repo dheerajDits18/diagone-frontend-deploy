@@ -103,7 +103,8 @@ export const ROUTES: RouteDef[] = [
     id: "test-",
     prefix: true,
     title: "Test result",
-    roles: ["technician"],
+    // Operations too: a custom role with wider scope may hold "Perform testing", as in the API.
+    roles: ["technician", "operations"],
     permission: "testing:perform",
     navParent: "orders",
   },

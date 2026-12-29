@@ -8,6 +8,9 @@ import type {
   DocumentKind,
   Icd10Code,
   ISODate,
+  MoveToTodayOptions,
+  OrderSummary,
+  PreparationHow,
   QuestionAnswer,
   RecordedValue,
   TestFinding,
@@ -58,6 +61,15 @@ export const orderApi = {
   /** Operations: move the held time. The API releases the old time and resets the hold. */
   move: (id: string, pick: { date: ISODate; windowId: string }) =>
     api.post<ApiOrder>(`orders/${id}/move`, pick),
+  /** Operations: who is free today, for a confirmed visit booked on another day. */
+  moveToTodayOptions: (id: string) =>
+    api.get<MoveToTodayOptions>(`orders/${id}/move-to-today`),
+  /** Operations: the patient is here on another day. The visit stays confirmed and the patient call is kept. */
+  moveToToday: (id: string, pick: { windowId: string; technicianId: string }) =>
+    api.post<ApiOrder>(`orders/${id}/move-to-today`, pick),
+  /** Records that the patient got the preparation instructions. It sends nothing. */
+  markPreparationGiven: (id: string, how: PreparationHow) =>
+    api.post<ApiOrder>(`orders/${id}/preparation-given`, { how }),
   /** Attaches a PDF, PNG or JPEG to the order. The API checks the file's content, not its name. */
   addDocument: (id: string, kind: DocumentKind, file: File) =>
     api.upload<ApiOrder>(`orders/${id}/documents`, file, { kind }),
@@ -124,6 +136,9 @@ export const documentUrl = (orderId: string, docId: string) =>
 /** The patient's preparation sheet, made from the order each time it is opened. */
 export const preparationUrl = (orderId: string) =>
   `/api/data/orders/${orderId}/preparation-sheet`;
+
+/** Files go through the web server, which allows 4 MB a request. */
+export const MAX_FILE_MB = 4;
 
 /** Kinds a person can attach. The other kinds are made by the system and have no file to open yet. */
 export const UPLOAD_KINDS: { kind: DocumentKind; label: string }[] = [
@@ -224,9 +239,11 @@ export interface InsuranceInput {
   deniedTestIds: string[];
 }
 
-/** Every order the signed-in user may see, newest first. The API applies the scope. */
+/** Every order the signed-in user may see, newest first, with only what a list shows. The API applies the scope. */
 export function useOrders() {
-  const load = useLoad<ApiOrder[]>("orders", () => listAll<ApiOrder>("orders"));
+  const load = useLoad<OrderSummary[]>("orders", () =>
+    listAll<OrderSummary>("orders"),
+  );
   return {
     status: load.status,
     orders: load.data ?? [],
