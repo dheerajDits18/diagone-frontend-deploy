@@ -1,4 +1,4 @@
-import { api } from "@/lib/api";
+import { api, listAll } from "@/lib/api";
 import type {
   CompanyTest,
   CompanyTestSummary,
@@ -14,7 +14,7 @@ import type {
  * answers VERSION_CONFLICT when someone else has saved another one since.
  */
 export const testBuilderApi = {
-  tests: () => api.get<CompanyTestSummary[]>("company/tests"),
+  tests: () => listAll<CompanyTestSummary>("company/tests"),
   test: (id: string) => api.get<CompanyTest>(`company/tests/${id}`),
   addTest: (body: { code: string; name: string }) =>
     api.post<CompanyTest>("company/tests", body),
