@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 export function AuditBadge({ label = "Audited", detail, className }: { label?: string; detail?: string; className?: string }) {
   return (
     <Tooltip content={detail ?? "Every change here is recorded in the audit log with user, time and device."}>
-      <span className={cn("inline-flex items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-800", className)}>
+      <span className={cn("inline-flex items-center gap-1 rounded-full border border-info/25 bg-info-soft px-2 py-0.5 text-[11px] font-medium text-info-text", className)}>
         <ShieldCheck className="size-3" aria-hidden />
         {label}
       </span>
