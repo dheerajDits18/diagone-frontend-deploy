@@ -169,6 +169,7 @@ export type ReportInput = Pick<
   | "rightAmplitude"
   | "leftAmplitude"
   | "ecochgImpression"
+  | "answer"
   | "recommendation"
 > & {
   /** The performed tests the fixed form has no field for. */
@@ -178,7 +179,7 @@ export type ReportInput = Pick<
 /** The same for an order on the per-test form. */
 export type TestReportInput = Pick<
   DiagnosisReport,
-  "medicalHistory" | "recommendation"
+  "medicalHistory" | "answer" | "recommendation"
 > &
   Partial<
     Pick<DiagnosisReport, "cstOption" | "cstImpression" | "cstResult">

@@ -372,11 +372,11 @@ function Roles({ companyId }: { companyId: string }) {
                   className="ml-1 text-[11px] text-subtle"
                   title={
                     r.shared
-                      ? "Shared by every company. Only a Super Admin edits it; the company clones it to change it."
+                      ? "Shared by all companies. Only a Super Admin edits it."
                       : undefined
                   }
                 >
-                  {r.shared ? "Shared" : "Custom"}
+                  {r.shared ? "Built-in" : "Custom"}
                 </span>
               </TD>
               <TD className="font-mono text-[12px]">{r.key}</TD>
@@ -387,8 +387,8 @@ function Roles({ companyId }: { companyId: string }) {
         </TBody>
       </Table>
       <p className="border-t border-hairline px-3 py-2.5 text-[12px] text-subtle">
-        Each company has its own copy of the role templates, made when it was
-        created. The owner manages these roles.
+        Built-in roles are shared by all companies. A company can also make its
+        own roles.
       </p>
     </section>
   );

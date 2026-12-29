@@ -4,13 +4,21 @@ import * as React from "react";
 import { CheckRow } from "@/components/shared/Form";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import type { OpeningLinesValue } from "@/lib/opening-lines";
+import { OpeningLinesText } from "./OpeningLines";
 
-/** The doctor's last step: "I have read and confirmed", which signs and locks the report. */
+/** The signer's last step: how the report will open, then "I have read and confirmed", which signs and locks it. */
 export function SignDialog({
+  patient,
+  orderNumber,
+  lines,
   busy,
   onClose,
   onConfirm,
 }: {
+  patient: string;
+  orderNumber: string;
+  lines: OpeningLinesValue;
   busy: boolean;
   onClose: () => void;
   onConfirm: () => void;
@@ -32,6 +40,12 @@ export function SignDialog({
         }
       >
         <div className="space-y-4">
+          <div className="rounded-md border border-hairline px-4 py-3">
+            <p className="mb-2 text-[12px] text-subtle">
+              The report opens with this. {patient} · Order {orderNumber}
+            </p>
+            <OpeningLinesText value={lines} />
+          </div>
           <CheckRow
             checked={confirmed}
             onChange={setConfirmed}

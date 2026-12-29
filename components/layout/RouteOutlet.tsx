@@ -78,6 +78,8 @@ function RouteContent() {
         "tests",
         "tests-history",
         "tests-",
+        "roles",
+        "role-",
       ].includes(match.def.id));
   const simulated = useSimulatedLoad(
     match.def?.prefix
@@ -162,11 +164,12 @@ function RouteContent() {
       return <TestEditorPage key={param} id={param} />;
     case "roles":
       return <RolesPage />;
-    case "role-": {
-      if (param === "new") return <RoleEditor key="new" />;
-      const r = data.roles.find((x) => x.key === param);
-      return r ? <RoleEditor key={r.key} roleKey={r.key} /> : <NotFound />;
-    }
+    case "role-":
+      return param === "new" ? (
+        <RoleEditor key="new" />
+      ) : (
+        <RoleEditor key={param} roleKey={param} />
+      );
     default:
       return <NotFound />;
   }

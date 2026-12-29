@@ -19,6 +19,7 @@ export function emptyReport(version = 1): DiagnosisReport {
     rightAmplitude: "",
     leftAmplitude: "",
     ecochgImpression: "",
+    answer: "",
     recommendation: "",
     attested: false,
     signerKind: "referring_doctor",
