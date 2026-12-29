@@ -137,6 +137,9 @@ export const documentUrl = (orderId: string, docId: string) =>
 export const preparationUrl = (orderId: string) =>
   `/api/data/orders/${orderId}/preparation-sheet`;
 
+/** Files go through the web server, which allows 4 MB a request. */
+export const MAX_FILE_MB = 4;
+
 /** Kinds a person can attach. The other kinds are made by the system and have no file to open yet. */
 export const UPLOAD_KINDS: { kind: DocumentKind; label: string }[] = [
   { kind: "demographics", label: "Demographics" },
