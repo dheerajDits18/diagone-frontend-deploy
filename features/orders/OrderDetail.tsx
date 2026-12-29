@@ -8,6 +8,7 @@ import {
   FileText,
   History,
   MapPin,
+  ClipboardCheck,
   Printer,
   UserCheck,
 } from "lucide-react";
@@ -36,6 +37,7 @@ import {
 } from "@/lib/orders-api";
 import {
   INSURANCE_META,
+  PREPARATION_HOW,
   TEST_STATUS_META,
   patientName,
 } from "@/lib/order-status";
@@ -45,6 +47,7 @@ import { DOC_LABEL } from "./Documents";
 import { CancelOrderDialog } from "./CancelOrderDialog";
 import { InsuranceEditor } from "./ops/InsuranceEditor";
 import { AssignTechnician } from "./ops/AssignTechnician";
+import { PreparationGivenDialog } from "./PreparationGivenDialog";
 import { MoveDialog } from "./ops/MoveDialog";
 import { MoveToTodayDialog } from "./ops/MoveToTodayDialog";
 import { NextStepCard } from "./NextStepCard";
@@ -91,6 +94,7 @@ export function OrderDetail({
   const [cancelOpen, setCancelOpen] = React.useState(false);
   const [moveOpen, setMoveOpen] = React.useState(false);
   const [todayOpen, setTodayOpen] = React.useState(false);
+  const [givenOpen, setGivenOpen] = React.useState(false);
   const isOps = role === "operations";
   // The permission decides, as in the API, so a next step's button always has a screen to open.
   const canConfirm = can("booking:confirm");
@@ -158,6 +162,7 @@ export function OrderDetail({
           onAssign={toAssign}
           onMove={() => setMoveOpen(true)}
           onMoveToToday={() => setTodayOpen(true)}
+          onPreparation={() => setGivenOpen(true)}
           onCancel={() => setCancelOpen(true)}
         />
         {tab === "appointment" && (
@@ -166,6 +171,7 @@ export function OrderDetail({
             canConfirm={canConfirm}
             onChanged={onChanged}
             onMove={() => setMoveOpen(true)}
+            onPreparation={() => setGivenOpen(true)}
           />
         )}
         {tab === "patient" && <PatientTab order={order} />}
@@ -188,6 +194,12 @@ export function OrderDetail({
         open={cancelOpen}
         onOpenChange={setCancelOpen}
         onCancelled={onChanged}
+      />
+      <PreparationGivenDialog
+        order={order}
+        open={givenOpen}
+        onOpenChange={setGivenOpen}
+        onMarked={onChanged}
       />
       {canConfirm && (
         <>
@@ -226,13 +238,15 @@ function AppointmentTab({
   canConfirm,
   onChanged,
   onMove,
+  onPreparation,
 }: {
   order: ApiOrder;
   canConfirm: boolean;
   onChanged: (o: ApiOrder) => void;
   onMove: () => void;
+  onPreparation: () => void;
 }) {
-  const { role } = useAuth();
+  const { role, can } = useAuth();
   const L = useCatalog();
   const [histOpen, setHistOpen] = React.useState(true);
   const a = order.appointment;
@@ -241,6 +255,13 @@ function AppointmentTab({
   // The practice sees the date, time and place, not who is assigned (FRD F4).
   const showTech = role === "operations" || role === "technician";
   const history = order.appointmentHistory ?? [];
+  const given = order.preparationGiven;
+  // The sheet can be given as soon as the order is submitted. Once the warning shows, its button does this.
+  const canMarkGiven =
+    order.hasPreparation &&
+    !given &&
+    can("order:create") &&
+    !order.warnings?.some((x) => x.code === "preparation_not_given");
   return (
     <div className="space-y-4">
       <Section
@@ -256,6 +277,11 @@ function AppointmentTab({
                 }
               >
                 <Printer className="!size-3.5" /> Preparation sheet
+              </Button>
+            )}
+            {canMarkGiven && (
+              <Button size="sm" variant="outline" onClick={onPreparation}>
+                Mark as given
               </Button>
             )}
             {canConfirm && a && MOVABLE.includes(order.status) && (
@@ -299,6 +325,16 @@ function AppointmentTab({
                       Technician not assigned yet
                     </span>
                   )}
+                </p>
+              )}
+              {given && (
+                <p className="flex items-center gap-2">
+                  <ClipboardCheck className="size-3.5 shrink-0 text-primary" />
+                  <span>
+                    Preparation instructions given (
+                    {PREPARATION_HOW[given.how].toLowerCase()}) by {given.by},{" "}
+                    {fmtStamp(given.at)}
+                  </span>
                 </p>
               )}
             </div>
