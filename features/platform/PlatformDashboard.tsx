@@ -17,6 +17,7 @@ import {
   describeCompanyError,
   ownerName,
 } from "@/features/companies/company-ui";
+import { activityText } from "@/lib/activity-text";
 import { adminApi } from "@/lib/admin-api";
 import { fmtStamp, fmtStampZone } from "@/lib/dates";
 import { useLoad } from "@/lib/use-load";
@@ -46,6 +47,7 @@ export function PlatformDashboard() {
   const [creating, setCreating] = React.useState(false);
   const [invite, setInvite] = React.useState<InvitationResult | null>(null);
   const o = overview.data;
+  const events = (o?.activity ?? []).map(activityText);
 
   if (!o && overview.status !== "error")
     return <LoadingState variant="dashboard" />;
@@ -162,11 +164,11 @@ export function PlatformDashboard() {
 
             <GroupTitle>Platform activity</GroupTitle>
             <section className="rounded-md border border-hairline bg-surface">
-              {o.activity.length === 0 ? (
+              {events.length === 0 ? (
                 <EmptyState icon={Building2} title="No platform activity yet" />
               ) : (
                 <ul className="divide-y divide-hairline">
-                  {o.activity.map((e) => (
+                  {events.map((e) => (
                     <li
                       key={e.id}
                       className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-4 py-2.5 text-[12.5px]"
