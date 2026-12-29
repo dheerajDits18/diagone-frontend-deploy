@@ -37,7 +37,7 @@ export interface Catalog extends CatalogState {
   reload: () => void;
   /** Adds a patient the API has just created, so it shows without another load. */
   addPatient: (patient: Patient) => void;
-  /** Puts in a practice or provider the API has just saved, so every screen shows it. */
+  /** Puts in (or adds) a practice or provider the API has just saved, so every screen shows it. */
   putPractice: (practice: Practice) => void;
   putProvider: (provider: ReferringProvider) => void;
   /** Swaps in a location the API has just changed, so screens update without another load. */
@@ -111,9 +111,9 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
         data &&
         mutate({
           ...data,
-          practices: data.practices.map((p) =>
-            p.id === practice.id ? practice : p,
-          ),
+          practices: data.practices.some((p) => p.id === practice.id)
+            ? data.practices.map((p) => (p.id === practice.id ? practice : p))
+            : [...data.practices, practice],
         }),
       putProvider: (provider) =>
         data &&

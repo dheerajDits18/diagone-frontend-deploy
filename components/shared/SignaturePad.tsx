@@ -75,7 +75,8 @@ export function SignaturePad({
   const end = () => {
     if (!drawing.current) return;
     drawing.current = false;
-    if (canvasRef.current && hasInk) onChange(canvasRef.current.toDataURL("image/png"));
+    if (canvasRef.current && hasInk)
+      onChange(canvasRef.current.toDataURL("image/png"));
   };
   const clear = () => {
     const c = canvasRef.current;
@@ -91,42 +92,42 @@ export function SignaturePad({
         <p className="text-[13px] font-medium text-ink">{label}</p>
         <div className="flex items-center gap-3 text-[11.5px]">
           {!disabled && (
-            <button type="button" onClick={clear} disabled={!hasInk} className="text-primary hover:underline disabled:opacity-40">
+            <button
+              type="button"
+              onClick={clear}
+              disabled={!hasInk}
+              className="text-primary hover:underline disabled:opacity-40"
+            >
               Clear Signature
             </button>
           )}
         </div>
       </div>
       {/* Paper-white in both light and dark mode: the ink is dark, and the saved image goes on the report. */}
-      <div className={cn("relative rounded-ctl border bg-white", invalid ? "border-danger" : "border-field")}>
+      <div
+        className={cn(
+          "relative rounded-ctl border bg-white",
+          invalid ? "border-danger" : "border-field",
+        )}
+      >
         <canvas
           ref={canvasRef}
-          className={cn("h-24 w-full touch-none", disabled ? "cursor-default" : "cursor-crosshair")}
+          className={cn(
+            "h-24 w-full touch-none",
+            disabled ? "cursor-default" : "cursor-crosshair",
+          )}
           onPointerDown={start}
           onPointerMove={move}
           onPointerUp={end}
           onPointerLeave={end}
           aria-label={`${label} pad for ${signerName}`}
         />
-        {!hasInk && <span className="pointer-events-none absolute inset-0 grid place-items-center text-[12px] text-[#5b5f77]">Sign here</span>}
+        {!hasInk && (
+          <span className="pointer-events-none absolute inset-0 grid place-items-center text-[12px] text-[#5b5f77]">
+            Sign here
+          </span>
+        )}
       </div>
-    </div>
-  );
-}
-
-/** Stored signature, drawn image or script fallback. */
-export function SignatureView({ name, image, caption }: { name: string; image: string | null; caption?: string }) {
-  return (
-    <div className="text-center">
-      {caption && <p className="mb-1 text-[12px] font-medium text-ink">{caption}</p>}
-      {image ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={image} alt={`Signature of ${name}`} className="mx-auto h-12 rounded-md bg-white object-contain" />
-      ) : (
-        <p className="h-12 pt-2 text-2xl italic text-ink" style={{ fontFamily: '"Segoe Script","Brush Script MT","Snell Roundhand",cursive' }}>
-          {name}
-        </p>
-      )}
     </div>
   );
 }

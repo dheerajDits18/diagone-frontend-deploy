@@ -7,12 +7,7 @@ import { diagoneLocations } from "./locations";
 import { practices, referringProviders } from "./practices";
 import { patients } from "./patients";
 import { technicians, technicianLeave } from "./staff";
-import {
-  testCatalog,
-  medicalHistorySet,
-  icd10Library,
-  declineReasons,
-} from "./tests";
+import { testCatalog, icd10Library, declineReasons } from "./tests";
 import { seedOrders } from "./orders";
 import { seedIntake } from "./intake";
 import { seedInvoices } from "./billing";
@@ -30,7 +25,6 @@ export {
   technicians,
   technicianLeave,
   testCatalog,
-  medicalHistorySet,
   icd10Library,
   declineReasons,
 };

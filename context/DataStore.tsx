@@ -4,10 +4,6 @@ import * as React from "react";
 import type {
   AppointmentRecord,
   OrderNote,
-  PanelEntry,
-  Practice,
-  PracticeContact,
-  PracticeLocation,
   ReferringProvider,
   SlotConfig,
   AuditCategory,
@@ -157,23 +153,7 @@ export interface DataStore extends State {
   skipUndoneTests: (orderId: string) => void;
 
   /* practices */
-  updatePractice: (id: string, patch: Partial<Practice>) => void;
-  addPracticeLocation: (practiceId: string, loc: PracticeLocation) => void;
-  upsertContact: (practiceId: string, contact: PracticeContact) => void;
   addProvider: (provider: ReferringProvider) => void;
-  updatePanelEntry: (
-    practiceId: string,
-    testId: string,
-    patch: Partial<PanelEntry>,
-  ) => void;
-  addBundle: (
-    practiceId: string,
-    whenCpts: string[],
-    billAsCpt: string,
-    name: string,
-    price: number,
-  ) => void;
-  addPractice: (practice: Practice) => void;
 
   addSlotConfig: (config: SlotConfig) => void;
   addIcdCode: (code: string, description: string) => void;
@@ -1172,33 +1152,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           );
         }),
 
-      updatePractice: (id, patch) =>
-        mutate((d) => {
-          const p = d.practices.find((x) => x.id === id)!;
-          Object.assign(p, patch);
-          pushAudit(d, "admin", "Practice updated", p.name, { entityId: id });
-        }),
-      addPracticeLocation: (practiceId, loc) =>
-        mutate((d) => {
-          d.practices.find((x) => x.id === practiceId)!.locations.push(loc);
-          pushAudit(d, "admin", "Location added", loc.name, {
-            entityId: practiceId,
-          });
-        }),
-      upsertContact: (practiceId, contact) =>
-        mutate((d) => {
-          const p = d.practices.find((x) => x.id === practiceId)!;
-          const i = p.contacts.findIndex((c) => c.id === contact.id);
-          if (i >= 0) p.contacts[i] = contact;
-          else p.contacts.push(contact);
-          pushAudit(
-            d,
-            "admin",
-            i >= 0 ? "Contact updated" : "Contact added",
-            `${contact.name} (${contact.role})`,
-            { entityId: practiceId },
-          );
-        }),
       addProvider: (provider) =>
         mutate((d) => {
           d.providers.push(provider);
@@ -1209,40 +1162,6 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             `${provider.name}, NPI ${provider.npi}`,
             { entityId: provider.practiceId },
           );
-        }),
-      updatePanelEntry: (practiceId, testId, patch) =>
-        mutate((d) => {
-          const e = d.practices
-            .find((x) => x.id === practiceId)!
-            .customPanel.find((c) => c.testId === testId)!;
-          Object.assign(e, patch);
-          pushAudit(
-            d,
-            "admin",
-            "Pricing updated",
-            `${testCatalog.find((t) => t.id === testId)?.cpt} updated.`,
-            { entityId: practiceId },
-          );
-        }),
-      addBundle: (practiceId, whenCpts, billAsCpt, name, price) =>
-        mutate((d) => {
-          d.practices
-            .find((x) => x.id === practiceId)!
-            .bundles.push({ id: uid("bd"), whenCpts, billAsCpt, name, price });
-          pushAudit(
-            d,
-            "admin",
-            "Bundle configured",
-            `${whenCpts.join(" + ")} billed as ${billAsCpt}.`,
-            { entityId: practiceId },
-          );
-        }),
-      addPractice: (practice) =>
-        mutate((d) => {
-          d.practices.unshift(practice);
-          pushAudit(d, "admin", "Practice added", practice.name, {
-            entityId: practice.id,
-          });
         }),
       addSlotConfig: (config) =>
         mutate((d) => {
