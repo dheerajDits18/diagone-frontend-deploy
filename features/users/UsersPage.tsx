@@ -312,9 +312,11 @@ function ActivityItem({
       <div className="min-w-0 flex-1">
         <p>
           <span className="font-medium text-primary">
-            {e.actorName || "System"}
+            {text.actorName || "System"}
           </span>{" "}
-          <span>{text.action.toLowerCase()}</span>
+          <span>
+            {text.action.charAt(0).toLowerCase() + text.action.slice(1)}
+          </span>
         </p>
         <p className="mt-0.5 text-subtle">{text.detail}</p>
       </div>
