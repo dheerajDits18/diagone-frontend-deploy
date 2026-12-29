@@ -4,6 +4,7 @@ import * as React from "react";
 import { ErrorState } from "@/components/shared/LoadState";
 import { Section } from "@/components/shared/Section";
 import { Button } from "@/components/ui/button";
+import { activityText } from "@/lib/activity-text";
 import { describeApiError } from "@/lib/api";
 import { fmtStampZone } from "@/lib/dates";
 import { deadlinesApi } from "@/lib/deadlines-api";
@@ -40,7 +41,7 @@ export function SettingsHistory({ changes }: { changes: number }) {
       ) : (
         <div className="space-y-3">
           <ul className="divide-y divide-hairline">
-            {shown.items.map((e) => (
+            {shown.items.map(activityText).map((e) => (
               <li key={e.id} className="py-2.5 text-[12.5px]">
                 <p className="font-medium">{e.action}</p>
                 <p className="break-words">{withZoneLabels(e.detail)}</p>
