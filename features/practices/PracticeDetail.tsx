@@ -1,5 +1,4 @@
 "use client";
-import { navigateTo } from "@/context/Router";
 
 import * as React from "react";
 import {
@@ -12,7 +11,12 @@ import {
   Upload,
 } from "lucide-react";
 import { toast } from "sonner";
-import type { Patient, Practice, PracticeContact } from "@/types/domain";
+import type {
+  Practice,
+  PracticeContact,
+  PracticeLocation,
+  TestType,
+} from "@/types/domain";
 import { useData } from "@/context/DataStore";
 import { PageHeader, PageBody } from "@/components/shared/PageHeader";
 import { Section } from "@/components/shared/Section";
@@ -22,15 +26,13 @@ import {
   InfoRows,
   RadioGroup,
   SearchInput,
-  Toggle,
 } from "@/components/shared/Form";
 import { Pill } from "@/components/shared/StatusPill";
 import { FileDrop } from "@/components/shared/FileDrop";
-import { MaskedField } from "@/components/shared/MaskedField";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { LineTabs, RailTabs } from "@/components/ui/tabs";
+import { LineTabs } from "@/components/ui/tabs";
 import {
   Select,
   SelectContent,
@@ -40,154 +42,118 @@ import {
 } from "@/components/ui/select";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import {
-  PatientForm,
-  blankPatient,
-  patientErrors,
-  type PatientDraft,
-} from "@/features/orders/PatientForm";
-import {
   BulkUploadDialog,
   ContactDialog,
   LocationDialog,
-  ProviderDialog,
   NOTIFY_LABELS,
   formatPhone,
+  useSaving,
 } from "./forms";
 import { PRACTICE_STATUS, SPECIALTIES } from "./PracticesList";
 import { testCatalog } from "@/mockData";
-import { windowById } from "@/lib/scheduling";
-import { DEMO_TODAY, fmtStamp, fmtTime, fmtUS } from "@/lib/dates";
-import { cn, formatCurrency, uid } from "@/lib/utils";
+import { addressError } from "@/lib/practice-edit";
+import { DEMO_TODAY, fmtStamp, fmtTime } from "@/lib/dates";
+import { formatCurrency, uid } from "@/lib/utils";
 
 type AdminTab = "overview" | "contacts" | "location" | "documents" | "pricing";
-type OfficeTab =
-  | "overview"
-  | "contacts"
-  | "patients"
-  | "providers"
-  | "location"
-  | "documents"
-  | "summary";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-export function PracticeDetail({
-  practice,
-  mode,
-}: {
-  practice: Practice;
-  mode: "admin" | "office";
-}) {
+/** The company's view of a practice. It still shows sample data; a clinic's own view is OfficePage. */
+export function PracticeDetail({ practice }: { practice: Practice }) {
+  const data = useData();
   const [adminTab, setAdminTab] = React.useState<AdminTab>("overview");
-  const [officeTab, setOfficeTab] = React.useState<OfficeTab>("overview");
   const [invite, setInvite] = React.useState(false);
-
-  if (mode === "admin") {
-    return (
-      <div>
-        <PageHeader
-          title={practice.name}
-          crumbs={[
-            { label: "Practices", to: "practices" },
-            { label: practice.name },
-          ]}
-          meta={
-            <Pill tone={PRACTICE_STATUS[practice.status].tone}>
-              {PRACTICE_STATUS[practice.status].label}
-            </Pill>
-          }
-          actions={
-            <Button variant="outline-primary" onClick={() => setInvite(true)}>
-              <Send className="!size-3.5" /> Send onboarding link
-            </Button>
-          }
-          tabs={
-            <LineTabs<AdminTab>
-              value={adminTab}
-              onChange={setAdminTab}
-              tabs={[
-                { value: "overview", label: "Overview" },
-                { value: "contacts", label: "Contacts" },
-                { value: "location", label: "Location" },
-                { value: "documents", label: "Documents" },
-                { value: "pricing", label: "Pricing" },
-              ]}
-            />
-          }
-        />
-        <PageBody>
-          {adminTab === "overview" && (
-            <OverviewTab practice={practice} mode={mode} />
-          )}
-          {adminTab === "contacts" && <ContactsTab practice={practice} />}
-          {adminTab === "location" && <LocationTab practice={practice} />}
-          {adminTab === "documents" && <DocumentsTab practice={practice} />}
-          {adminTab === "pricing" && <PricingTab practice={practice} />}
-        </PageBody>
-        <InviteDialog
-          practice={practice}
-          open={invite}
-          onOpenChange={setInvite}
-        />
-      </div>
-    );
-  }
 
   return (
     <div>
       <PageHeader
-        title="Office"
-        meta={<span className="text-[13px] text-subtle">{practice.name}</span>}
+        title={practice.name}
+        crumbs={[
+          { label: "Practices", to: "practices" },
+          { label: practice.name },
+        ]}
+        meta={
+          <Pill tone={PRACTICE_STATUS[practice.status].tone}>
+            {PRACTICE_STATUS[practice.status].label}
+          </Pill>
+        }
         actions={
-          <Button variant="outline" onClick={() => navigateTo("onboarding")}>
-            Onboarding process
+          <Button variant="outline-primary" onClick={() => setInvite(true)}>
+            <Send className="!size-3.5" /> Send onboarding link
           </Button>
+        }
+        tabs={
+          <LineTabs<AdminTab>
+            value={adminTab}
+            onChange={setAdminTab}
+            tabs={[
+              { value: "overview", label: "Overview" },
+              { value: "contacts", label: "Contacts" },
+              { value: "location", label: "Location" },
+              { value: "documents", label: "Documents" },
+              { value: "pricing", label: "Pricing" },
+            ]}
+          />
         }
       />
       <PageBody>
-        <div className="flex flex-col gap-4 lg:flex-row">
-          <div className="lg:pt-1">
-            <RailTabs<OfficeTab>
-              value={officeTab}
-              onChange={setOfficeTab}
-              tabs={[
-                { value: "overview", label: "Overview" },
-                { value: "contacts", label: "Contacts" },
-                { value: "patients", label: "Patients" },
-                { value: "providers", label: "Providers" },
-                { value: "location", label: "Location" },
-                { value: "documents", label: "Documents" },
-                { value: "summary", label: "Daily summary" },
-              ]}
-            />
-          </div>
-          <div className="min-w-0 flex-1 space-y-4">
-            {officeTab === "overview" && (
-              <OverviewTab practice={practice} mode={mode} />
-            )}
-            {officeTab === "contacts" && <ContactsTab practice={practice} />}
-            {officeTab === "patients" && <PatientsTab practice={practice} />}
-            {officeTab === "providers" && <ProvidersTab practice={practice} />}
-            {officeTab === "location" && <LocationTab practice={practice} />}
-            {officeTab === "documents" && <DocumentsTab practice={practice} />}
-            {officeTab === "summary" && <DailySummaryTab practice={practice} />}
-          </div>
-        </div>
+        {adminTab === "overview" && (
+          <OverviewTab
+            practice={practice}
+            mode="admin"
+            test={(id) => testCatalog.find((t) => t.id === id)}
+            onSave={async (next) => {
+              const { id: _id, ...patch } = next;
+              void _id;
+              data.updatePractice(practice.id, patch);
+            }}
+          />
+        )}
+        {adminTab === "contacts" && (
+          <ContactsTab
+            practice={practice}
+            bulkUpload
+            onSave={async (c) =>
+              data.upsertContact(practice.id, { ...c, id: c.id || uid("pc") })
+            }
+          />
+        )}
+        {adminTab === "location" && (
+          <LocationTab
+            practice={practice}
+            onSave={async (l) =>
+              data.addPracticeLocation(practice.id, { ...l, id: uid("pl") })
+            }
+          />
+        )}
+        {adminTab === "documents" && <DocumentsTab practice={practice} />}
+        {adminTab === "pricing" && <PricingTab practice={practice} />}
       </PageBody>
+      <InviteDialog
+        practice={practice}
+        open={invite}
+        onOpenChange={setInvite}
+      />
     </div>
   );
 }
 
 /* ------------------------------------------------------------------------ */
 
-function OverviewTab({
+/** Status, billing and two-factor belong to the company, so a clinic (`office`) cannot change them. */
+export function OverviewTab({
   practice,
   mode,
+  test,
+  onSave,
 }: {
   practice: Practice;
   mode: "admin" | "office";
+  test: (id: string) => Pick<TestType, "cpt" | "name"> | undefined;
+  onSave: (next: Practice) => Promise<unknown>;
 }) {
-  const data = useData();
+  const { saving, run } = useSaving();
   const [editing, setEditing] = React.useState(false);
   const [f, setF] = React.useState(practice);
   const [tried, setTried] = React.useState(false);
@@ -209,13 +175,21 @@ function OverviewTab({
       f.taxId && !/^\d{2}-\d{7}$/.test(f.taxId)
         ? "Use the format 12-3456789."
         : null,
+    website:
+      f.website && !/^https?:\/\/\S+\.\S+$/i.test(f.website.trim())
+        ? "Start the address with https://"
+        : null,
+    address: addressError(f.billingAddress),
     hours:
       f.workingHours.start >= f.workingHours.end
         ? "Closing time must be after opening time."
         : null,
   };
   const E = (k: keyof typeof errors) => (tried ? errors[k] : null);
-  const panel = practice.customPanel.filter((c) => c.inPanel);
+  const panel = practice.customPanel.flatMap((c) => {
+    const t = c.inPanel ? test(c.testId) : undefined;
+    return t ? [{ testId: c.testId, cpt: t.cpt, name: t.name }] : [];
+  });
   const startEdit = () => {
     setF(practice);
     setEditing(true);
@@ -245,7 +219,7 @@ function OverviewTab({
               ["Report email", practice.reportEmail],
               [
                 "Web address",
-                practice.website ? (
+                /^https?:\/\//i.test(practice.website ?? "") ? (
                   <a
                     key="w"
                     className="text-primary hover:underline"
@@ -256,7 +230,7 @@ function OverviewTab({
                     {practice.website}
                   </a>
                 ) : (
-                  "—"
+                  practice.website || "—"
                 ),
               ],
               ["PTAN", practice.ptan ?? "—"],
@@ -285,10 +259,15 @@ function OverviewTab({
                   "Billing type",
                   practice.billingType === "by_test" ? "By test" : "By patient",
                 ],
-                [
-                  "Two-factor sign-in",
-                  practice.requiresTwoFactor ? "Required" : "Optional",
-                ],
+                // Nothing enforces this yet, so a clinic is not told that it is on.
+                ...(mode === "admin"
+                  ? ([
+                      [
+                        "Two-factor sign-in",
+                        practice.requiresTwoFactor ? "Required" : "Optional",
+                      ],
+                    ] as [string, React.ReactNode][])
+                  : []),
                 [
                   "Color config",
                   <span key="c" className="inline-flex items-center gap-2">
@@ -336,17 +315,14 @@ function OverviewTab({
             </p>
           ) : (
             <ul className="grid gap-x-6 gap-y-2 text-[12.5px] sm:grid-cols-2 lg:grid-cols-3">
-              {panel.map((c) => {
-                const t = testCatalog.find((x) => x.id === c.testId)!;
-                return (
-                  <li key={c.testId} className="flex gap-3">
-                    <span className="num w-12 shrink-0 font-medium text-subtle">
-                      {t.cpt}
-                    </span>
-                    <span>{t.name}</span>
-                  </li>
-                );
-              })}
+              {panel.map((t) => (
+                <li key={t.testId} className="flex gap-3">
+                  <span className="num w-12 shrink-0 font-medium text-subtle">
+                    {t.cpt}
+                  </span>
+                  <span>{t.name}</span>
+                </li>
+              ))}
             </ul>
           )}
         </Section>
@@ -377,7 +353,7 @@ function OverviewTab({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {SPECIALTIES.map((s) => (
+                {[...new Set([...SPECIALTIES, f.specialty])].map((s) => (
                   <SelectItem key={s} value={s}>
                     {s}
                   </SelectItem>
@@ -408,7 +384,7 @@ function OverviewTab({
           <Field
             label="Report email"
             error={E("reportEmail")}
-            hint="Final reports are emailed here and faxed to the office fax."
+            hint="The address for final reports."
           >
             <Input
               value={f.reportEmail}
@@ -416,10 +392,11 @@ function OverviewTab({
               invalid={!!E("reportEmail")}
             />
           </Field>
-          <Field label="Web address" optional>
+          <Field label="Web address" optional error={E("website")}>
             <Input
               value={f.website ?? ""}
               onChange={(e) => setF({ ...f, website: e.target.value })}
+              invalid={!!E("website")}
               placeholder="https://"
             />
           </Field>
@@ -441,7 +418,7 @@ function OverviewTab({
               />
             </Field>
           </div>
-          <Field label="Billing address" optional>
+          <Field label="Billing address" optional error={E("address")}>
             <Input
               value={f.billingAddress?.line1 ?? ""}
               onChange={(e) =>
@@ -539,11 +516,13 @@ function OverviewTab({
                 ]}
               />
             </Field>
-            <CheckRow
-              label="Require two-factor sign-in for this practice"
-              checked={f.requiresTwoFactor}
-              onChange={(v) => setF({ ...f, requiresTwoFactor: v })}
-            />
+            {mode === "admin" && (
+              <CheckRow
+                label="Require two-factor sign-in for this practice"
+                checked={f.requiresTwoFactor}
+                onChange={(v) => setF({ ...f, requiresTwoFactor: v })}
+              />
+            )}
             <Field label="Color config">
               <div className="flex items-center gap-2">
                 <input
@@ -631,6 +610,7 @@ function OverviewTab({
       <div className="flex justify-end gap-2 border-t border-hairline px-5 py-3">
         <Button
           variant="outline"
+          disabled={saving}
           onClick={() => {
             setEditing(false);
             setTried(false);
@@ -639,19 +619,18 @@ function OverviewTab({
           Cancel
         </Button>
         <Button
-          onClick={() => {
+          disabled={saving}
+          onClick={async () => {
             setTried(true);
             if (Object.values(errors).some(Boolean))
               return toast.error("Please fix the highlighted fields");
-            const { id: _id, ...patch } = f;
-            void _id;
-            data.updatePractice(practice.id, patch);
+            if (!(await run(() => onSave(f)))) return;
             setEditing(false);
             setTried(false);
-            toast.success("Practice saved", { description: practice.name });
+            toast.success("Practice saved", { description: f.name });
           }}
         >
-          Save
+          {saving ? "Saving…" : "Save"}
         </Button>
       </div>
     </section>
@@ -660,7 +639,16 @@ function OverviewTab({
 
 /* ------------------------------------------------------------------------ */
 
-function ContactsTab({ practice }: { practice: Practice }) {
+export function ContactsTab({
+  practice,
+  onSave,
+  bulkUpload,
+}: {
+  practice: Practice;
+  onSave: (contact: PracticeContact) => Promise<unknown>;
+  /** Sample screen only: nothing reads the file yet. */
+  bulkUpload?: boolean;
+}) {
   const [q, setQ] = React.useState("");
   const [editing, setEditing] = React.useState<PracticeContact | undefined>();
   const [open, setOpen] = React.useState(false);
@@ -681,9 +669,11 @@ function ContactsTab({ practice }: { practice: Practice }) {
           className="w-64"
         />
         <div className="ml-auto flex gap-2">
-          <Button variant="outline" onClick={() => setBulk(true)}>
-            <Upload className="!size-3.5" /> Bulk upload
-          </Button>
+          {bulkUpload && (
+            <Button variant="outline" onClick={() => setBulk(true)}>
+              <Upload className="!size-3.5" /> Bulk upload
+            </Button>
+          )}
           <Button
             onClick={() => {
               setEditing(undefined);
@@ -762,6 +752,7 @@ function ContactsTab({ practice }: { practice: Practice }) {
       <ContactDialog
         practice={practice}
         contact={editing}
+        onSave={onSave}
         open={open}
         onOpenChange={setOpen}
       />
@@ -772,7 +763,13 @@ function ContactsTab({ practice }: { practice: Practice }) {
 
 /* ------------------------------------------------------------------------ */
 
-function LocationTab({ practice }: { practice: Practice }) {
+export function LocationTab({
+  practice,
+  onSave,
+}: {
+  practice: Practice;
+  onSave: (location: Omit<PracticeLocation, "id">) => Promise<unknown>;
+}) {
   const [open, setOpen] = React.useState(false);
   return (
     <>
@@ -789,7 +786,6 @@ function LocationTab({ practice }: { practice: Practice }) {
               <TH>Address</TH>
               <TH>Phone</TH>
               <TH>Total users</TH>
-              <TH className="w-10">Action</TH>
             </TR>
           </THead>
           <TBody>
@@ -807,27 +803,17 @@ function LocationTab({ practice }: { practice: Practice }) {
                       .length
                   }
                 </TD>
-                <TD>
-                  <Button
-                    size="icon-sm"
-                    variant="ghost"
-                    aria-label={`Edit ${l.name}`}
-                    onClick={() =>
-                      toast.info("Location editing", {
-                        description:
-                          "Address changes are reviewed by Diagone operations.",
-                      })
-                    }
-                  >
-                    <Pencil className="!size-3.5" />
-                  </Button>
-                </TD>
               </TR>
             ))}
           </TBody>
         </Table>
       </section>
-      <LocationDialog practice={practice} open={open} onOpenChange={setOpen} />
+      <LocationDialog
+        practice={practice}
+        onSave={onSave}
+        open={open}
+        onOpenChange={setOpen}
+      />
     </>
   );
 }
@@ -1198,292 +1184,6 @@ function BundleDialog({
         </div>
       </DialogContent>
     </Dialog>
-  );
-}
-
-/* ------------------------------------------------------------------------ */
-
-function PatientsTab({ practice }: { practice: Practice }) {
-  const data = useData();
-  const [q, setQ] = React.useState("");
-  const [open, setOpen] = React.useState(false);
-  const [editId, setEditId] = React.useState<string | null>(null);
-  const [draft, setDraft] = React.useState<PatientDraft>(
-    blankPatient(practice.id),
-  );
-  const [tried, setTried] = React.useState(false);
-
-  const patients = data.patients.filter(
-    (p) =>
-      p.practiceId === practice.id &&
-      (!q ||
-        `${p.firstName} ${p.lastName}`.toLowerCase().includes(q.toLowerCase())),
-  );
-  const lastTested = (p: Patient) =>
-    data.orders
-      .filter((o) => o.patientId === p.id && o.results?.submittedAt)
-      .map((o) => o.appointment?.date ?? "")
-      .sort()
-      .at(-1);
-  const upcoming = (p: Patient) =>
-    data.orders
-      .filter(
-        (o) =>
-          o.patientId === p.id &&
-          o.appointment &&
-          o.appointment.date >= DEMO_TODAY &&
-          !["cancelled", "no_show", "draft"].includes(o.status) &&
-          !o.results?.submittedAt,
-      )
-      .map((o) => o.appointment!)
-      .sort((a, b) => a.date.localeCompare(b.date))[0];
-
-  const openNew = () => {
-    setEditId(null);
-    setDraft(blankPatient(practice.id, practice.locations[0]?.address.city));
-    setTried(false);
-    setOpen(true);
-  };
-  const save = () => {
-    setTried(true);
-    if (Object.values(patientErrors(draft)).some(Boolean)) return;
-    if (editId) {
-      data.updatePatient(editId, draft);
-      toast.success("Patient updated");
-    } else {
-      data.addPatient(draft);
-      toast.success("Patient added", {
-        description: `${draft.firstName} ${draft.lastName}`,
-      });
-    }
-    setOpen(false);
-  };
-
-  return (
-    <>
-      <div className="flex flex-wrap items-center gap-2">
-        <SearchInput
-          value={q}
-          onChange={setQ}
-          placeholder="Search patients"
-          className="w-64"
-        />
-        <Button className="ml-auto" onClick={openNew}>
-          <Plus /> Add patient
-        </Button>
-      </div>
-      <section className="rounded-md border border-hairline bg-surface">
-        <Table>
-          <THead>
-            <TR>
-              <TH>First name</TH>
-              <TH>Last name</TH>
-              <TH>Location</TH>
-              <TH>Phone</TH>
-              <TH>Last tested date</TH>
-              <TH>Upcoming appt</TH>
-              <TH className="w-10">Action</TH>
-            </TR>
-          </THead>
-          <TBody>
-            {patients.map((p) => {
-              const up = upcoming(p);
-              return (
-                <TR key={p.id}>
-                  <TD className="font-medium">{p.firstName}</TD>
-                  <TD className="font-medium">{p.lastName}</TD>
-                  <TD>{practice.locations[0]?.name}</TD>
-                  <TD>
-                    <MaskedField
-                      value={p.phone}
-                      kind="phone"
-                      label="Patient phone"
-                      entityId={p.id}
-                    />
-                  </TD>
-                  <TD className="num">{fmtUS(lastTested(p))}</TD>
-                  <TD className="num">
-                    {up ? (
-                      <span>
-                        {fmtUS(up.date)}
-                        <span className="block text-[11.5px] text-subtle">
-                          {fmtTime(windowById(up.windowId)!.start)}
-                        </span>
-                      </span>
-                    ) : (
-                      "—"
-                    )}
-                  </TD>
-                  <TD>
-                    <Button
-                      size="icon-sm"
-                      variant="ghost"
-                      aria-label={`Edit ${p.firstName} ${p.lastName}`}
-                      onClick={() => {
-                        const { id: _i, mrn: _m, ...rest } = p;
-                        void _i;
-                        void _m;
-                        setDraft(rest);
-                        setEditId(p.id);
-                        setTried(false);
-                        setOpen(true);
-                      }}
-                    >
-                      <Pencil className="!size-3.5" />
-                    </Button>
-                  </TD>
-                </TR>
-              );
-            })}
-          </TBody>
-        </Table>
-      </section>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent
-          title={editId ? "Edit patient" : "Add patient"}
-          className="max-w-2xl"
-          footer={
-            <>
-              <Button variant="outline" onClick={() => setOpen(false)}>
-                Cancel
-              </Button>
-              <Button onClick={save}>{editId ? "Save" : "Add patient"}</Button>
-            </>
-          }
-        >
-          <PatientForm value={draft} onChange={setDraft} showErrors={tried} />
-        </DialogContent>
-      </Dialog>
-    </>
-  );
-}
-
-/* ------------------------------------------------------------------------ */
-
-function ProvidersTab({ practice }: { practice: Practice }) {
-  const data = useData();
-  const [open, setOpen] = React.useState(false);
-  const [bulk, setBulk] = React.useState(false);
-  const providers = data.providers.filter((p) => p.practiceId === practice.id);
-  return (
-    <>
-      <div className="flex justify-end gap-2">
-        <Button variant="outline" onClick={() => setBulk(true)}>
-          <Upload className="!size-3.5" /> Bulk upload
-        </Button>
-        <Button onClick={() => setOpen(true)}>
-          <Plus /> Add provider
-        </Button>
-      </div>
-      <section className="rounded-md border border-hairline bg-surface">
-        <Table>
-          <THead>
-            <TR>
-              <TH>Name</TH>
-              <TH>Email</TH>
-              <TH>Phone</TH>
-              <TH>Provider type</TH>
-              <TH>NPI number</TH>
-            </TR>
-          </THead>
-          <TBody>
-            {providers.map((p) => (
-              <TR key={p.id}>
-                <TD className="font-medium">
-                  {p.name}
-                  <span className="block text-[11.5px] font-normal text-subtle">
-                    {p.title}
-                  </span>
-                </TD>
-                <TD>{p.email ?? "—"}</TD>
-                <TD className="num">{p.phone ?? "—"}</TD>
-                <TD>{p.providerType ?? "—"}</TD>
-                <TD className="num">{p.npi}</TD>
-              </TR>
-            ))}
-          </TBody>
-        </Table>
-      </section>
-      <ProviderDialog practice={practice} open={open} onOpenChange={setOpen} />
-      <BulkUploadDialog what="providers" open={bulk} onOpenChange={setBulk} />
-    </>
-  );
-}
-
-/* ------------------------------------------------------------------------ */
-
-function DailySummaryTab({ practice }: { practice: Practice }) {
-  const data = useData();
-  const orders = data.orders.filter((o) => o.practiceId === practice.id);
-  const today = orders.filter((o) => o.appointment?.date === DEMO_TODAY);
-  const awaitingIns = orders.filter((o) => o.status === "new");
-  const finals = orders.filter((o) =>
-    ["result_finalized", "delivered"].includes(o.status),
-  );
-  return (
-    <div className="grid gap-4 xl:grid-cols-2">
-      <Section title="Who receives the daily summary">
-        <p className="mb-3 text-[12.5px] text-subtle">
-          Sent every weekday at 7:00 AM to the contacts switched on below.
-        </p>
-        <ul className="divide-y divide-hairline">
-          {practice.contacts.map((c) => (
-            <li
-              key={c.id}
-              className="flex items-center gap-3 py-2.5 text-[12.5px]"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="font-medium">{c.name}</p>
-                <p className="text-subtle">{c.email}</p>
-              </div>
-              <Toggle
-                checked={c.notify.dailySummary}
-                label={`Daily summary for ${c.name}`}
-                onChange={(v) => {
-                  data.upsertContact(practice.id, {
-                    ...c,
-                    notify: { ...c.notify, dailySummary: v },
-                  });
-                  toast.success(v ? "Daily summary on" : "Daily summary off", {
-                    description: c.name,
-                  });
-                }}
-              />
-            </li>
-          ))}
-        </ul>
-      </Section>
-      <Section title="Today's summary preview">
-        <div className="space-y-3 rounded-md border border-hairline bg-canvas p-4 text-[12.5px]">
-          <p className="font-semibold">
-            Diagone daily summary for {practice.name}
-          </p>
-          <div className="grid grid-cols-3 gap-2 text-center">
-            {[
-              ["Appointments today", today.length],
-              ["Awaiting insurance", awaitingIns.length],
-              ["Final reports ready", finals.length],
-            ].map(([l, v]) => (
-              <div key={l as string} className="rounded bg-surface p-2">
-                <p className="num text-lg font-semibold">{v}</p>
-                <p className="text-[11px] text-subtle">{l}</p>
-              </div>
-            ))}
-          </div>
-          <ul className="space-y-1">
-            {today.map((o) => (
-              <li key={o.id} className={cn("flex justify-between")}>
-                <span>
-                  {o.orderNumber} ·{" "}
-                  {fmtTime(windowById(o.appointment!.windowId)!.start)}
-                </span>
-                <span className="text-subtle">{o.tests.length} test(s)</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </Section>
-    </div>
   );
 }
 
