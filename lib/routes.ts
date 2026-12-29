@@ -1,4 +1,4 @@
-import type { Permission, RoleDefinition } from "@/types/rbac";
+import type { Permission, RoleDefinition, RoleKey } from "@/types/rbac";
 import { can, canAny, viewOf, type ViewKey } from "@/lib/rbac";
 
 /**
@@ -21,6 +21,8 @@ export interface RouteDef {
   /** Portal experiences that have this screen. */
   roles: ViewKey[];
   permission?: Permission;
+  /** Only these roles, by key, within the portal experiences above. The Super Admin's view is not limited. */
+  roleKeys?: RoleKey[];
   /** Any one of these is enough. */
   anyPermission?: Permission[];
   /** Full-screen flows hide the navigation rail. */
@@ -48,23 +50,10 @@ export const ROUTES: RouteDef[] = [
   {
     id: "dashboard",
     title: "Dashboard",
-    roles: [...ALL, ...PLATFORM],
+    // Real figures exist for the company owner and the Super Admin only. Other roles open Orders (OP8).
+    roles: ["operations", ...PLATFORM],
+    roleKeys: ["company_owner"],
     nav: { label: "Dashboard", icon: "LayoutDashboard", group: "main" },
-  },
-  {
-    id: "dashboard-revenue",
-    title: "Revenue",
-    roles: ["operations"],
-    permission: "billing:manage",
-    navParent: "dashboard",
-  },
-  {
-    id: "revenue-",
-    prefix: true,
-    title: "Revenue",
-    roles: ["operations"],
-    permission: "billing:manage",
-    navParent: "dashboard",
   },
   {
     id: "schedule",
@@ -283,8 +272,25 @@ export function matchRoute(path: string): RouteMatch {
 
 /** A route opens when the role's portal experience has the screen and the role holds its permission. */
 export function routeAllowed(def: RouteDef, role: RoleDefinition): boolean {
-  if (!def.roles.includes(viewOf(role))) return false;
+  const view = viewOf(role);
+  if (!def.roles.includes(view)) return false;
+  if (def.roleKeys && view !== "platform" && !def.roleKeys.includes(role.key))
+    return false;
   if (def.permission && !can(role, def.permission)) return false;
   if (def.anyPermission && !canAny(role, def.anyPermission)) return false;
   return true;
+}
+
+/**
+ * The screen a role starts on (OP8). The API's own choice when the role can open it, then Orders, then
+ * the first menu item it can open. Null when it can open none, so nothing sends it round in a loop.
+ */
+export function homeOf(role: RoleDefinition): string | null {
+  const opens = (path: string) => {
+    const { def } = matchRoute(path);
+    return !!def && routeAllowed(def, role);
+  };
+  if (opens(role.home)) return role.home;
+  if (opens("orders")) return "orders";
+  return ROUTES.find((r) => r.nav && routeAllowed(r, role))?.id ?? null;
 }

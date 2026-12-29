@@ -3,20 +3,13 @@
 import { FileText, Plus } from "lucide-react";
 import type { ApiOrder } from "@/lib/api-types";
 import type { OrderTest, TestFinding, TestReportWording } from "@/types/domain";
-import { Field, RadioGroup } from "@/components/shared/Form";
 import { Section } from "@/components/shared/Section";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { fmtStamp } from "@/lib/dates";
+import { hasImpression } from "@/lib/findings";
 import { resultFileUrl } from "@/lib/orders-api";
-import {
-  hasPart,
-  isOwn,
-  partName,
-  partText,
-  reportParts,
-} from "@/lib/report-parts";
-import { NA_OPTIONS } from "./DoctorTestResult";
+import { isOwn, partName, partText, reportParts } from "@/lib/report-parts";
+import { FindingFields } from "./FindingFields";
 import { RecordedAnswers, ValuesTable, valuesLine } from "./RecordedValues";
 
 /** One ordered test: what was recorded, then the doctor's own result and impression. */
@@ -26,17 +19,16 @@ export function TestFindingSection({
   finding,
   onChange,
   disabled,
-  error,
+  missing,
 }: {
   order: ApiOrder;
   test: OrderTest;
   finding: TestFinding;
   onChange: (finding: TestFinding) => void;
   disabled: boolean;
-  error: string | null;
+  missing: boolean;
 }) {
   const wording = t.record?.wording;
-  const hasImpression = hasPart(wording, "impression");
   const title = (
     <>
       {t.test.name}{" "}
@@ -51,7 +43,7 @@ export function TestFindingSection({
         <p className="text-[12.5px] text-muted">
           {t.declination
             ? `Patient declined: ${t.declination.reason}. ${t.declination.explanation}`
-            : "This test was not performed."}
+            : "This test was not performed. No reason was recorded."}
         </p>
       </Section>
     );
@@ -99,39 +91,14 @@ export function TestFindingSection({
           </button>
         ))}
         <Earlier order={order} test={t} />
-        <Field label="Result" optional={!wording?.resultRequired} error={error}>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <RadioGroup
-              name={`result-${t.id}`}
-              value={finding.result ?? ""}
-              onChange={(result) => set({ result })}
-              options={NA_OPTIONS}
-              disabled={disabled}
-            />
-            {finding.result && !disabled && (
-              <button
-                type="button"
-                className="text-primary hover:underline"
-                onClick={() => set({ result: null })}
-              >
-                Clear
-              </button>
-            )}
-          </div>
-        </Field>
-        {hasImpression && (
-          <Field label="Impression" htmlFor={`impression-${t.id}`} optional>
-            <Textarea
-              id={`impression-${t.id}`}
-              rows={3}
-              maxLength={4000}
-              disabled={disabled}
-              value={finding.impression}
-              onChange={(e) => set({ impression: e.target.value })}
-            />
-          </Field>
-        )}
-        {hasImpression && !disabled && !!wording?.phrases.length && (
+        <FindingFields
+          test={t}
+          finding={finding}
+          onChange={onChange}
+          disabled={disabled}
+          missing={missing}
+        />
+        {hasImpression(t) && !disabled && !!wording?.phrases.length && (
           <div className="space-y-1.5">
             <p className="text-subtle">Add a ready-made sentence</p>
             <div className="flex flex-wrap gap-2">

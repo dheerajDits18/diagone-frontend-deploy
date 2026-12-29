@@ -3,7 +3,7 @@
 import * as React from "react";
 import { FileText } from "lucide-react";
 import { toast } from "sonner";
-import type { DiagnosisReport, NormalAbnormal } from "@/types/domain";
+import type { DiagnosisReport, SignerCheck, TestFinding } from "@/types/domain";
 import type { ApiOrder } from "@/lib/api-types";
 import { useAuth } from "@/context/AuthContext";
 import { useCatalog } from "@/context/Catalog";
@@ -22,9 +22,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { documentUrl, orderApi, type ReportInput } from "@/lib/orders-api";
+import {
+  emptyFinding,
+  FIXED_FIELD,
+  fixedField,
+  isFindingMissing,
+  missingFindingsMessage,
+} from "@/lib/findings";
 import { patientName } from "@/lib/order-status";
 import { fmtStamp, fmtUS } from "@/lib/dates";
 import { emptyReport } from "@/lib/report";
+import { FindingFields, MissingFindings, NA_OPTIONS } from "./FindingFields";
 import {
   ClinicianDiagnoses,
   NotSignedYet,
@@ -37,14 +45,6 @@ import { PatientRecord } from "./PatientRecord";
 import { ReportDueLine } from "./ReportDueLine";
 import { SignDialog } from "./SignDialog";
 
-export const NA_OPTIONS: {
-  value: Exclude<NormalAbnormal, "">;
-  label: string;
-}[] = [
-  { value: "normal", label: "Normal" },
-  { value: "abnormal", label: "Abnormal" },
-];
-
 function Num({ n }: { n: number }) {
   return (
     <span className="mr-1.5 inline-grid size-5 place-items-center rounded-full bg-primary-soft text-[10.5px] font-semibold text-primary">
@@ -54,7 +54,7 @@ function Num({ n }: { n: number }) {
 }
 
 /** The fields the API saves. The version, signature and deliveries are the API's own. */
-function formOf(r: DiagnosisReport): ReportInput {
+function formOf(r: DiagnosisReport): Omit<ReportInput, "findings"> {
   const {
     medicalHistory,
     cstOption,
@@ -111,21 +111,50 @@ export function DoctorTestResult({
     ...emptyReport(),
     ...order.report,
   }));
+  /** The performed tests this form has no field for: each gets a result and impression of its own. */
+  const ownEntry = order.tests.filter(
+    (x) =>
+      x.status === "performed" &&
+      !fixedField(x) &&
+      // A report signed before these entries existed stays as it was.
+      (!finalized || r.findings?.some((f) => f.orderTestId === x.id)),
+  );
+  const [findings, setFindings] = React.useState<TestFinding[]>(() =>
+    ownEntry.map(
+      (x) =>
+        order.report?.findings?.find((f) => f.orderTestId === x.id) ??
+        emptyFinding(x.id),
+    ),
+  );
+  const findingOf = (id: string) =>
+    findings.find((f) => f.orderTestId === id) ?? emptyFinding(id);
   const [tried, setTried] = React.useState(false);
   const [preview, setPreview] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
-  const lab = useLabSigner(order);
-  /** Why the API refused this signer: kept on screen. */
-  const [blocked, setBlocked] = React.useState<string | null>(null);
+  /** Why the API refused this signer: kept on screen until a save goes through. */
+  const [refused, setRefused] = React.useState<SignerCheck | null>(null);
+  const lab = useLabSigner(order, refused);
 
   const t = (id: string) => order.tests.find((x) => x.test.code === id);
   const note = (id: string) => {
     const x = t(id);
     if (!x) return " (not ordered)";
     if (x.status === "declined" || x.status === "skipped")
-      return ` (Patient declined${x.declination ? `: ${x.declination.explanation || x.declination.reason}` : ""})`;
+      return ` (Not performed: ${x.declination ? x.declination.explanation || x.declination.reason : "no reason recorded"})`;
     return "";
   };
+
+  const missing = order.tests.filter((x) => {
+    if (x.status !== "performed") return false;
+    const field = fixedField(x);
+    return field
+      ? !r[field].trim()
+      : isFindingMissing(x, findingOf(x.id), true);
+  });
+  /** Set when this test was performed and its field on the form is still empty. */
+  const lacks = (code: keyof typeof FIXED_FIELD, message: string) =>
+    missing.some((x) => x.test.code === code) ? message : null;
+  const turnOn = "Enable interpretation, then select Normal or Abnormal";
 
   const errors = {
     medicalHistory: !r.medicalHistory.trim()
@@ -135,13 +164,17 @@ export function DoctorTestResult({
     ctsibResult:
       r.ctsibInterpretation && !r.ctsibResult
         ? "Select Normal or Abnormal"
-        : null,
+        : lacks("CTSIB", turnOn),
     tympResult:
       r.tympInterpretation && !r.tympResult
         ? "Select Normal or Abnormal"
-        : null,
+        : lacks("Tymp", turnOn),
     abrResult:
-      r.abrInterpretation && !r.abrResult ? "Select Normal or Abnormal" : null,
+      r.abrInterpretation && !r.abrResult
+        ? "Select Normal or Abnormal"
+        : lacks("ABR", turnOn),
+    ovempResult: lacks("oVEMP", "Select Normal or Abnormal"),
+    ecochgImpression: lacks("ECochG", "Write the impression"),
     recommendation: !r.recommendation.trim()
       ? "Recommendation can't be blank"
       : null,
@@ -156,12 +189,13 @@ export function DoctorTestResult({
     setBusy(true);
     try {
       onChanged(await work());
+      setRefused(null);
       done();
     } catch (e) {
       // The API client has already toasted the failure; a signer refusal also stays on screen.
       const refusal = signerRefusal(e);
       if (refusal) {
-        setBlocked(refusal);
+        setRefused(refusal);
         setPreview(false);
       }
     } finally {
@@ -171,7 +205,7 @@ export function DoctorTestResult({
 
   const save = () =>
     void run(
-      () => orderApi.saveReport(order.id, formOf(r)),
+      () => orderApi.saveReport(order.id, { ...formOf(r), findings }),
       () =>
         toast.success("Diagnosis saved", {
           description: "Draft saved. Submit when ready to sign.",
@@ -179,6 +213,7 @@ export function DoctorTestResult({
     );
   const submit = () => {
     setTried(true);
+    if (missing.length) return toast.error(missingFindingsMessage(missing));
     if (Object.values(errors).some(Boolean))
       return toast.error("Please complete the highlighted fields");
     setPreview(true);
@@ -187,11 +222,15 @@ export function DoctorTestResult({
     void run(
       // The name on the signature comes from the signed-in account on the server.
       () =>
-        orderApi.finalizeReport(order.id, formOf(r), {
-          signerName: def.persona.name,
-          signerRole: "doctor",
-          image: null,
-        }),
+        orderApi.finalizeReport(
+          order.id,
+          { ...formOf(r), findings },
+          {
+            signerName: def.persona.name,
+            signerRole: "doctor",
+            image: null,
+          },
+        ),
       () => {
         setPreview(false);
         toast.success("Report signed", {
@@ -262,7 +301,8 @@ export function DoctorTestResult({
             order. It has not been sent by email or fax.
           </Banner>
         )}
-        {!finalized && <SignerBanners lab={lab} blocked={blocked} />}
+        {!finalized && <SignerBanners lab={lab} />}
+        {tried && !dis && <MissingFindings tests={missing} />}
         {!finalized && order.results?.dueDate && (
           <ReportDueLine results={order.results} />
         )}
@@ -350,7 +390,7 @@ export function DoctorTestResult({
                       <Num n={4} />
                       Clinical Test of Sensory Interaction on Balance Impression
                       <span className="font-normal text-subtle">
-                        {note("ctsib")}
+                        {note("CTSIB")}
                       </span>
                     </>
                   }
@@ -390,7 +430,7 @@ export function DoctorTestResult({
                       <Num n={6} />
                       Tympanometry Impression
                       <span className="font-normal text-subtle">
-                        {note("tymp")}
+                        {note("Tymp")}
                       </span>
                     </>
                   }
@@ -430,7 +470,7 @@ export function DoctorTestResult({
                       <Num n={8} />
                       Otoacoustic Emission Impression
                       <span className="font-normal text-subtle">
-                        {note("oae")}
+                        {note("OAE")}
                       </span>
                     </>
                   }
@@ -448,7 +488,7 @@ export function DoctorTestResult({
                       <Num n={9} />
                       Auditory Brain Response Impression
                       <span className="font-normal text-subtle">
-                        {note("abr")}
+                        {note("ABR")}
                       </span>
                     </>
                   }
@@ -488,10 +528,11 @@ export function DoctorTestResult({
                       <Num n={11} />
                       oVEMP
                       <span className="font-normal text-subtle">
-                        {note("ovemp")}
+                        {note("oVEMP")}
                       </span>
                     </>
                   }
+                  error={E("ovempResult")}
                 >
                   <RadioGroup
                     name="ovemp"
@@ -539,13 +580,36 @@ export function DoctorTestResult({
                       <Num n={14} />
                       Electrocochleography Impression
                       <span className="font-normal text-subtle">
-                        {note("ecochg")}
+                        {note("ECochG")}
                       </span>
                     </>
                   }
+                  error={E("ecochgImpression")}
                 >
-                  {textarea("ecochgImpression", "SP/AP ratio and impression")}
+                  {textarea(
+                    "ecochgImpression",
+                    "SP/AP ratio and impression",
+                    E("ecochgImpression"),
+                  )}
                 </Field>
+                {ownEntry.map((x) => (
+                  <FindingFields
+                    key={x.id}
+                    test={x}
+                    label={x.test.name}
+                    finding={findingOf(x.id)}
+                    onChange={(next) =>
+                      setFindings((all) =>
+                        all.map((f) =>
+                          f.orderTestId === next.orderTestId ? next : f,
+                        ),
+                      )
+                    }
+                    disabled={dis}
+                    missing={tried && missing.includes(x)}
+                    isFixedForm
+                  />
+                ))}
                 <Field
                   label={
                     <>

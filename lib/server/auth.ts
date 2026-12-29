@@ -666,7 +666,8 @@ const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
   // Booking times; and the schedule screens: sessions (scoped by the API) and capacity (operations).
   {
     method: "GET",
-    pattern: /^scheduling\/(suggestions|availability|calendar|capacity)$/,
+    pattern:
+      /^scheduling\/(suggestions|availability|no-free-time|calendar|capacity)$/,
   },
   { method: "GET", pattern: /^orders(\/[\w-]+)?$/ },
   { method: "POST", pattern: /^orders$/ },
@@ -740,6 +741,8 @@ const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
   },
   { method: "POST", pattern: /^company\/deadlines\/closed-days$/ },
   { method: "DELETE", pattern: /^company\/deadlines\/closed-days\/[\w-]+$/ },
+  // The owner's dashboard figures (OP1): the API takes the company from the token.
+  { method: "GET", pattern: /^company\/performance$/ },
   // The test builder (TB4): the caller's own company again.
   { method: "POST", pattern: /^company\/report-images$/ },
   { method: "GET", pattern: /^company\/report-images\/[\w-]+$/ },

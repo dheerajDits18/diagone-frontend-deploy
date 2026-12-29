@@ -2,11 +2,13 @@
 
 import * as React from "react";
 import { ChevronLeft, ChevronRight, MapPin } from "lucide-react";
-import type { ISODate } from "@/types/domain";
+import type { DiagoneLocation, ISODate } from "@/types/domain";
 import type { DayAvailability, LocationSuggestions } from "@/lib/api-types";
 import { fmtTime, todayISO } from "@/lib/dates";
 import { todayIn } from "@/lib/deadlines";
+import { noFreeTimeMessage } from "@/lib/no-free-time";
 import { cn } from "@/lib/utils";
+import { useCatalog } from "@/context/Catalog";
 import { Field } from "@/components/shared/Form";
 import { Banner } from "@/components/shared/Section";
 import { Button } from "@/components/ui/button";
@@ -17,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { Availability } from "../useAvailability";
+import { useNoFreeTime, type Availability } from "../useAvailability";
 
 interface Props {
   suggestions: LocationSuggestions["items"];
@@ -29,7 +31,7 @@ interface Props {
   windowId: string;
   setWindowId: (v: string) => void;
   availability: Availability;
-  hasTests: boolean;
+  testIds: string[];
 }
 
 const MONTH_FORMAT = new Intl.DateTimeFormat("en-US", {
@@ -55,8 +57,10 @@ export function StepAppointment({
   windowId,
   setWindowId,
   availability,
-  hasTests,
+  testIds,
 }: Props) {
+  const catalog = useCatalog();
+  const hasTests = testIds.length > 0;
   const byDate = React.useMemo(
     () => new Map(availability.days.map((d) => [d.date, d])),
     [availability.days],
@@ -66,7 +70,23 @@ export function StepAppointment({
     [availability.days],
   );
   const [month, setMonth] = React.useState((date || todayISO()).slice(0, 7));
-  const loc = suggestions.find((s) => s.location.id === locationId)?.location;
+  const nothingFree =
+    hasTests &&
+    !!locationId &&
+    availability.status === "ready" &&
+    openDates.length === 0;
+  const why = useNoFreeTime(locationId, testIds, nothingFree);
+  const loc =
+    suggestions.find((s) => s.location.id === locationId)?.location ??
+    catalog.location(locationId);
+  // The list holds the nearest locations in the clinic's state. The chosen one, and the one offered
+  // instead, are always in it, so the clinic can pick them.
+  const extra = [loc, why.data?.suggestion].filter(
+    (l, i, all) =>
+      !!l &&
+      all.findIndex((x) => x?.id === l.id) === i &&
+      !suggestions.some((s) => s.location.id === l.id),
+  ) as DiagoneLocation[];
   const today = loc ? todayIn(loc.timeZone) : todayISO();
   const lastMonth =
     availability.days.at(-1)?.date.slice(0, 7) ?? todayISO().slice(0, 7);
@@ -120,6 +140,11 @@ export function StepAppointment({
                   {i === 0 ? " · Nearest" : ""}
                 </SelectItem>
               ))}
+              {extra.map((l) => (
+                <SelectItem key={l.id} value={l.id}>
+                  {l.name} · {l.address.city}, {l.address.state}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </Field>
@@ -130,19 +155,28 @@ export function StepAppointment({
             </Banner>
           </div>
         )}
-        {locationId &&
-          hasTests &&
-          availability.status === "ready" &&
-          openDates.length === 0 && (
-            <div className="mt-3">
-              <Banner
-                tone="warning"
-                title="No time is free for these tests here"
-              >
-                Pick another location, or split the tests into two orders.
-              </Banner>
-            </div>
-          )}
+        {nothingFree && (
+          <div className="mt-3">
+            <Banner tone="warning" title="No time is free for these tests here">
+              {why.status === "loading"
+                ? "Checking why…"
+                : why.data && loc
+                  ? (noFreeTimeMessage(why.data, loc.name) ?? (
+                      <>
+                        A time has just become free.{" "}
+                        <button
+                          type="button"
+                          className="font-medium text-primary underline"
+                          onClick={availability.reload}
+                        >
+                          Show it
+                        </button>
+                      </>
+                    ))
+                  : "Pick another location, or split the tests into two orders."}
+            </Banner>
+          </div>
+        )}
       </section>
       <section className="rounded-md border border-hairline bg-surface p-5">
         <h2 className="mb-4 text-[15px] font-semibold">

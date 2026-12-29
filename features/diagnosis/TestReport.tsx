@@ -4,7 +4,7 @@ import * as React from "react";
 import { FileText, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import type { ApiOrder } from "@/lib/api-types";
-import type { DiagnosisReport, TestFinding } from "@/types/domain";
+import type { DiagnosisReport, SignerCheck, TestFinding } from "@/types/domain";
 import { useAuth } from "@/context/AuthContext";
 import { useCatalog } from "@/context/Catalog";
 import { PageBody, PageHeader } from "@/components/shared/PageHeader";
@@ -22,10 +22,15 @@ import {
 } from "@/components/ui/select";
 import { openCorrection } from "@/lib/corrections";
 import { fmtStamp, fmtUS } from "@/lib/dates";
+import {
+  emptyFinding,
+  isFindingMissing,
+  missingFindingsMessage,
+} from "@/lib/findings";
 import { patientName } from "@/lib/order-status";
 import { documentUrl, orderApi, type TestReportInput } from "@/lib/orders-api";
 import { emptyReport } from "@/lib/report";
-import { NA_OPTIONS } from "./DoctorTestResult";
+import { MissingFindings, NA_OPTIONS } from "./FindingFields";
 import {
   ClinicianDiagnoses,
   NotSignedYet,
@@ -84,19 +89,16 @@ export function TestReport({
   const [findings, setFindings] = React.useState<TestFinding[]>(() =>
     performed.map(
       (t) =>
-        order.report?.findings?.find((f) => f.orderTestId === t.id) ?? {
-          orderTestId: t.id,
-          result: null,
-          impression: "",
-        },
+        order.report?.findings?.find((f) => f.orderTestId === t.id) ??
+        emptyFinding(t.id),
     ),
   );
   const [tried, setTried] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [dialog, setDialog] = React.useState<"sign" | "send-back" | null>(null);
-  const lab = useLabSigner(order);
-  /** Why the API refused this signer: kept on screen. */
-  const [blocked, setBlocked] = React.useState<string | null>(null);
+  /** Why the API refused this signer: kept on screen until a save goes through. */
+  const [refused, setRefused] = React.useState<SignerCheck | null>(null);
+  const lab = useLabSigner(order, refused);
   const disabled =
     finalized || !!correction || busy || lab.doctorBeside || lab.mayNotWrite;
   const set = (change: Partial<Form>) => setForm((f) => ({ ...f, ...change }));
@@ -112,12 +114,12 @@ export function TestReport({
       : { recommendation: "Recommendation can't be blank" }),
   };
   const E = (k: keyof Form) => (tried ? (errors[k] ?? null) : null);
-  const openResults = findings
-    .filter((f) => {
-      const t = performed.find((x) => x.id === f.orderTestId);
-      return !f.result && t?.record?.wording.resultRequired;
-    })
-    .map((f) => f.orderTestId);
+  const missing = performed.filter((t) =>
+    isFindingMissing(
+      t,
+      findings.find((f) => f.orderTestId === t.id),
+    ),
+  );
 
   const input = (): TestReportInput => {
     const { cstOption, cstImpression, cstResult, ...rest } = form;
@@ -134,13 +136,14 @@ export function TestReport({
     setBusy(true);
     try {
       onChanged(await work());
+      setRefused(null);
       setDialog(null);
       done();
     } catch (e) {
       // The API client has already toasted the failure; a signer refusal also stays on screen.
       const refusal = signerRefusal(e);
       if (refusal) {
-        setBlocked(refusal);
+        setRefused(refusal);
         setDialog(null);
       }
     } finally {
@@ -157,7 +160,8 @@ export function TestReport({
     );
   const submit = () => {
     setTried(true);
-    if (Object.keys(errors).length || openResults.length)
+    if (missing.length) return toast.error(missingFindingsMessage(missing));
+    if (Object.keys(errors).length)
       return toast.error("Please complete the highlighted fields");
     setDialog("sign");
   };
@@ -256,9 +260,8 @@ export function TestReport({
             order. It has not been sent by email or fax.
           </Banner>
         )}
-        {!finalized && !correction && (
-          <SignerBanners lab={lab} blocked={blocked} />
-        )}
+        {!finalized && !correction && <SignerBanners lab={lab} />}
+        {tried && !disabled && <MissingFindings tests={missing} />}
         {correction && (
           <Banner
             title={`Sent back to the technician on ${fmtStamp(correction.sentBackAt)}`}
@@ -298,11 +301,8 @@ export function TestReport({
                     order={order}
                     test={t}
                     finding={
-                      findings.find((f) => f.orderTestId === t.id) ?? {
-                        orderTestId: t.id,
-                        result: null,
-                        impression: "",
-                      }
+                      findings.find((f) => f.orderTestId === t.id) ??
+                      emptyFinding(t.id)
                     }
                     onChange={(next) =>
                       setFindings((all) =>
@@ -312,7 +312,7 @@ export function TestReport({
                       )
                     }
                     disabled={disabled}
-                    error={tried && openResults.includes(t.id) ? choose : null}
+                    missing={tried && missing.includes(t)}
                   />
                 ))}
                 <Section title="Summary">
