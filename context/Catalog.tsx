@@ -70,8 +70,8 @@ export function CatalogProvider({ children }: { children: React.ReactNode }) {
       // and the other calls then reuse the new token without racing each other.
       const reference = await api.get<Reference>("reference");
       const [practices, providers, patients] = await Promise.all([
-        api.get<Practice[]>("practices"),
-        api.get<ReferringProvider[]>("providers"),
+        listAll<Practice>("practices"),
+        listAll<ReferringProvider>("providers"),
         listAll<Patient>("patients"),
       ]);
       return { reference, practices, providers, patients };
