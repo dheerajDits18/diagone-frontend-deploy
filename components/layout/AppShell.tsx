@@ -14,10 +14,9 @@ import { TopBar } from "./TopBar";
 import { RouteOutlet } from "./RouteOutlet";
 import { SignInScreen } from "./SessionTimer";
 import { LinkWhileSignedIn } from "./LinkWhileSignedIn";
-import { TasksPanel, NotificationsPanel } from "./Panels";
 
 function RoleGuard() {
-  const { roleKey, def, locked, apiAuthenticated } = useAuth();
+  const { roleKey, def, features, locked, apiAuthenticated } = useAuth();
   const { match, navigate } = useRouter();
   const previousRole = React.useRef(roleKey);
 
@@ -31,7 +30,7 @@ function RoleGuard() {
     } else if (!match.path) {
       navigate(def.home);
     } else if (previousRole.current !== roleKey) {
-      if (match.def && !routeAllowed(match.def, def)) {
+      if (match.def && !routeAllowed(match.def, def, features)) {
         toast.info("Redirected to your home page", {
           description: `${def.label} cannot open ${match.def.title.toLowerCase()}.`,
         });
@@ -43,19 +42,16 @@ function RoleGuard() {
       }
     }
     previousRole.current = roleKey;
-  }, [roleKey, def, locked, apiAuthenticated, match, navigate]);
+  }, [roleKey, def, features, locked, apiAuthenticated, match, navigate]);
 
   return null;
 }
 
 function Frame() {
   const [collapsed, setCollapsed] = React.useState(false);
-  const [panel, setPanel] = React.useState<"tasks" | "notifications" | null>(
-    null,
-  );
   const [mobileOpenOn, setMobileOpenOn] = React.useState<string | null>(null);
   const { match } = useRouter();
-  const { def: roleDef, authReady, locked, pendingLink } = useAuth();
+  const { def: roleDef, features, authReady, locked, pendingLink } = useAuth();
 
   if (!authReady) {
     return (
@@ -73,7 +69,7 @@ function Frame() {
 
   const mobileOpen = mobileOpenOn === match.path;
   const fullscreen = Boolean(
-    match.def?.fullscreen && routeAllowed(match.def, roleDef),
+    match.def?.fullscreen && routeAllowed(match.def, roleDef, features),
   );
 
   return (
@@ -106,24 +102,11 @@ function Frame() {
         </DialogPrimitive.Portal>
       </DialogPrimitive.Root>
       <div className="flex min-w-0 flex-1 flex-col">
-        {!fullscreen && (
-          <TopBar
-            onMenu={() => setMobileOpenOn(match.path)}
-            onOpenPanel={setPanel}
-          />
-        )}
+        {!fullscreen && <TopBar onMenu={() => setMobileOpenOn(match.path)} />}
         <main className="w-full flex-1">
           <RouteOutlet />
         </main>
       </div>
-      <TasksPanel
-        open={panel === "tasks"}
-        onOpenChange={(open) => setPanel(open ? "tasks" : null)}
-      />
-      <NotificationsPanel
-        open={panel === "notifications"}
-        onOpenChange={(open) => setPanel(open ? "notifications" : null)}
-      />
       <RoleGuard />
     </div>
   );

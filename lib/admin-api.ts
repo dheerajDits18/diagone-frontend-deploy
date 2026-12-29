@@ -4,6 +4,7 @@ import type {
   Company,
   CompanyStatus,
   InvitationState,
+  PlatformFeatures,
   PlatformOverview,
 } from "@/types/domain";
 import type {
@@ -61,6 +62,10 @@ const rolesPath = (companyId?: string) =>
 
 export const adminApi = {
   overview: () => api.get<PlatformOverview>("admin/overview"),
+  features: () => api.get<PlatformFeatures>("admin/features"),
+  /** Applies to every company at once. Switches left out do not change. */
+  updateFeatures: (body: Partial<PlatformFeatures>) =>
+    api.patch<PlatformFeatures>("admin/features", body),
   companies: (query: CompanyQuery = {}): Promise<Paged<Company>> =>
     api.list<Company>("admin/companies", { ...query }),
   company: (id: string) =>

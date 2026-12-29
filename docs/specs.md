@@ -46,6 +46,7 @@ Where documents disagree, the Dated Plan wins. Where a document and the code dis
 - **Suspended company:** sign-in answers `COMPANY_SUSPENDED` (403) after a correct password; existing access and refresh tokens stop working.
 - **Roles:** each company holds a copy of the templates, made when it is created (D5). Built-in roles now include `company_owner`: operations permissions plus `user:manage`, `role:manage` and `practice:admin`.
 - **Closed modules (D4):** intake, billing, messages, tasks, notifications, the old dashboard and training are not registered and answer 404.
+- **Unfinished screens (SA14):** `GET` and `PATCH /admin/features` read and set `{ fax, invoice }`, kept in the `app_setting` row `features` (no row means off) and sent to every user as `SessionProfile.features`. In the frontend a route names its switch with `feature` in `lib/routes.ts`. The switches only show or hide screens: they still hold sample data, and the closed modules stay closed.
 
 ## 2. Order status
 

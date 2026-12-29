@@ -4,7 +4,7 @@ import * as React from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useData } from "@/context/DataStore";
 import { replaceTo, useRouter } from "@/context/Router";
-import { routeAllowed } from "@/lib/routes";
+import { routeAllowed, switchedOff } from "@/lib/routes";
 import {
   PageSkeleton,
   ScheduleSkeleton,
@@ -55,7 +55,7 @@ function GoTo({ path }: { path: string }) {
 }
 
 function RouteContent() {
-  const { role, roleKey, def: roleDef } = useAuth();
+  const { role, roleKey, def: roleDef, features } = useAuth();
   const data = useData();
   const { match } = useRouter();
   // Order screens load from the API and show their own loading state; the others still fake a short load.
@@ -83,11 +83,14 @@ function RouteContent() {
   );
   const loading = simulated && !isLive;
   const def = match.def;
-  const allowed = def ? routeAllowed(def, roleDef) : false;
+  const allowed = def ? routeAllowed(def, roleDef, features) : false;
 
   if (!def) return <NotFound />;
   // An old /dashboard link opens the role's own first screen. It is not a refused attempt (OP8).
   if (!allowed && def.id === "dashboard" && roleDef.home !== "dashboard")
+    return <GoTo path={roleDef.home} />;
+  // An old link to a screen that is switched off does the same, for every role (SA14).
+  if (switchedOff(def, features) && roleDef.home !== match.path)
     return <GoTo path={roleDef.home} />;
   if (!allowed)
     return (
