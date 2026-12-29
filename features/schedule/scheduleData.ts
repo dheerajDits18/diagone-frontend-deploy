@@ -14,6 +14,8 @@ export interface LocationDay {
 
 export interface DaySummary {
   date: ISODate;
+  /** The day was closed after visits were booked. Only locations with visits are listed. */
+  closed: boolean;
   locations: LocationDay[];
   open: number;
   booked: number;
@@ -33,7 +35,8 @@ export function needsAttention(s: CalendarSession): boolean {
 
 /**
  * One day of the operations schedule, from the API's capacity and calendar. Nothing here works out
- * slots: capacity, booked and free come from the API. A day the API does not list is closed.
+ * slots: capacity, booked and free come from the API. A day the API does not list is closed; a closed
+ * day that still has visits is listed with `closed`.
  */
 export function summarizeDay(
   date: ISODate,
@@ -42,7 +45,11 @@ export function summarizeDay(
   locationIds: Set<string>,
 ): DaySummary {
   const locations: LocationDay[] = (capacity?.locations ?? [])
-    .filter((l) => locationIds.has(l.locationId))
+    .filter(
+      (l) =>
+        locationIds.has(l.locationId) &&
+        (!capacity?.closed || l.windows.some((w) => w.booked > 0)),
+    )
     .map((l) => ({
       locationId: l.locationId,
       windows: l.windows,
@@ -65,6 +72,7 @@ export function summarizeDay(
   const appts = locations.flatMap((l) => l.sessions);
   return {
     date,
+    closed: capacity?.closed ?? false,
     locations,
     open,
     booked,

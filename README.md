@@ -26,13 +26,13 @@ The demo clock is fixed at **Tue 15 Dec 2026, 09:30**, so holds, deadlines and o
 
 The active role always comes from `/auth/me`; there is no local role switcher. The roles from the brief map to Diagone's model like this:
 
-| Brief role | Diagone role | Persona | Scope |
-| --- | --- | --- | --- |
-| Clinic Admin, Front-Desk Staff | Clinic Admin / Staff | Ana Torres, Lakeside ENT | Own practice's orders, patients, reports, settings |
-| Doctor | Referring Doctor | Dr. Maya Patel | Orders they referred; diagnosis worklist; sign and finalize reports |
-| Equipment / Test Provider | Diagone Technician | Jordan Lee, Austin South | Assigned appointments only; runs tests, uploads results |
-| (added) | Diagone Operations / Admin | Priya Natarajan | All orders, insurance, booking, intake, schedule, delivery, invoices, audit |
-| (added) | Super Admin | Morgan Hale, Diagone HQ | Everything, plus Roles & permissions |
+| Brief role                     | Diagone role               | Persona                  | Scope                                                                       |
+| ------------------------------ | -------------------------- | ------------------------ | --------------------------------------------------------------------------- |
+| Clinic Admin, Front-Desk Staff | Clinic Admin / Staff       | Ana Torres, Lakeside ENT | Own practice's orders, patients, reports, settings                          |
+| Doctor                         | Referring Doctor           | Dr. Maya Patel           | Orders they referred; diagnosis worklist; sign and finalize reports         |
+| Equipment / Test Provider      | Diagone Technician         | Jordan Lee, Austin South | Assigned appointments only; runs tests, uploads results                     |
+| (added)                        | Diagone Operations / Admin | Priya Natarajan          | All orders, insurance, booking, intake, schedule, delivery, invoices, audit |
+| (added)                        | Super Admin                | Morgan Hale, Diagone HQ  | Everything, plus Roles & permissions                                        |
 
 Switching roles re-checks the current route. If the new role cannot see it, you are sent to that role's dashboard and a toast says why.
 
@@ -41,34 +41,34 @@ Switching roles re-checks the current route. If the new role cannot see it, you 
 Roles and permissions are data, not code. They live in the data store (`roles`, `permissions`), mirroring the API's `role`, `permission` and `role_permission` tables, and use the same contract (`types/rbac.ts` is identical to the backend's `src/contracts/rbac.ts`).
 
 - **Super Admin** passes every permission check, including permissions created later. Its role cannot be edited or deleted.
-- **Roles & permissions** (admin menu, needs `role:manage`) lists every role. *New role* sets a name, key, data scope (own practice, assigned sessions, Diagone locations or everything) and ticks permissions grouped by module. Built-in roles can be edited but not deleted. A non-Super Admin can only grant permissions they hold.
+- **Roles & permissions** (admin menu, needs `role:manage`) lists every role. _New role_ sets a name, key, data scope (own practice, assigned sessions, Diagone locations or everything) and ticks permissions grouped by module. Built-in roles can be edited but not deleted. A non-Super Admin can only grant permissions they hold.
 - The **Permissions** tab adds custom `module:action` keys and can grant them to roles straight away.
 - The authenticated user's role and permissions control route access. Role editing screens still use the local mock store until their management APIs are connected.
 - Route guards (`lib/routes.ts` → `routeAllowed`) and `useAuth().can()` read the live role, so permission edits apply immediately.
-- *Users → Add new* has a **Portal access** field that assigns a role to the user.
+- _Users → Add new_ has a **Portal access** field that assigns a role to the user.
 
 ## Screens
 
 The layout, forms and fields follow the Topple mockup PDF (navy sidebar, blue primary actions, red tab underline), with Diagone's own rules wherever the two differ.
 
-| Module | Who sees it | What it has |
-| --- | --- | --- |
-| Dashboard | All | Role-specific KPIs, charts, upcoming appointments, revenue by practice (ops) |
-| Schedule | Ops, clinic, technician | Ops month/week/day with open and booked counts per location, create slot, bulk upload; clinic month list; technician week grid |
-| Orders | All | Role-specific columns, status/location/date filters, attachment menu, order detail tabs (Appointment, Patient info, Order info, Insurance, Documents, Activity log) |
-| New order | Clinic, ops | Full-screen 5-step wizard: patient, tests and ICD codes, location and time, uploads, review. Save as draft |
-| Fax | Ops | Inbox and processed tabs, caller ID matching, tags, place order from a fax in a split-screen view |
-| Test result | Technician | Medical history questionnaire with signatures, per-test performed or declined with declination signature, PDF uploads, preview and submit |
-| Diagnosis | Doctor | 15-field diagnosis form beside the read-only test results, preview, confirm and finalize |
-| Practices | Ops, clinic | Practice list, practice detail (overview, contacts, roles, locations, documents, pricing), onboarding wizard, providers, patients, daily summary |
-| Users | Ops | Users, groups, role permission matrix, activity log |
-| Invoice | Ops | Generate, issue, void, mark settled offline, export CSV |
-| Tasks, Notifications | All | Order follow-ups and workflow notifications |
+| Module               | Who sees it             | What it has                                                                                                                                                         |
+| -------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dashboard            | All                     | Role-specific KPIs, charts, upcoming appointments, revenue by practice (ops)                                                                                        |
+| Schedule             | Ops, clinic, technician | Ops month/week/day with open and booked counts per location, create slot, bulk upload; clinic month list; technician week grid                                      |
+| Orders               | All                     | Role-specific columns, status/location/date filters, attachment menu, order detail tabs (Appointment, Patient info, Order info, Insurance, Documents, Activity log) |
+| New order            | Clinic, ops             | Full-screen 5-step wizard: patient, tests and ICD codes, location and time, uploads, review. Save as draft                                                          |
+| Fax                  | Ops                     | Inbox and processed tabs, caller ID matching, tags, place order from a fax in a split-screen view                                                                   |
+| Test result          | Technician              | Medical history questionnaire with signatures, per-test performed or declined with declination signature, PDF uploads, preview and submit                           |
+| Diagnosis            | Doctor                  | 15-field diagnosis form beside the read-only test results, preview, confirm and finalize                                                                            |
+| Practices            | Ops, clinic             | Practice list, practice detail (overview, contacts, roles, locations, documents, pricing), onboarding wizard, providers, patients, daily summary                    |
+| Users                | Ops                     | Users, groups, role permission matrix, activity log                                                                                                                 |
+| Invoice              | Ops                     | Generate, issue, void, mark settled offline, export CSV                                                                                                             |
+| Tasks, Notifications | All                     | Order follow-ups and workflow notifications                                                                                                                         |
 
 ## Order workflow
 
 1. **Clinic**: New order. Five steps cover the patient, tests, location (nearest in the same state), time (5 pooled 90-minute windows) and review.
-2. **Operations**: Order detail, Insurance tab. Verify per test. The booking is held until the deadline 2 business days before and released 1 business day before if not covered.
+2. **Operations**: Order detail, Insurance tab. Verify per test. The booking is held until the decision deadline and released if not confirmed. By default these are 2 and 1 business days before the visit; the company owner can change them on the Settings tab of Company profile.
 3. **Operations**: Confirm with the patient (call-patient banner) and assign a technician by location and skills.
 4. **Operations**: Fax. Turn a fax referral into an order; the operator picks the date, time and technician.
 5. **Technician**: Perform test. Medical history, performed or declined per test, PDF uploads, e-signatures, submit.
