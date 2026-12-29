@@ -138,7 +138,7 @@ function Figures({ data }: { data: CompanyPerformance }) {
         <Tile
           title="Waiting for a signature"
           value={reports.waiting}
-          caption="Now, whatever the period"
+          caption="Now, including results sent back to be corrected"
         />
         <Tile
           title="Overdue"

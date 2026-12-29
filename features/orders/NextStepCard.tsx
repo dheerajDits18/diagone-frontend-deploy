@@ -1,7 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { ArrowRight, CheckCircle2, Hourglass } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Hourglass,
+} from "lucide-react";
 import { toast } from "sonner";
 import type { StepAction } from "@/types/domain";
 import type { ApiOrder } from "@/lib/api-types";
@@ -13,6 +18,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { openCorrection } from "@/lib/corrections";
 import { fmtStamp, fmtStampIn } from "@/lib/dates";
 import { documentUrl, orderApi } from "@/lib/orders-api";
+import { cn } from "@/lib/utils";
 
 interface Props {
   order: ApiOrder;
@@ -20,11 +26,12 @@ interface Props {
   onInsurance: () => void;
   onAssign: () => void;
   onMove: () => void;
+  onMoveToToday: () => void;
   onCancel: () => void;
 }
 
 /**
- * The order's one next step, at the top of its page (NS1 to NS5). The API decides the step, who does it
+ * The order's warnings and its one next step, at the top of its page (NS1 to NS10). The API decides the step, who does it
  * and which buttons this person gets. This card only says where each button goes.
  */
 export function NextStepCard(props: Props) {
@@ -68,6 +75,7 @@ export function NextStepCard(props: Props) {
         "Switched to self-pay",
       ),
     move_visit: props.onMove,
+    move_to_today: props.onMoveToToday,
     cancel_order: props.onCancel,
     record_call: () =>
       void save(
@@ -89,17 +97,21 @@ export function NextStepCard(props: Props) {
   const actions = step.actions.filter(
     (a) => a.key !== "view_report" || isSigner || pdf,
   );
-  const Icon = !step.who
-    ? CheckCircle2
-    : actions.length
-      ? ArrowRight
-      : Hourglass;
+  // On a coming visit operations may still move it to today, but there is nothing they have to do.
+  const isWaiting = !actions.length || step.code === "wait_for_visit";
+  const Icon = !step.who ? CheckCircle2 : isWaiting ? Hourglass : ArrowRight;
 
   return (
     <section
       aria-labelledby="next-step"
       className="rounded-md border border-sky-200 bg-[#e6f6fb] px-5 py-4"
     >
+      <Warnings
+        order={order}
+        offered={actions.map((a) => a.key)}
+        busy={busy}
+        run={run}
+      />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <Icon className="size-5 shrink-0 text-primary" aria-hidden />
         <div className="min-w-0 flex-1 basis-64">
@@ -109,7 +121,7 @@ export function NextStepCard(props: Props) {
           </h2>
           {step.who && (
             <p className="mt-0.5 text-[12.5px] text-muted">
-              {actions.length ? "Who: " : "Waiting for: "}
+              {isWaiting ? "Waiting for: " : "Who: "}
               <span className="font-medium text-ink">{step.who}</span>
             </p>
           )}
@@ -124,7 +136,7 @@ export function NextStepCard(props: Props) {
                 variant={
                   a.key === "cancel_order"
                     ? "destructive-outline"
-                    : i === 0
+                    : i === 0 && !isWaiting
                       ? "default"
                       : "outline"
                 }
@@ -170,6 +182,55 @@ export function NextStepCard(props: Props) {
         </DialogContent>
       </Dialog>
     </section>
+  );
+}
+
+/**
+ * What is wrong now, above the next step (NS8). The API decides which warnings this person gets and
+ * their buttons. A button the next step already has is not shown twice.
+ */
+function Warnings({
+  order,
+  offered,
+  busy,
+  run,
+}: {
+  order: ApiOrder;
+  offered: StepAction[];
+  busy: boolean;
+  run: Record<StepAction, () => void>;
+}) {
+  if (!order.warnings?.length) return null;
+  return (
+    <ul aria-label="Warnings" className="mb-3 space-y-2">
+      {order.warnings.map((w) => (
+        <li
+          key={w.code}
+          className={cn(
+            "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border px-3 py-2 text-[13px] font-medium",
+            w.code === "report_late"
+              ? "border-rose-200 bg-rose-50 text-rose-800"
+              : "border-amber-200 bg-amber-50 text-amber-900",
+          )}
+        >
+          <AlertTriangle className="size-4 shrink-0" aria-hidden />
+          <span className="min-w-0 flex-1 basis-56">{w.title}</span>
+          {w.actions
+            .filter((a) => !offered.includes(a.key))
+            .map((a) => (
+              <Button
+                key={a.key}
+                size="sm"
+                variant="outline"
+                disabled={busy}
+                onClick={run[a.key]}
+              >
+                {a.label}
+              </Button>
+            ))}
+        </li>
+      ))}
+    </ul>
   );
 }
 
