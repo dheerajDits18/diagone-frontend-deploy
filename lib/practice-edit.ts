@@ -15,7 +15,16 @@ const EDITABLE = [
   "workingHours",
 ] as const;
 
-type Editable = (typeof EDITABLE)[number];
+/** What only the company (`practice:admin`) may change as well. */
+const ADMIN_EDITABLE = [
+  ...EDITABLE,
+  "status",
+  "billingType",
+  "requiresTwoFactor",
+  "transactionId",
+] as const;
+
+type Editable = (typeof ADMIN_EDITABLE)[number];
 /** null clears an optional field. */
 export type PracticePatch = { [K in Editable]?: Practice[K] | null };
 
@@ -33,10 +42,14 @@ export function addressError(a?: Address): string | null {
     : "Enter the street, city, two-letter state and ZIP code, or clear them all.";
 }
 
-/** Only what changed, so a save never writes over a field someone else changed. */
+/**
+ * Only what changed, so a save never writes over a field someone else changed.
+ * `admin` adds the fields only the company may change.
+ */
 export function practicePatch(
   before: Practice,
   after: Practice,
+  admin = false,
 ): PracticePatch {
   const value = (p: Practice, key: Editable) => {
     if (key === "billingAddress" && isBlankAddress(p.billingAddress))
@@ -44,11 +57,14 @@ export function practicePatch(
     const v = p[key];
     return typeof v === "string" ? v.trim() || null : (v ?? null);
   };
+  const keys: readonly Editable[] = admin ? ADMIN_EDITABLE : EDITABLE;
   return Object.fromEntries(
-    EDITABLE.filter(
-      (k) =>
-        JSON.stringify(value(before, k)) !== JSON.stringify(value(after, k)),
-    ).map((k) => [k, value(after, k)]),
+    keys
+      .filter(
+        (k) =>
+          JSON.stringify(value(before, k)) !== JSON.stringify(value(after, k)),
+      )
+      .map((k) => [k, value(after, k)]),
   );
 }
 

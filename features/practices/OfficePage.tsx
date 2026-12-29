@@ -2,12 +2,11 @@
 import { navigateTo } from "@/context/Router";
 
 import * as React from "react";
-import { ExternalLink, Pencil, Plus } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import type { Patient, Practice } from "@/types/domain";
 import { useAuth } from "@/context/AuthContext";
 import { useCatalog } from "@/context/Catalog";
-import { FileDrop } from "@/components/shared/FileDrop";
 import { SearchInput, Toggle } from "@/components/shared/Form";
 import { ErrorState, LoadingState } from "@/components/shared/LoadState";
 import { MaskedField } from "@/components/shared/MaskedField";
@@ -23,17 +22,22 @@ import {
   patientErrors,
   type PatientDraft,
 } from "@/features/orders/PatientForm";
-import { fmtStampIn, fmtTime, fmtUS, todayISO } from "@/lib/dates";
+import { fmtTime, fmtUS, todayISO } from "@/lib/dates";
 import { todayIn } from "@/lib/deadlines";
-import { MAX_FILE_MB, useOrders } from "@/lib/orders-api";
-import { practiceApi, practiceDocumentUrl } from "@/lib/practice-api";
+import { useOrders } from "@/lib/orders-api";
+import { practiceApi } from "@/lib/practice-api";
 import {
   patientContactError,
   patientPatch,
   practicePatch,
 } from "@/lib/practice-edit";
 import { ProviderDialog, useSaving } from "./forms";
-import { ContactsTab, LocationTab, OverviewTab } from "./PracticeDetail";
+import {
+  ContactsTab,
+  DocumentsTab,
+  LocationTab,
+  OverviewTab,
+} from "./PracticeDetail";
 
 type OfficeTab =
   | "overview"
@@ -134,82 +138,6 @@ export function OfficePage({ practice }: { practice: Practice }) {
           </div>
         </div>
       </PageBody>
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------------ */
-
-function DocumentsTab({ practice }: { practice: Practice }) {
-  const catalog = useCatalog();
-  const { saving, run } = useSaving();
-  return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-      <section className="overflow-hidden rounded-card border border-line-soft bg-surface shadow-card">
-        <Table>
-          <THead>
-            <TR>
-              <TH>File name</TH>
-              <TH>Uploaded by</TH>
-              <TH>Uploaded</TH>
-              <TH className="text-right">Size</TH>
-              <TH className="w-10" />
-            </TR>
-          </THead>
-          <TBody>
-            {practice.documents.map((d) => (
-              <TR key={d.id}>
-                <TD className="font-medium">{d.fileName}</TD>
-                <TD>{d.uploadedBy}</TD>
-                <TD className="num">{fmtStampIn(d.uploadedAt)}</TD>
-                <TD className="num text-right">{d.sizeKb} KB</TD>
-                <TD>
-                  <Button size="icon-sm" variant="ghost" asChild>
-                    <a
-                      href={practiceDocumentUrl(practice.id, d.id)}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={`Download ${d.fileName}`}
-                    >
-                      <ExternalLink className="!size-3.5" />
-                    </a>
-                  </Button>
-                </TD>
-              </TR>
-            ))}
-            {practice.documents.length === 0 && (
-              <TR>
-                <TD colSpan={5} className="py-10 text-center text-subtle">
-                  No documents yet.
-                </TD>
-              </TR>
-            )}
-          </TBody>
-        </Table>
-      </section>
-      <Section title="Upload documents">
-        <FileDrop
-          accept="application/pdf,image/png,image/jpeg"
-          formats="PDF, PNG or JPEG"
-          maxMb={MAX_FILE_MB}
-          disabled={saving}
-          onFile={async (f, raw) => {
-            if (!raw) return;
-            const saved = await run(async () =>
-              catalog.putPractice(
-                await practiceApi.addDocument(practice.id, raw),
-              ),
-            );
-            if (saved)
-              toast.success("Document uploaded", { description: f.name });
-          }}
-        />
-        {saving && (
-          <p className="mt-2 text-[12px] text-subtle" role="status">
-            Uploading…
-          </p>
-        )}
-      </Section>
     </div>
   );
 }

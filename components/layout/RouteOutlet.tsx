@@ -26,7 +26,7 @@ import { LiveTestResult } from "@/features/testing/LiveTestResult";
 import { LiveDiagnosis } from "@/features/diagnosis/LiveDiagnosis";
 import { InvoicePage } from "@/features/invoice/InvoicePage";
 import { PracticesList } from "@/features/practices/PracticesList";
-import { PracticeDetail } from "@/features/practices/PracticeDetail";
+import { CompanyPractice } from "@/features/practices/PracticeDetail";
 import { Onboarding } from "@/features/practices/Onboarding";
 import { OfficePage, OwnPractice } from "@/features/practices/OfficePage";
 import { UsersPage } from "@/features/users/UsersPage";
@@ -142,10 +142,8 @@ function RouteContent() {
       return <InvoicePage />;
     case "practices":
       return <PracticesList />;
-    case "practice-": {
-      const p = data.practices.find((x) => x.id === param);
-      return p ? <PracticeDetail key={p.id} practice={p} /> : <NotFound />;
-    }
+    case "practice-":
+      return <CompanyPractice key={param} id={param} />;
     case "office":
       return <OwnPractice>{(p) => <OfficePage practice={p} />}</OwnPractice>;
     case "onboarding":

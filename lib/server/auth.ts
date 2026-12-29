@@ -670,6 +670,11 @@ const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
     method: "GET",
     pattern: /^practices\/[\w-]+\/documents\/[\w-]+\/download$/,
   },
+  // The company's practices (`practice:admin`, checked by the API): add one, its pricing and bundles.
+  { method: "POST", pattern: /^practices$/ },
+  { method: "PATCH", pattern: /^practices\/[\w-]+\/panel\/[\w-]+$/ },
+  { method: "POST", pattern: /^practices\/[\w-]+\/bundles$/ },
+  { method: "DELETE", pattern: /^practices\/[\w-]+\/bundles\/[\w-]+$/ },
   { method: "GET", pattern: /^providers$/ },
   { method: "POST", pattern: /^providers$/ },
   { method: "PATCH", pattern: /^patients\/[\w-]+$/ },

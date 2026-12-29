@@ -1,6 +1,8 @@
 import { api } from "@/lib/api";
 import type { PracticePatch } from "@/lib/practice-edit";
 import type {
+  BundleRule,
+  PanelEntry,
   Patient,
   Practice,
   PracticeContact,
@@ -8,11 +10,22 @@ import type {
   ReferringProvider,
 } from "@/types/domain";
 
+/** What `POST /practices` takes. The API sets status, billing, hours and the panel when left out. */
+export type NewPractice = Pick<
+  Practice,
+  "name" | "specialty" | "phone" | "fax" | "reportEmail" | "color"
+>;
+
 const at = (id: string, rest = "") =>
   `practices/${encodeURIComponent(id)}${rest}`;
 
-/** The clinic's own practice (`practice:manage`). Each change to it returns the whole practice. */
+/**
+ * Practices: a clinic's own (`practice:manage`) or any of the company's (`practice:admin`).
+ * Each change returns the whole practice.
+ */
 export const practiceApi = {
+  /** A company adds a practice (`practice:admin`). */
+  create: (practice: NewPractice) => api.post<Practice>("practices", practice),
   update: (id: string, patch: PracticePatch) =>
     api.patch<Practice>(at(id), patch),
   addLocation: (id: string, location: Omit<PracticeLocation, "id">) =>
@@ -25,6 +38,17 @@ export const practiceApi = {
     ),
   addDocument: (id: string, file: File) =>
     api.upload<Practice>(at(id, "/documents"), file, { kind: "referral" }),
+  /** Price and panel settings for one test (`practice:admin`). Price is in cents. */
+  updatePanel: (
+    id: string,
+    testId: string,
+    patch: Partial<Omit<PanelEntry, "testId">>,
+  ) =>
+    api.patch<Practice>(at(id, `/panel/${encodeURIComponent(testId)}`), patch),
+  addBundle: (id: string, bundle: Omit<BundleRule, "id">) =>
+    api.post<Practice>(at(id, "/bundles"), bundle),
+  removeBundle: (id: string, bundleId: string) =>
+    api.delete<Practice>(at(id, `/bundles/${encodeURIComponent(bundleId)}`)),
   addProvider: (provider: Omit<ReferringProvider, "id">) =>
     api.post<ReferringProvider>("providers", {
       ...provider,
