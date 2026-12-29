@@ -32,7 +32,7 @@ export function ActivityFeed({
               {system ? (
                 <LogoMark className="mt-0.5 size-5" />
               ) : (
-                <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-[#e0e7ff] text-[10px] font-semibold text-[#4f46e5]">
+                <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-primary-soft text-[10px] font-semibold text-primary-text">
                   {e.actorName.replace("Dr. ", "")[0]}
                 </span>
               )}

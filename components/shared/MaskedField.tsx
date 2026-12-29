@@ -53,7 +53,7 @@ export function MaskedField({ value, kind, label, entityId, className }: { value
   if (!authorised) {
     return (
       <Tooltip content={`${def.shortLabel} role is not permitted to view ${label.toLowerCase()}.`}>
-        <span className={cn("inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-500", className)}>
+        <span className={cn("inline-flex items-center gap-1.5 rounded-md bg-surface-2 px-1.5 py-0.5 text-xs font-medium text-subtle", className)}>
           <Lock className="size-3" aria-hidden />
           Restricted
         </span>
@@ -71,7 +71,7 @@ export function MaskedField({ value, kind, label, entityId, className }: { value
             if (!revealed) log("phi_access", "PHI revealed", `${label} viewed.`, { entityId, sensitive: true });
             setRevealed((r) => !r);
           }}
-          className="rounded p-0.5 text-slate-400 transition hover:bg-slate-100 hover:text-primary"
+          className="rounded p-0.5 text-subtle transition hover:bg-surface-2 hover:text-primary"
           aria-label={revealed ? `Hide ${label}` : `Reveal ${label}`}
         >
           {revealed ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
@@ -86,7 +86,7 @@ export function Restricted({ label }: { label: string }) {
   const { def } = useAuth();
   return (
     <Tooltip content={`${def.shortLabel} role is not permitted to view ${label.toLowerCase()}.`}>
-      <span className="inline-flex items-center gap-1.5 rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-500">
+      <span className="inline-flex items-center gap-1.5 rounded-md bg-surface-2 px-1.5 py-0.5 text-xs font-medium text-subtle">
         <Lock className="size-3" aria-hidden />
         Restricted
       </span>

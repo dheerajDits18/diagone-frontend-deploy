@@ -39,7 +39,7 @@ export function AccessDenied({
   }, [screen]);
   return (
     <Card className="mx-4 mt-10 max-w-lg p-8 text-center md:mx-auto">
-      <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-rose-50 text-rose-600">
+      <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-danger-soft text-danger-text">
         <ShieldAlert className="size-6" />
       </div>
       <h1 className="text-lg font-semibold">

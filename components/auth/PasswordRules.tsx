@@ -11,7 +11,7 @@ export function PasswordRules({ id, password }: { id: string; password: string }
       {PASSWORD_CHECKS.map((part) => {
         const met = part.test(password);
         return (
-          <li key={part.id} className={met ? "flex items-center gap-1.5 text-emerald-700" : "flex items-center gap-1.5 text-muted"}>
+          <li key={part.id} className={met ? "flex items-center gap-1.5 text-ok-text" : "flex items-center gap-1.5 text-muted"}>
             {met ? <Check className="size-3.5 shrink-0" aria-hidden /> : <Circle className="size-3.5 shrink-0" aria-hidden />}
             {part.label}
             <span className="sr-only">{met ? " (met)" : " (not met)"}</span>

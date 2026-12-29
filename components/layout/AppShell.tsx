@@ -9,6 +9,7 @@ import { CatalogProvider } from "@/context/Catalog";
 import { replaceTo, RouterProvider, useRouter } from "@/context/Router";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { routeAllowed } from "@/lib/routes";
+import { useTheme } from "@/lib/theme";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { RouteOutlet } from "./RouteOutlet";
@@ -74,18 +75,13 @@ function Frame() {
 
   return (
     <div className="flex min-h-screen bg-canvas">
-      {!fullscreen && (
-        <Sidebar
-          collapsed={collapsed}
-          onToggle={() => setCollapsed((value) => !value)}
-        />
-      )}
+      {!fullscreen && <Sidebar collapsed={collapsed} />}
       <DialogPrimitive.Root
         open={mobileOpen}
         onOpenChange={(open) => setMobileOpenOn(open ? match.path : null)}
       >
         <DialogPrimitive.Portal>
-          <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-slate-900/40 md:hidden" />
+          <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[#05121a]/55 md:hidden" />
           <DialogPrimitive.Content className="fixed inset-y-0 left-0 z-50 w-[272px] max-w-[85vw] outline-none md:hidden">
             <DialogPrimitive.Title className="sr-only">
               Navigation
@@ -93,16 +89,17 @@ function Frame() {
             <DialogPrimitive.Description className="sr-only">
               Main navigation
             </DialogPrimitive.Description>
-            <Sidebar
-              mobile
-              collapsed={false}
-              onToggle={() => setMobileOpenOn(null)}
-            />
+            <Sidebar mobile collapsed={false} />
           </DialogPrimitive.Content>
         </DialogPrimitive.Portal>
       </DialogPrimitive.Root>
       <div className="flex min-w-0 flex-1 flex-col">
-        {!fullscreen && <TopBar onMenu={() => setMobileOpenOn(match.path)} />}
+        {!fullscreen && (
+          <TopBar
+            onMenu={() => setMobileOpenOn(match.path)}
+            onToggleRail={() => setCollapsed((value) => !value)}
+          />
+        )}
         <main className="w-full flex-1">
           <RouteOutlet />
         </main>
@@ -113,6 +110,7 @@ function Frame() {
 }
 
 export function AppShell() {
+  const { theme } = useTheme();
   const mounted = React.useSyncExternalStore(
     () => () => {},
     () => true,
@@ -137,6 +135,7 @@ export function AppShell() {
         position="top-center"
         richColors
         closeButton
+        theme={theme}
         toastOptions={{ className: "font-sans" }}
       />
       <AuthProvider>

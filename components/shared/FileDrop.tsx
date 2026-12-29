@@ -62,7 +62,7 @@ export function FileDrop({
         className={cn(
           "flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed text-center transition",
           compact ? "py-3" : "py-5",
-          over ? "border-primary bg-primary-soft" : invalid ? "border-rose-400 bg-rose-50/40" : "border-primary/60 bg-surface hover:bg-primary-soft/50",
+          over ? "border-primary bg-primary-soft" : invalid ? "border-danger bg-danger-soft" : "border-primary/60 bg-surface hover:bg-primary-soft/50",
           disabled && "cursor-not-allowed opacity-50",
         )}
       >
@@ -94,7 +94,7 @@ export function FileDrop({
           }}
         />
       </div>
-      {error && <p className="mt-1 text-xs text-rose-600">{error}</p>}
+      {error && <p className="mt-1 text-xs text-danger-text">{error}</p>}
     </div>
   );
 }
@@ -126,7 +126,7 @@ export function FileList({
             </button>
           )}
           {onRemove && (
-            <button type="button" onClick={() => onRemove(f.id)} className="text-ink hover:text-rose-600" aria-label={`Remove ${f.name}`}>
+            <button type="button" onClick={() => onRemove(f.id)} className="text-ink hover:text-danger-text" aria-label={`Remove ${f.name}`}>
               <X className="size-3.5" />
             </button>
           )}
