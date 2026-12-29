@@ -45,10 +45,13 @@ export const isFindingMissing = (
   (needsResult(t, isFixedForm) || !finding?.impression.trim());
 
 /** The API's own words when it refuses to sign. */
-export function missingFindingsMessage(tests: OrderTest[]): string {
+export function missingFindingsMessage(
+  tests: OrderTest[],
+  before = "signing",
+): string {
   const names = tests.map((t) => t.test.name);
   const list = [names.slice(0, -1).join(", "), names.at(-1)]
     .filter(Boolean)
     .join(" and ");
-  return `Add a finding for ${list} before signing.`;
+  return `Add a finding for ${list} before ${before}.`;
 }

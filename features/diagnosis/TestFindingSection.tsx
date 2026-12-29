@@ -14,6 +14,7 @@ import { RecordedAnswers, ValuesTable, valuesLine } from "./RecordedValues";
 
 /** One ordered test: what was recorded, then the doctor's own result and impression. */
 export function TestFindingSection({
+  id,
   order,
   test: t,
   finding,
@@ -21,6 +22,8 @@ export function TestFindingSection({
   disabled,
   missing,
 }: {
+  /** So that a link can bring the reader here. */
+  id: string;
   order: ApiOrder;
   test: OrderTest;
   finding: TestFinding;
@@ -39,7 +42,7 @@ export function TestFindingSection({
   );
   if (t.status !== "performed")
     return (
-      <Section title={title}>
+      <Section id={id} title={title}>
         <p className="text-[12.5px] text-muted">
           {t.declination
             ? `Patient declined: ${t.declination.reason}. ${t.declination.explanation}`
@@ -57,7 +60,7 @@ export function TestFindingSection({
         .join(" "),
     });
   return (
-    <Section title={title}>
+    <Section id={id} title={title}>
       <div className="space-y-4 text-[12.5px]">
         {!!t.record?.valueFields.length && (
           <ValuesTable fields={t.record.valueFields} values={t.record.values} />

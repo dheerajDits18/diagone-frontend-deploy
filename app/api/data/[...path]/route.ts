@@ -5,6 +5,8 @@ type DataRouteContext = {
 };
 
 export const runtime = "nodejs";
+/** Seconds. An AI summary draft can take the API 30. */
+export const maxDuration = 60;
 
 async function handle(request: Request, context: DataRouteContext) {
   const { path } = await context.params;
