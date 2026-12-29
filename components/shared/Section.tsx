@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 
 /** White card with a title row and an optional Edit button, as used on detail pages. */
 export function Section({
+  id,
   title,
   onEdit,
   actions,
@@ -12,6 +13,8 @@ export function Section({
   className,
   bodyClassName,
 }: {
+  /** For a link to this section: it can then take the focus. */
+  id?: string;
   title: React.ReactNode;
   onEdit?: () => void;
   actions?: React.ReactNode;
@@ -21,8 +24,11 @@ export function Section({
 }) {
   return (
     <section
+      id={id}
+      tabIndex={id ? -1 : undefined}
       className={cn(
         "rounded-card border border-line-soft bg-surface shadow-card",
+        id && "scroll-mt-20 focus:outline-2 focus:outline-primary",
         className,
       )}
     >

@@ -107,7 +107,12 @@ async function request(
       asRecord(error.details),
     );
     // Closing a day with visits is a question to answer in the dialog, not a failure.
-    if (method !== "GET" && code !== "CLOSED_DAY_HAS_VISITS")
+    // Why there is no AI draft stays on the page, beside the button.
+    if (
+      method !== "GET" &&
+      code !== "CLOSED_DAY_HAS_VISITS" &&
+      !code?.startsWith("DRAFT_")
+    )
       notifyFailure(describeApiError(failure), response.status, code);
     throw failure;
   }
