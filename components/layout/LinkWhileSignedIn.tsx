@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { KeyRound } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "@/context/Router";
 import { Button } from "@/components/ui/button";
@@ -20,33 +21,26 @@ export function LinkWhileSignedIn() {
 
   return (
     <AuthShell>
-      <div>
-        <h1
-          ref={headingRef}
-          tabIndex={-1}
-          className="m-0 text-[1.6rem] font-bold leading-tight text-ink outline-none"
-        >
+      <div className="text-center">
+        <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-amber-50 text-amber-600 ring-8 ring-amber-50/60">
+          <KeyRound className="size-5" aria-hidden />
+        </span>
+        <h1 ref={headingRef} tabIndex={-1} className="mt-5 text-2xl font-semibold tracking-tight text-ink outline-none">
           You opened {kind} link
         </h1>
-        <p className="mt-[0.35rem] text-sm leading-6 text-subtle">
-          You are signed in as{" "}
-          <span className="font-medium text-ink">{def.persona.name}</span>. To
-          use the link, sign out first. If the link was sent to you for this
-          account, you can also stay signed in and ignore it.
+        <p className="mt-2 text-sm leading-6 text-muted">
+          You are signed in as <span className="font-medium text-ink">{def.persona.name}</span>. To use the link, sign out first. If the link was sent to
+          you for this account, you can also stay signed in and ignore it.
         </p>
       </div>
       <div className="mt-7 space-y-2.5">
-        <Button
-          type="button"
-          className="h-[46px] w-full rounded-[13px] text-sm"
-          onClick={signOutNow}
-        >
+        <Button type="button" className="h-11 w-full rounded-lg! bg-gradient-to-b from-primary to-primary-hover text-sm shadow-sm shadow-primary/30" onClick={signOutNow}>
           Sign out and use the link
         </Button>
         <Button
           type="button"
           variant="outline"
-          className="h-[46px] w-full rounded-[13px] text-sm"
+          className="h-11 w-full rounded-lg! text-sm"
           onClick={() => {
             clearPendingLink();
             navigate(def.home);
