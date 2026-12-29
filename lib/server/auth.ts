@@ -660,7 +660,19 @@ export async function handleAuthRequest(request: Request, segments: string[]) {
 const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
   { method: "GET", pattern: /^reference$/ },
   { method: "GET", pattern: /^practices(\/[\w-]+)?$/ },
+  // A clinic's own practice (Office): details, locations, contacts, documents, providers and patients.
+  { method: "PATCH", pattern: /^practices\/[\w-]+$/ },
+  {
+    method: "POST",
+    pattern: /^practices\/[\w-]+\/(locations|contacts|documents)$/,
+  },
+  {
+    method: "GET",
+    pattern: /^practices\/[\w-]+\/documents\/[\w-]+\/download$/,
+  },
   { method: "GET", pattern: /^providers$/ },
+  { method: "POST", pattern: /^providers$/ },
+  { method: "PATCH", pattern: /^patients\/[\w-]+$/ },
   { method: "GET", pattern: /^patients(\/[\w-]+)?$/ },
   { method: "POST", pattern: /^patients$/ },
   // Booking times; and the schedule screens: sessions (scoped by the API) and capacity (operations).
