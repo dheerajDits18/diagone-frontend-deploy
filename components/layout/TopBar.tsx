@@ -8,13 +8,10 @@ import {
   Menu,
   Moon,
   PanelLeft,
-  Plus,
   ShieldCheck,
   Sun,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { useRouter } from "@/context/Router";
-import { ROUTES, routeAllowed } from "@/lib/routes";
 import { useTheme } from "@/lib/theme";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Avatar } from "@/components/ui/avatar";
@@ -31,7 +28,7 @@ import { SessionTimer } from "./SessionTimer";
 import { AuthActions } from "./AuthActions";
 import { CommandSearch } from "./CommandSearch";
 
-/** A square control on the indigo bar (Clinova .btn-icon on a brand top bar). */
+/** A square control on the ocean-blue bar (Clinova .btn-icon on a brand top bar). */
 const BAR_BTN =
   "relative grid size-10 shrink-0 place-items-center rounded-ctl border border-topbar-line bg-topbar-ctl text-white outline-none transition hover:bg-topbar-ctl-hover focus-visible:ring-[0.2rem] focus-visible:ring-white/30 [&_svg]:size-[18px]";
 
@@ -59,6 +56,7 @@ function CompanyName() {
   );
 }
 
+/** Switches between light and dark mode. */
 function ThemeButton() {
   const { theme, toggle } = useTheme();
   const label =
@@ -140,12 +138,7 @@ export function TopBar({
   onToggleRail: () => void;
   className?: string;
 }) {
-  const { apiAuthenticated, def, features } = useAuth();
-  const { navigate } = useRouter();
-  const newOrder = ROUTES.find((r) => r.id === "new-order");
-  const canOrder = Boolean(
-    apiAuthenticated && newOrder && routeAllowed(newOrder, def, features),
-  );
+  const { apiAuthenticated } = useAuth();
 
   return (
     <div
@@ -176,15 +169,6 @@ export function TopBar({
 
       <div className="ml-auto flex items-center gap-[0.45rem]">
         <CompanyName />
-        {canOrder && (
-          <button
-            type="button"
-            onClick={() => navigate("new-order")}
-            className="hidden h-10 items-center gap-[0.45rem] whitespace-nowrap rounded-ctl bg-white px-4 text-sm font-semibold text-topbar outline-none transition hover:bg-white/90 focus-visible:ring-[0.2rem] focus-visible:ring-white/40 sm:inline-flex [&_svg]:size-4"
-          >
-            <Plus aria-hidden /> New order
-          </button>
-        )}
         <ThemeButton />
         <SessionTimer />
         <AuthActions part="header" buttonClassName={BAR_BTN} />
