@@ -1,9 +1,18 @@
 "use client";
 
 import * as React from "react";
-import { ClipboardList, FileCheck2, FileClock } from "lucide-react";
+import {
+  AlarmClock,
+  ClipboardList,
+  FileCheck2,
+  FileClock,
+  FileSignature,
+  Gauge,
+  Timer,
+} from "lucide-react";
 import { RouteLink } from "@/context/Router";
 import { HBarList } from "@/components/shared/Charts";
+import { KpiCard } from "@/components/shared/KpiCard";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorState } from "@/components/shared/LoadState";
 import { PageBody, PageHeader } from "@/components/shared/PageHeader";
@@ -63,7 +72,7 @@ function Loading() {
       <div
         aria-busy="true"
         aria-label="Loading"
-        className="grid gap-4 md:grid-cols-2 xl:grid-cols-4"
+        className="grid gap-5 md:grid-cols-2 xl:grid-cols-4"
       >
         {Array.from({ length: 4 }, (_, i) => (
           <Skeleton key={i} className="h-32" />
@@ -71,27 +80,6 @@ function Loading() {
         <Skeleton className="h-64 md:col-span-2 xl:col-span-4" />
       </div>
     </PageBody>
-  );
-}
-
-function Tile({
-  title,
-  value,
-  caption,
-}: {
-  title: string;
-  value: React.ReactNode;
-  caption: string;
-}) {
-  return (
-    <ChartCard title={title}>
-      <div className="py-2 text-center">
-        <p className="num text-[26px] font-semibold leading-tight text-ink">
-          {value}
-        </p>
-        <p className="mt-1 text-[12px] text-muted">{caption}</p>
-      </div>
-    </ChartCard>
   );
 }
 
@@ -116,16 +104,20 @@ function Figures({ data }: { data: CompanyPerformance }) {
   return (
     <PageBody>
       <GroupTitle>Order to signed report</GroupTitle>
-      <div className="grid gap-4 md:grid-cols-2">
-        <Tile
-          title="Average time"
+      <div className="grid gap-5 md:grid-cols-2">
+        <KpiCard
+          icon={Timer}
+          tone="brand"
+          label="Average time"
           value={elapsed(orderToSigned.averageMinutes)}
-          caption={signedCount(orderToSigned.count)}
+          sub={signedCount(orderToSigned.count)}
         />
-        <Tile
-          title="Median time"
+        <KpiCard
+          icon={Gauge}
+          tone="info"
+          label="Median time"
           value={elapsed(orderToSigned.medianMinutes)}
-          caption={
+          sub={
             orderToSigned.count
               ? "Half of the reports took less time than this"
               : signedCount(0)
@@ -134,25 +126,31 @@ function Figures({ data }: { data: CompanyPerformance }) {
       </div>
 
       <GroupTitle>Reports</GroupTitle>
-      <div className="grid gap-4 md:grid-cols-3">
-        <Tile
-          title="Waiting for a signature"
+      <div className="grid gap-5 md:grid-cols-3">
+        <KpiCard
+          icon={FileSignature}
+          tone="brand"
+          label="Waiting for a signature"
           value={reports.waiting}
-          caption="Now, including results sent back to be corrected"
+          sub="Now, including results sent back to be corrected"
         />
-        <Tile
-          title="Overdue"
+        <KpiCard
+          icon={AlarmClock}
+          tone={reports.overdue ? "danger" : "ok"}
+          label="Overdue"
           value={
-            <span className={reports.overdue ? "text-rose-700" : undefined}>
+            <span className={reports.overdue ? "text-danger-text" : undefined}>
               {reports.overdue}
             </span>
           }
-          caption="Waiting now, past the due date"
+          sub="Waiting now, past the due date"
         />
-        <Tile
-          title="Signed late"
+        <KpiCard
+          icon={FileClock}
+          tone={reports.signedLate ? "warn" : "ok"}
+          label="Signed late"
           value={reports.signedLate}
-          caption="Signed in this period, after the due date"
+          sub="Signed in this period, after the due date"
         />
       </div>
 
@@ -261,8 +259,10 @@ function Panel({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-md border border-hairline bg-surface">
-      <h3 className="px-4 py-3 text-[13px] font-semibold text-ink">{title}</h3>
+    <section className="overflow-hidden rounded-card border border-line-soft bg-surface shadow-card">
+      <h3 className="px-5 pb-3 pt-[1.1rem] text-base font-semibold tracking-[-0.005em] text-ink">
+        {title}
+      </h3>
       {children}
     </section>
   );
