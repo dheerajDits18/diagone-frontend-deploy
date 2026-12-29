@@ -33,6 +33,28 @@ export function replaceTo(path: string) {
   }
 }
 
+/**
+ * A screen with unsaved work can hold navigation from the menu, search and links (RouteLink, navigate).
+ * The guard returns true to let the move happen; false when it has asked the person first.
+ * navigateTo and replaceTo are the screen's own exits and are not held.
+ */
+type LeaveGuard = (to: string) => boolean;
+let leaveGuard: LeaveGuard | null = null;
+
+function allowedToLeave(to: string) {
+  return !leaveGuard || leaveGuard(to);
+}
+
+/** Holds navigation away from the current screen while `guard` is set. */
+export function useLeaveGuard(guard: LeaveGuard | null) {
+  React.useEffect(() => {
+    leaveGuard = guard;
+    return () => {
+      if (leaveGuard === guard) leaveGuard = null;
+    };
+  }, [guard]);
+}
+
 export function RouterProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const nextRouter = useNextRouter();
@@ -43,6 +65,7 @@ export function RouterProvider({ children }: { children: React.ReactNode }) {
   }, [nextRouter]);
 
   const navigate = React.useCallback((path: string) => {
+    if (!allowedToLeave(path)) return;
     nextRouter.push(routePath(path));
   }, [nextRouter]);
 
@@ -61,6 +84,18 @@ export function useRouter(): RouterState {
 }
 
 /** Link that keeps route identifiers readable in the pathname. */
-export function RouteLink({ to, ...props }: Omit<React.ComponentProps<typeof Link>, "href"> & { to: string }) {
-  return <Link href={routePath(to)} {...props} />;
+export function RouteLink({ to, onClick, ...props }: Omit<React.ComponentProps<typeof Link>, "href"> & { to: string }) {
+  return (
+    <Link
+      href={routePath(to)}
+      onClick={(event) => {
+        onClick?.(event);
+        if (event.defaultPrevented) return;
+        // A new tab or window leaves this screen as it is.
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+        if (!allowedToLeave(to)) event.preventDefault();
+      }}
+      {...props}
+    />
+  );
 }

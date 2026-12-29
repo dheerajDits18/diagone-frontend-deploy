@@ -90,7 +90,6 @@ export const ROUTES: RouteDef[] = [
     title: "Create patient order",
     roles: ["clinic", "doctor", "operations"],
     permission: "order:create",
-    fullscreen: true,
     navParent: "orders",
   },
   {
@@ -99,7 +98,6 @@ export const ROUTES: RouteDef[] = [
     title: "Create patient order",
     roles: ["clinic", "doctor", "operations"],
     permission: "order:create",
-    fullscreen: true,
     navParent: "orders",
   },
   {
