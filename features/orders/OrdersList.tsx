@@ -4,6 +4,7 @@ import * as React from "react";
 import * as Popover from "@radix-ui/react-dialog";
 import {
   ClipboardList,
+  Download,
   FileText,
   Filter,
   Mail,
@@ -28,10 +29,17 @@ import { NextStepSummary } from "@/components/shared/NextStepSummary";
 import { MaskedField } from "@/components/shared/MaskedField";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { DOC_LABEL } from "./Documents";
+import { openableFiles, signedReportUrl } from "@/lib/order-files";
 import { useOrders } from "@/lib/orders-api";
 import { isReportDueSoon, isReportOverdue } from "@/lib/order-status";
 import { fmtTime, fmtUS } from "@/lib/dates";
@@ -311,9 +319,7 @@ export function OrdersList() {
                                 </TD>
                                 <TD onClick={(e) => e.stopPropagation()}>
                                   {o.report?.finalizedAt ? (
-                                    <span className="text-[12px] text-subtle">
-                                      Download not available yet
-                                    </span>
+                                    <ReportDownload order={o} />
                                   ) : o.reportSigner === "lab_specialist" ? (
                                     // L2: the lab's specialist signs this one.
                                     <span className="text-[12px] text-subtle">
@@ -387,7 +393,7 @@ export function OrdersList() {
                                   className="text-center"
                                   onClick={(e) => e.stopPropagation()}
                                 >
-                                  <AttachmentCount order={o} />
+                                  <Attachments order={o} />
                                 </TD>
                               </>
                             )}
@@ -440,10 +446,28 @@ function DeliveryIcons({ order }: { order: OrderSummary }) {
   );
 }
 
-/** How many documents the order has. Opening a file is not available until file storage is connected (O7). */
-function AttachmentCount({ order }: { order: OrderSummary }) {
-  const n = order.documents.length;
-  if (!n)
+/** Downloads the signed report. The API decides who may, as on the order page. */
+function ReportDownload({ order }: { order: OrderSummary }) {
+  const url = signedReportUrl(order);
+  if (!url) return <span className="text-subtle">—</span>;
+  return (
+    <Button size="sm" variant="outline" asChild>
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`Download the report for order ${order.orderNumber}`}
+      >
+        <Download className="!size-3.5" /> Download
+      </a>
+    </Button>
+  );
+}
+
+/** The order's files that open (O7), as a menu. The API decides who may, as on the order page. */
+function Attachments({ order }: { order: OrderSummary }) {
+  const files = openableFiles(order, DOC_LABEL);
+  if (!files.length)
     return (
       <FileText
         className="mx-auto size-4 text-slate-300"
@@ -451,13 +475,26 @@ function AttachmentCount({ order }: { order: OrderSummary }) {
       />
     );
   return (
-    <Tooltip
-      content={`${n} document${n > 1 ? "s" : ""}: ${order.documents.map((d) => DOC_LABEL[d.kind]).join(", ")}. Opening files is not available yet.`}
-    >
-      <span className="inline-flex items-center gap-1 text-[12px] text-subtle">
-        <FileText className="size-4" aria-hidden /> {n}
-      </span>
-    </Tooltip>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-label={`Files of order ${order.orderNumber}: ${files.length}`}
+        >
+          <FileText aria-hidden /> {files.length}
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {files.map((f) => (
+          <DropdownMenuItem key={f.id} asChild>
+            <a href={f.url} target="_blank" rel="noopener noreferrer">
+              <Download aria-hidden /> {f.label}
+            </a>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
