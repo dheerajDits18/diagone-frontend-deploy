@@ -206,7 +206,9 @@ export function TestPreview({
             <p className="mt-2 text-muted">
               {report.resultRequired
                 ? "The doctor must choose normal or abnormal before signing."
-                : "The doctor may sign without choosing normal or abnormal."}
+                : hasPart(report, "impression")
+                  ? "The doctor may leave out normal or abnormal, but must then write an impression."
+                  : "The doctor must choose normal or abnormal before signing, because the report leaves out the impression."}
             </p>
           </Part>
         </div>

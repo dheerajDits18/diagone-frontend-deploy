@@ -166,7 +166,10 @@ export type ReportInput = Pick<
   | "leftAmplitude"
   | "ecochgImpression"
   | "recommendation"
->;
+> & {
+  /** The performed tests the fixed form has no field for. */
+  findings: TestFinding[];
+};
 
 /** The same for an order on the per-test form. */
 export type TestReportInput = Pick<
