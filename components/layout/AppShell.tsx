@@ -131,12 +131,33 @@ export function AppShell() {
   return (
     <DataProvider>
       {/* Outside Frame, so toasts also show on the sign-in screen. At the top, clear of Save and the signature boxes. */}
+      {/* Toasts sit bottom right on a solid card, with the status shown by the icon and a coloured edge. */}
       <Toaster
-        position="top-center"
-        richColors
+        position="bottom-right"
+        expand
         closeButton
         theme={theme}
-        toastOptions={{ className: "font-sans" }}
+        offset={24}
+        gap={10}
+        toastOptions={{
+          classNames: {
+            toast:
+              "!w-[360px] !max-w-[calc(100vw-2rem)] !items-start !gap-3 !rounded-ctl !border !border-hairline !border-l-4 !bg-surface !px-4 !py-3.5 !font-sans !text-ink !shadow-pop",
+            title: "!text-sm !font-semibold !leading-5 !text-ink",
+            description: "!mt-0.5 !text-[13px] !leading-5 !text-muted",
+            icon: "!mt-0.5 !size-5 [&_svg]:!size-5",
+            closeButton:
+              "!left-auto !right-2 !top-2 !size-6 !translate-x-0 !translate-y-0 !border-0 !bg-transparent !text-subtle hover:!bg-surface-2 hover:!text-ink",
+            actionButton:
+              "!h-8 !rounded-ctl-sm !bg-primary !px-3 !text-[13px] !font-semibold !text-white",
+            cancelButton:
+              "!h-8 !rounded-ctl-sm !bg-surface-2 !px-3 !text-[13px] !text-ink",
+            success: "!border-l-ok [&_[data-icon]]:!text-ok",
+            error: "!border-l-danger [&_[data-icon]]:!text-danger",
+            warning: "!border-l-warn [&_[data-icon]]:!text-warn",
+            info: "!border-l-primary [&_[data-icon]]:!text-primary",
+          },
+        }}
       />
       <AuthProvider>
         <CatalogProvider>

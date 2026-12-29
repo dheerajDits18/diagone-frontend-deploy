@@ -4,9 +4,9 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
- * Diagone design tokens, in the Clinova admin style ("indigo" colour version):
- * white menu, indigo top bar, white rounded cards on a lightly tinted canvas,
- * indigo primary actions and amber counts. Dark values are further down.
+ * Diagone design tokens, in the Clinova admin style with Diagone's ocean blue (#0b6a9a):
+ * white menu, ocean-blue top bar, white rounded cards on a lightly tinted canvas,
+ * ocean-blue primary actions and amber counts. Dark values are further down.
  * Token names are kept from the first design so every screen picks the theme up.
  */
 @theme {
@@ -17,47 +17,47 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Base colours (Clinova --brand, --brand-2, --deep, --accent). */
-  --color-brand: #4338ca;
-  --color-brand-2: #a5b4fc;
-  --color-deep: #151a3d;
+  --color-brand: #0b6a9a;
+  --color-brand-2: #7cc4e4;
+  --color-deep: #082636;
   /* Clinova's accent: counts, dots and highlights. Kept under its first name. */
   --color-coral: #f59e0b;
 
   /* Surfaces and text. */
-  --color-canvas: #eef1f5;
+  --color-canvas: #f3f6f8;
   --color-surface: #ffffff;
-  --color-surface-2: #f0f3f9;
-  --color-hairline: #e8e8ec;
-  --color-line-soft: #f1f1f3;
-  --color-field: #c9cad3;
-  --color-ink: #151a3d;
-  --color-muted: #444864;
-  --color-subtle: #5b5f77;
+  --color-surface-2: #f4f7f9;
+  --color-hairline: #e3e8ec;
+  --color-line-soft: #eef2f5;
+  --color-field: #d0d5dd;
+  --color-ink: #101828;
+  --color-muted: #475467;
+  --color-subtle: #667085;
 
   /* Menu (white in this colour version). */
   --color-navy: #ffffff;
-  --color-navy-2: #f0f3f9;
-  --color-navy-active: #eae9f9;
-  --color-side-text: #444864;
-  --color-side-muted: #5b5f77;
-  --color-side-line: #e8e8ec;
+  --color-navy-2: #f4f7f9;
+  --color-navy-active: #e6f2f8;
+  --color-side-text: #475467;
+  --color-side-muted: #667085;
+  --color-side-line: #e3e8ec;
 
-  /* Top bar (indigo). */
-  --color-topbar: #2d2a7b;
-  --color-topbar-ctl: #27256b;
-  --color-topbar-ctl-hover: #232160;
-  --color-topbar-line: #5f5d9b;
-  --color-topbar-muted: #e2e2ee;
+  /* Top bar (ocean blue). */
+  --color-topbar: #0b4f73;
+  --color-topbar-ctl: #094462;
+  --color-topbar-ctl-hover: #083b55;
+  --color-topbar-line: #3f7896;
+  --color-topbar-muted: #dcebf3;
 
-  /* Primary (brand indigo) and its tints. */
-  --color-primary: #4338ca;
-  --color-primary-hover: #3730a3;
-  --color-primary-text: #3730a3;
-  --color-primary-soft: #eae9f9;
-  --color-primary-ring: #c7c3ef;
+  /* Primary (ocean blue) and its tints. */
+  --color-primary: #0b6a9a;
+  --color-primary-hover: #08577f;
+  --color-primary-text: #08577f;
+  --color-primary-soft: #e6f2f8;
+  --color-primary-ring: #9fd0ea;
 
-  --color-secondary: #3730a3;
-  --color-secondary-soft: #eae9f9;
+  --color-secondary: #08577f;
+  --color-secondary-soft: #e6f2f8;
 
   /* Kept as the red marker for missing, declined and overdue text. */
   --color-accent: #d43c41;
@@ -78,10 +78,10 @@
   --color-info-soft: #e8f0fb;
   --color-info-text: #1f5fbf;
 
-  --color-chart-cyan: #4338ca;
+  --color-chart-cyan: #0b6a9a;
   --color-chart-green: #22a06b;
   --color-chart-blue: #3574cc;
-  --color-chart-violet: #a5b4fc;
+  --color-chart-violet: #7cc4e4;
   --color-chart-orange: #f59e0b;
   --color-chart-coral: #d43c41;
 
@@ -89,9 +89,9 @@
   --radius-ctl: 12px;
   --radius-ctl-sm: 10px;
 
-  --shadow-card: 0 1px 2px rgb(21 26 61 / 0.06), 0 2px 8px rgb(21 26 61 / 0.05);
-  --shadow-pop: 0 18px 40px -18px rgb(21 26 61 / 0.3);
-  --shadow-brand: 0 8px 18px -10px rgb(67 56 202 / 0.6);
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.06), 0 2px 8px rgb(16 24 40 / 0.05);
+  --shadow-pop: 0 18px 40px -18px rgb(16 24 40 / 0.3);
+  --shadow-brand: 0 8px 18px -10px rgb(11 106 154 / 0.6);
 
   /* Subtle motion: short, eased, and switched off by prefers-reduced-motion below. */
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
@@ -111,43 +111,43 @@
 }
 
 /*
- * Dark mode (Clinova's dark values for the indigo version). The Tailwind palette shades that older
+ * Dark mode: Clinova's dark layout on deep ocean-blue surfaces (#061722). The Tailwind palette shades that older
  * screens still use directly are remapped too, so they sit on dark surfaces instead of glowing.
  */
 html[data-theme="dark"] {
   color-scheme: dark;
-  --color-brand: #8e89ee;
-  --color-deep: #0f122b;
-  --color-canvas: #0d1224;
-  --color-surface: #121833;
-  --color-surface-2: #10162d;
-  --color-hairline: #243045;
-  --color-line-soft: #1d273d;
-  --color-field: #3a4660;
+  --color-brand: #4fb3e0;
+  --color-deep: #061722;
+  --color-canvas: #07141c;
+  --color-surface: #0c1e29;
+  --color-surface-2: #0a1923;
+  --color-hairline: #1d3442;
+  --color-line-soft: #162a36;
+  --color-field: #34505f;
   --color-ink: #eaf1f2;
   --color-muted: #b9c7cb;
   --color-subtle: #93a5ab;
 
-  --color-navy: #121833;
-  --color-navy-2: #10162d;
-  --color-navy-active: rgb(79 70 229 / 0.22);
+  --color-navy: #0c1e29;
+  --color-navy-2: #0a1923;
+  --color-navy-active: rgb(11 106 154 / 0.28);
   --color-side-text: #b9c7cb;
   --color-side-muted: #93a5ab;
-  --color-side-line: #243045;
+  --color-side-line: #1d3442;
 
-  --color-topbar: #1f1d5a;
-  --color-topbar-ctl: #1a1850;
-  --color-topbar-ctl-hover: #16154a;
-  --color-topbar-line: #3d3b7a;
-  --color-topbar-muted: #e0e0f0;
+  --color-topbar: #0a3a55;
+  --color-topbar-ctl: #08324a;
+  --color-topbar-ctl-hover: #072b40;
+  --color-topbar-line: #285a78;
+  --color-topbar-muted: #dcebf3;
 
-  --color-primary: #5b54d6;
-  --color-primary-hover: #6a63e0;
-  --color-primary-text: #aeaaf4;
-  --color-primary-soft: rgb(79 70 229 / 0.22);
-  --color-primary-ring: rgb(142 137 238 / 0.45);
-  --color-secondary: #5b54d6;
-  --color-secondary-soft: rgb(79 70 229 / 0.22);
+  --color-primary: #1683bd;
+  --color-primary-hover: #2193cf;
+  --color-primary-text: #8fd0ef;
+  --color-primary-soft: rgb(11 106 154 / 0.28);
+  --color-primary-ring: rgb(79 179 224 / 0.45);
+  --color-secondary: #1683bd;
+  --color-secondary-soft: rgb(11 106 154 / 0.28);
 
   --color-accent: #ff8a8d;
   --color-coral-soft: rgb(245 158 11 / 0.16);
@@ -162,8 +162,8 @@ html[data-theme="dark"] {
   --color-info-soft: rgb(58 123 213 / 0.18);
   --color-info-text: #8db7f2;
 
-  --color-chart-cyan: #8e89ee;
-  --color-chart-violet: #6f78c9;
+  --color-chart-cyan: #4fb3e0;
+  --color-chart-violet: #3d8fb8;
 
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
   --shadow-pop: 0 18px 40px -18px rgb(0 0 0 / 0.6);
@@ -171,10 +171,10 @@ html[data-theme="dark"] {
 
   /* Palette shades used directly by older screens. */
   --color-white: #ffffff;
-  --color-slate-50: #10162d;
-  --color-slate-100: #172040;
-  --color-slate-200: #243045;
-  --color-slate-300: #34405a;
+  --color-slate-50: #0a1923;
+  --color-slate-100: #10283a;
+  --color-slate-200: #1d3442;
+  --color-slate-300: #2c4757;
   --color-slate-400: #7d8ba0;
   --color-slate-500: #93a5ab;
   --color-slate-600: #b9c7cb;
@@ -225,18 +225,18 @@ html[data-theme="dark"] {
 /* Paper previews (report pages, documents, logos) stay light in dark mode: put .theme-light on them. */
 html[data-theme="dark"] .theme-light {
   color-scheme: light;
-  --color-canvas: #eef1f5;
+  --color-canvas: #f3f6f8;
   --color-surface: #ffffff;
-  --color-surface-2: #f0f3f9;
-  --color-hairline: #e8e8ec;
-  --color-line-soft: #f1f1f3;
-  --color-field: #c9cad3;
-  --color-ink: #151a3d;
-  --color-muted: #444864;
-  --color-subtle: #5b5f77;
-  --color-primary: #4338ca;
-  --color-primary-text: #3730a3;
-  --color-primary-soft: #eae9f9;
+  --color-surface-2: #f4f7f9;
+  --color-hairline: #e3e8ec;
+  --color-line-soft: #eef2f5;
+  --color-field: #d0d5dd;
+  --color-ink: #101828;
+  --color-muted: #475467;
+  --color-subtle: #667085;
+  --color-primary: #0b6a9a;
+  --color-primary-text: #08577f;
+  --color-primary-soft: #e6f2f8;
   --color-accent: #d43c41;
   --color-slate-50: #f8fafc;
   --color-slate-100: #f1f5f9;
@@ -557,4 +557,153 @@ html[data-theme="dark"] .theme-light {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
   animation: side-ecg 4.8s linear infinite;
+}
+
+/* ---------- Auth screens ---------- */
+/* While a sign-in screen is open, text goes back to the original 16 px base and Inter's regular cut,
+   so the screen keeps its original sizes (the app itself uses a 15 px base). */
+html.auth-screen,
+html.auth-screen body {
+  font-size: 16px;
+}
+/* The sign-in screens keep their own light colours in both themes. Tailwind's default palette comes back here,
+   because dark mode changes some of its shades. */
+.auth-classic {
+  color-scheme: light;
+  font-optical-sizing: none;
+  font-variation-settings: "opsz" 14;
+  /* Headings here use the plain Inter cut, as the original screen did. */
+  --font-display: var(--font-sans);
+  --color-amber-100: oklch(96.2% 0.059 95.617);
+  --color-amber-200: oklch(92.4% 0.12 95.746);
+  --color-amber-50: oklch(98.7% 0.022 95.277);
+  --color-amber-600: oklch(66.6% 0.179 58.318);
+  --color-amber-700: oklch(55.5% 0.163 48.998);
+  --color-amber-800: oklch(47.3% 0.137 46.201);
+  --color-blue-50: oklch(97% 0.014 254.604);
+  --color-blue-700: oklch(48.8% 0.243 264.376);
+  --color-emerald-100: oklch(95% 0.052 163.051);
+  --color-emerald-200: oklch(90.5% 0.093 164.15);
+  --color-emerald-50: oklch(97.9% 0.021 166.113);
+  --color-emerald-600: oklch(59.6% 0.145 163.225);
+  --color-emerald-700: oklch(50.8% 0.118 165.612);
+  --color-emerald-800: oklch(43.2% 0.095 166.913);
+  --color-green-50: oklch(98.2% 0.018 155.826);
+  --color-green-700: oklch(52.7% 0.154 150.069);
+  --color-indigo-50: oklch(96.2% 0.018 272.314);
+  --color-indigo-700: oklch(45.7% 0.24 277.023);
+  --color-orange-50: oklch(98% 0.016 73.684);
+  --color-orange-700: oklch(55.3% 0.195 38.402);
+  --color-red-50: oklch(97.1% 0.013 17.38);
+  --color-red-600: oklch(57.7% 0.245 27.325);
+  --color-red-700: oklch(50.5% 0.213 27.518);
+  --color-rose-100: oklch(94.1% 0.03 12.58);
+  --color-rose-200: oklch(89.2% 0.058 10.001);
+  --color-rose-50: oklch(96.9% 0.015 12.422);
+  --color-rose-600: oklch(58.6% 0.253 17.585);
+  --color-rose-700: oklch(51.4% 0.222 16.935);
+  --color-rose-800: oklch(45.5% 0.188 13.697);
+  --color-sky-100: oklch(95.1% 0.026 236.824);
+  --color-sky-200: oklch(90.1% 0.058 230.902);
+  --color-sky-300: oklch(82.8% 0.111 230.318);
+  --color-sky-50: oklch(97.7% 0.013 236.62);
+  --color-sky-500: oklch(68.5% 0.169 237.323);
+  --color-sky-600: oklch(58.8% 0.158 241.966);
+  --color-sky-700: oklch(50% 0.134 242.749);
+  --color-slate-100: oklch(96.8% 0.007 247.896);
+  --color-slate-200: oklch(92.9% 0.013 255.508);
+  --color-slate-300: oklch(86.9% 0.022 252.894);
+  --color-slate-400: oklch(70.4% 0.04 256.788);
+  --color-slate-50: oklch(98.4% 0.003 247.858);
+  --color-slate-500: oklch(55.4% 0.046 257.417);
+  --color-slate-600: oklch(44.6% 0.043 257.281);
+  --color-slate-700: oklch(37.2% 0.044 257.287);
+  --color-slate-800: oklch(27.9% 0.041 260.031);
+  --color-slate-900: oklch(20.8% 0.042 265.755);
+  --color-teal-300: oklch(85.5% 0.138 181.071);
+  --color-teal-400: oklch(77.7% 0.152 181.912);
+  --color-teal-50: oklch(98.4% 0.014 180.72);
+  --color-teal-600: oklch(60% 0.118 184.704);
+  --color-teal-700: oklch(51.1% 0.096 186.391);
+  --color-violet-50: oklch(96.9% 0.016 293.756);
+  --color-violet-700: oklch(49.1% 0.27 292.581);
+  --color-canvas: #f3f6f8;
+  --color-surface: #ffffff;
+  --color-surface-2: #f8fafc;
+  --color-hairline: #e3e8ec;
+  --color-line-soft: #eef2f5;
+  --color-field: #d0d5dd;
+  --color-ink: #101828;
+  --color-muted: #475467;
+  --color-subtle: #667085;
+  --color-accent: #d92d20;
+  --color-danger: #d92d20;
+  --color-danger-soft: #fef3f2;
+  --color-danger-text: #b42318;
+  --color-ok: #039855;
+  --color-ok-soft: #ecfdf3;
+  --color-ok-text: #027a48;
+}
+.auth-classic {
+  --color-primary: #0b6a9a;
+  --color-primary-hover: #08577f;
+  --color-primary-text: #0b6a9a;
+  --color-primary-soft: #eaf4fa;
+  --color-primary-ring: #9fd0ea;
+}
+/* The form card keeps the original field and label look (the app's base inputs and labels have since changed). */
+.auth-card input:not(:focus) {
+  border-color: var(--color-field);
+}
+.auth-card input[aria-invalid="true"]:not(:focus) {
+  border-color: var(--color-rose-400);
+}
+.auth-card input::placeholder {
+  color: var(--color-slate-400);
+}
+.auth-card label {
+  font-weight: 500;
+}
+/* The heart trace draws itself, holds, fades out, then starts again. */
+@keyframes ecg-draw {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  55% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  85% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+@keyframes blob-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(24px, -18px, 0) scale(1.06);
+  }
+}
+.ecg-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: ecg-draw 3s ease-in-out infinite;
+}
+.auth-blob {
+  animation: blob-drift 14s ease-in-out infinite;
+}
+.auth-grid {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.06) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
 }
