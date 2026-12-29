@@ -44,7 +44,7 @@ export interface Catalog extends CatalogState {
   technician: (id?: string) => Technician | undefined;
   test: (id: string) => TestType | undefined;
   window: (id?: string) => TimeWindow | undefined;
-  patientOf: (order: Order) => Patient | undefined;
+  patientOf: (order: Pick<Order, "patientId">) => Patient | undefined;
 }
 
 const Ctx = React.createContext<Catalog | null>(null);

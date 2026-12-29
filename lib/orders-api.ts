@@ -8,6 +8,7 @@ import type {
   DocumentKind,
   Icd10Code,
   ISODate,
+  OrderSummary,
   QuestionAnswer,
   RecordedValue,
   TestFinding,
@@ -224,9 +225,11 @@ export interface InsuranceInput {
   deniedTestIds: string[];
 }
 
-/** Every order the signed-in user may see, newest first. The API applies the scope. */
+/** Every order the signed-in user may see, newest first, with only what a list shows. The API applies the scope. */
 export function useOrders() {
-  const load = useLoad<ApiOrder[]>("orders", () => listAll<ApiOrder>("orders"));
+  const load = useLoad<OrderSummary[]>("orders", () =>
+    listAll<OrderSummary>("orders"),
+  );
   return {
     status: load.status,
     orders: load.data ?? [],
