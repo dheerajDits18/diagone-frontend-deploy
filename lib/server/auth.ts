@@ -666,7 +666,8 @@ const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
   // Booking times; and the schedule screens: sessions (scoped by the API) and capacity (operations).
   {
     method: "GET",
-    pattern: /^scheduling\/(suggestions|availability|calendar|capacity)$/,
+    pattern:
+      /^scheduling\/(suggestions|availability|no-free-time|calendar|capacity)$/,
   },
   { method: "GET", pattern: /^orders(\/[\w-]+)?$/ },
   { method: "POST", pattern: /^orders$/ },

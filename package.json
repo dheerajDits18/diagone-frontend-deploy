@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --import ./tests/setup.mjs --test \"tests/*.test.ts\"",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

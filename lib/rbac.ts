@@ -427,6 +427,7 @@ export const BUILT_IN_ROLE_ORDER: BuiltInRoleKey[] = [
   "clinic",
   "doctor",
   "technician",
+  "lab_specialist",
   "operations",
 ];
 

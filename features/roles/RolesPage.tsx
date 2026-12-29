@@ -69,7 +69,6 @@ function RolesTable() {
       <p className="max-w-3xl text-[12.5px] text-subtle">
         A role decides what a user can see and do. Super Admin holds only the
         platform permissions. Built-in roles can be edited but not deleted.
-        Switch to any role from the top bar to try it.
       </p>
       <div className="flex items-center gap-2">
         <SearchInput

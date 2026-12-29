@@ -2,6 +2,7 @@
 
 import { api, describeApiError } from "@/lib/api";
 import type { DayAvailability } from "@/lib/api-types";
+import type { NoFreeTime } from "@/types/domain";
 import { useLoad, type LoadStatus } from "@/lib/use-load";
 
 export interface Availability {
@@ -41,4 +42,22 @@ export function useAvailability(
         : null,
     reload: load.reload,
   };
+}
+
+/** Why nothing is free there for these tests, and another location that has a time. Asked only when `ask` is set. */
+export function useNoFreeTime(
+  locationId: string,
+  testIds: string[],
+  ask: boolean,
+) {
+  const tests = testIds.join(",");
+  return useLoad<NoFreeTime>(
+    ask && locationId && tests ? `no-time:${locationId}:${tests}` : null,
+    () =>
+      api.get<NoFreeTime>("scheduling/no-free-time", {
+        locationId,
+        testIds: tests,
+        days: DAYS_AHEAD,
+      }),
+  );
 }

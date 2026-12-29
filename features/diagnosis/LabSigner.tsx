@@ -3,7 +3,7 @@
 import * as React from "react";
 import { toast } from "sonner";
 import type { ApiOrder } from "@/lib/api-types";
-import type { ClinicianDiagnosis } from "@/types/domain";
+import type { ClinicianDiagnosis, SignerCheck } from "@/types/domain";
 import { useAuth } from "@/context/AuthContext";
 import { Banner, Section } from "@/components/shared/Section";
 import { Field } from "@/components/shared/Form";
@@ -13,19 +13,24 @@ import { ApiError } from "@/lib/api";
 import { fmtStamp } from "@/lib/dates";
 import { orderApi } from "@/lib/orders-api";
 import { licenceLine } from "@/lib/report";
+import { currentCheck, licenceStopsSubmit } from "@/lib/signer";
 
 /**
  * L1 to L6: who writes this order's report. The location decides: the referring doctor (as before) or
  * the lab's own specialist, who signs with their licence. The referring doctor then reads the signed
  * report and adds their own diagnosis beside it. The API decides; these flags only shape the screen.
+ * `refused` is a refusal the API gave while the page was open.
  */
-export function useLabSigner(order: ApiOrder) {
+export function useLabSigner(order: ApiOrder, refused: SignerCheck | null) {
   const { can } = useAuth();
   const labSigns = order.reportSigner === "lab_specialist";
   const specialist = labSigns && can("report:sign_lab");
   const finalized = !!order.report?.finalizedAt;
   // The API says up front when this specialist may not write (ran the test) or sign (licence).
-  const check = specialist && !finalized ? order.signerCheck : undefined;
+  const check =
+    specialist && !finalized
+      ? currentCheck(order.signerCheck, refused)
+      : undefined;
   // Someone who signs only for the lab, on a report the referring doctor signs.
   const specialistBeside = !labSigns && !can("report:diagnose");
   return {
@@ -36,28 +41,26 @@ export function useLabSigner(order: ApiOrder) {
     check,
     specialistBeside,
     mayNotWrite: specialistBeside || check?.code === "SIGNER_NOT_ALLOWED",
-    licenceBad: check?.code === "LICENCE_INVALID",
+    licenceBad: licenceStopsSubmit(check),
+    /** Any other refusal, kept on screen. The licence one is in `check`. */
+    blocked:
+      refused && refused.code !== "LICENCE_INVALID" ? refused.message : null,
     canAddDiagnosis: labSigns && !specialist && can("report:diagnose"),
   };
 }
 export type LabSigner = ReturnType<typeof useLabSigner>;
 
-/** True when the API refused this signer (wrong signer, licence, ran the test). */
-export function signerRefusal(e: unknown): string | null {
+/** Set when the API refused this signer (wrong signer, licence, ran the test). */
+export function signerRefusal(e: unknown): SignerCheck | null {
   return e instanceof ApiError &&
     (e.code === "SIGNER_NOT_ALLOWED" || e.code === "LICENCE_INVALID")
-    ? e.message
+    ? { code: e.code, message: e.message }
     : null;
 }
 
 /** What the signer sees before the report is signed: who signs here, and why they can't. */
-export function SignerBanners({
-  lab,
-  blocked,
-}: {
-  lab: LabSigner;
-  blocked: string | null;
-}) {
+export function SignerBanners({ lab }: { lab: LabSigner }) {
+  const { blocked } = lab;
   return (
     <>
       {lab.doctorBeside && (

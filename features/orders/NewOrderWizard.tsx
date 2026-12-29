@@ -503,7 +503,7 @@ function WizardForm({ initial }: { initial?: ApiOrder }) {
             windowId={windowId}
             setWindowId={setWindowId}
             availability={availability}
-            hasTests={testIds.length > 0}
+            testIds={testIds}
           />
         )}
         {step === 3 && savedId && (
