@@ -28,11 +28,12 @@ interface Props {
   onAssign: () => void;
   onMove: () => void;
   onMoveToToday: () => void;
+  onPreparation: () => void;
   onCancel: () => void;
 }
 
 /**
- * The order's warnings and its one next step, at the top of its page (NS1 to NS10). The API decides the step, who does it
+ * The order's warnings and its one next step, at the top of its page (NS1 to NS13). The API decides the step, who does it
  * and which buttons this person gets. This card only says where each button goes.
  */
 export function NextStepCard(props: Props) {
@@ -80,6 +81,7 @@ function StepCard(props: Props & { step: NextStep }) {
       ),
     move_visit: props.onMove,
     move_to_today: props.onMoveToToday,
+    mark_preparation_given: props.onPreparation,
     cancel_order: props.onCancel,
     record_call: () =>
       void save(

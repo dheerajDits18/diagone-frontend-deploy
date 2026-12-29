@@ -681,6 +681,7 @@ const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
   { method: "POST", pattern: /^orders\/[\w-]+\/move-to-today$/ },
   // The patient's preparation sheet, for everyone who may see the order.
   { method: "GET", pattern: /^orders\/[\w-]+\/preparation-sheet$/ },
+  { method: "POST", pattern: /^orders\/[\w-]+\/preparation-given$/ },
   // Order documents: attach, remove and open (clinic and operations).
   { method: "POST", pattern: /^orders\/[\w-]+\/documents$/ },
   { method: "DELETE", pattern: /^orders\/[\w-]+\/documents\/[\w-]+$/ },

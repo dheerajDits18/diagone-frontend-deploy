@@ -10,6 +10,7 @@ import type {
   ISODate,
   MoveToTodayOptions,
   OrderSummary,
+  PreparationHow,
   QuestionAnswer,
   RecordedValue,
   TestFinding,
@@ -66,6 +67,9 @@ export const orderApi = {
   /** Operations: the patient is here on another day. The visit stays confirmed and the patient call is kept. */
   moveToToday: (id: string, pick: { windowId: string; technicianId: string }) =>
     api.post<ApiOrder>(`orders/${id}/move-to-today`, pick),
+  /** Records that the patient got the preparation instructions. It sends nothing. */
+  markPreparationGiven: (id: string, how: PreparationHow) =>
+    api.post<ApiOrder>(`orders/${id}/preparation-given`, { how }),
   /** Attaches a PDF, PNG or JPEG to the order. The API checks the file's content, not its name. */
   addDocument: (id: string, kind: DocumentKind, file: File) =>
     api.upload<ApiOrder>(`orders/${id}/documents`, file, { kind }),

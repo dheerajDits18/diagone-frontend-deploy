@@ -4,6 +4,7 @@ import type {
   OrderSummary,
   OrderTestStatus,
   Patient,
+  PreparationHow,
 } from "@/types/domain";
 
 /** Labels and tones for order and test status. Pure: no sample data and no fixed date. */
@@ -62,6 +63,13 @@ export const INSURANCE_META: Record<
   covered: { label: "Covered", tone: "emerald" },
   self_pay: { label: "Self-pay", tone: "blue" },
   denied: { label: "Denied", tone: "rose" },
+};
+
+/** How the patient got the preparation instructions (NS13). */
+export const PREPARATION_HOW: Record<PreparationHow, string> = {
+  printed: "Printed",
+  phone: "By phone",
+  other: "Other",
 };
 
 export const TEST_STATUS_META: Record<

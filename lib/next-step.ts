@@ -39,6 +39,7 @@ export function screenOf(action: StepAction, orderId: string): string | null {
 const OPENS_DIALOG: StepAction[] = [
   "move_visit",
   "move_to_today",
+  "mark_preparation_given",
   "record_no_show",
 ];
 
