@@ -1,12 +1,31 @@
-import type { InsuranceResult, Order, OrderStatus, OrderTestStatus, Patient } from "@/types/domain";
+import type {
+  InsuranceResult,
+  Order,
+  OrderStatus,
+  OrderTestStatus,
+  Patient,
+} from "@/types/domain";
 
 /** Labels and tones for order and test status. Pure: no sample data and no fixed date. */
 
-export type Tone = "neutral" | "emerald" | "amber" | "rose" | "teal" | "blue" | "violet" | "dark";
+export type Tone =
+  | "neutral"
+  | "emerald"
+  | "amber"
+  | "rose"
+  | "teal"
+  | "blue"
+  | "violet"
+  | "dark";
 
-export const patientName = (p?: Patient) => (p ? `${p.firstName} ${p.lastName}` : "Unknown patient");
-export const patientShortLabel = (p?: Patient) => (p ? `${p.firstName[0]}. ${p.lastName}` : "—");
-export const STATUS_META: Record<OrderStatus, { label: string; tone: Tone; stage: number }> = {
+export const patientName = (p?: Patient) =>
+  p ? `${p.firstName} ${p.lastName}` : "Unknown patient";
+export const patientShortLabel = (p?: Patient) =>
+  p ? `${p.firstName[0]}. ${p.lastName}` : "—";
+export const STATUS_META: Record<
+  OrderStatus,
+  { label: string; tone: Tone; stage: number }
+> = {
   draft: { label: "Drafted", tone: "neutral", stage: 0 },
   received: { label: "New", tone: "blue", stage: 0 },
   needs_information: { label: "Pending", tone: "amber", stage: 0 },
@@ -25,29 +44,48 @@ export const STATUS_META: Record<OrderStatus, { label: string; tone: Tone; stage
   cancelled: { label: "Canceled", tone: "rose", stage: -1 },
 };
 
-export const LIFECYCLE_STAGES = ["Order created", "Insurance verified", "Confirmed", "Test performed", "Pending result", "Result finalized", "Closed"];
+export const LIFECYCLE_STAGES = [
+  "Order created",
+  "Insurance verified",
+  "Confirmed",
+  "Test performed",
+  "Pending result",
+  "Result finalized",
+  "Closed",
+];
 
-export const INSURANCE_META: Record<InsuranceResult, { label: string; tone: Tone }> = {
+export const INSURANCE_META: Record<
+  InsuranceResult,
+  { label: string; tone: Tone }
+> = {
   checking: { label: "Checking", tone: "amber" },
   covered: { label: "Covered", tone: "emerald" },
   self_pay: { label: "Self-pay", tone: "blue" },
   denied: { label: "Denied", tone: "rose" },
 };
 
-export const TEST_STATUS_META: Record<OrderTestStatus, { label: string; tone: Tone }> = {
+export const TEST_STATUS_META: Record<
+  OrderTestStatus,
+  { label: string; tone: Tone }
+> = {
   pending: { label: "Pending", tone: "neutral" },
   performed: { label: "Performed", tone: "emerald" },
   declined: { label: "Declined", tone: "rose" },
   skipped: { label: "Skipped", tone: "neutral" },
 };
 
+/** The API works out "due soon" and "overdue" with the company's settings and the date at the location. */
+export const isReportOverdue = (o: Order) => o.results?.dueStatus === "overdue";
+export const isReportDueSoon = (o: Order) =>
+  o.results?.dueStatus === "due_soon";
 
-/** Report is overdue when results are awaiting diagnosis past their due date. `today` is YYYY-MM-DD. */
-export function isReportOverdueOn(o: Order, today: string): boolean {
-  return (o.status === "pending_result" || o.status === "report_in_progress") && !!o.results?.dueDate && o.results.dueDate < today;
-}
-
-export function statusDisplayOn(o: Order, today: string): { label: string; tone: Tone } {
-  if (isReportOverdueOn(o, today)) return { label: "Report over due", tone: "rose" };
+/** The order's status as shown. "Due soon" is only for the people who sign reports and for operations. */
+export function statusDisplay(
+  o: Order,
+  showDueSoon: boolean,
+): { label: string; tone: Tone } {
+  if (isReportOverdue(o)) return { label: "Report overdue", tone: "rose" };
+  if (showDueSoon && isReportDueSoon(o))
+    return { label: "Report due soon", tone: "amber" };
   return STATUS_META[o.status];
 }

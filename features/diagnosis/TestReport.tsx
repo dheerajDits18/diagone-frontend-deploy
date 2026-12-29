@@ -37,6 +37,7 @@ import {
 import { PatientRecord } from "./PatientRecord";
 import { SendBackDialog } from "./SendBackDialog";
 import { SignDialog } from "./SignDialog";
+import { ReportDueLine } from "./ReportDueLine";
 import { TestFindingSection } from "./TestFindingSection";
 
 type Form = Pick<
@@ -269,17 +270,13 @@ export function TestReport({
           >
             <p className="whitespace-pre-line">{correction.reason}</p>
             <p className="mt-1">
-              The report can be finished once the technician has corrected
-              and signed the results.
+              The report can be finished once the technician has corrected and
+              signed the results.
             </p>
           </Banner>
         )}
         {!finalized && !correction && order.results?.dueDate && (
-          <p className="text-[12px] text-subtle">
-            Results submitted {fmtStamp(order.results.submittedAt)} by{" "}
-            {order.results.submittedBy}. Report due{" "}
-            {fmtUS(order.results.dueDate)}.
-          </p>
+          <ReportDueLine results={order.results} />
         )}
         <section className="rounded-md border border-hairline bg-surface px-5 py-3 text-[12.5px]">
           <span className="font-medium">{p ? patientName(p) : "Patient"}</span>

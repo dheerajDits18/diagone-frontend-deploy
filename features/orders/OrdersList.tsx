@@ -19,7 +19,11 @@ import { PageHeader, PageBody } from "@/components/shared/PageHeader";
 import { Field, FilterSelect, SearchInput } from "@/components/shared/Form";
 import { Pagination, usePaged } from "@/components/shared/Pagination";
 import { ErrorState, LoadingState } from "@/components/shared/LoadState";
-import { OrderStatusPill } from "@/components/shared/StatusPill";
+import {
+  ClosedDayPill,
+  OrderStatusPill,
+  useStatusDisplay,
+} from "@/components/shared/StatusPill";
 import { MaskedField } from "@/components/shared/MaskedField";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Button } from "@/components/ui/button";
@@ -28,8 +32,8 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { DOC_LABEL } from "./Documents";
 import { useOrders } from "@/lib/orders-api";
-import { isReportOverdueOn, statusDisplayOn } from "@/lib/order-status";
-import { fmtTime, fmtUS, todayISO } from "@/lib/dates";
+import { isReportDueSoon, isReportOverdue } from "@/lib/order-status";
+import { fmtTime, fmtUS } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
 interface Ranges {
@@ -60,9 +64,7 @@ export function OrdersList() {
   const L = useCatalog();
   const live = useOrders();
   const { navigate } = useRouter();
-  const today = todayISO();
-  const statusDisplay = (o: Order) => statusDisplayOn(o, today);
-  const isReportOverdue = (o: Order) => isReportOverdueOn(o, today);
+  const statusDisplay = useStatusDisplay();
   const [q, setQ] = React.useState("");
   const [status, setStatus] = React.useState("all");
   const [location, setLocation] = React.useState("all");
@@ -109,7 +111,7 @@ export function OrdersList() {
     .sort((a, b) => {
       if (role === "doctor")
         return (
-          (isReportOverdue(b) ? 1 : 0) - (isReportOverdue(a) ? 1 : 0) ||
+          urgency(b) - urgency(a) ||
           (a.results?.dueDate ?? "").localeCompare(b.results?.dueDate ?? "")
         );
       // Newest first. Ids are UUIDs, so they say nothing about order.
@@ -289,6 +291,8 @@ export function OrdersList() {
                                     "num",
                                     isReportOverdue(o) &&
                                       "font-medium text-accent",
+                                    isReportDueSoon(o) &&
+                                      "font-medium text-amber-700",
                                   )}
                                 >
                                   {fmtUS(o.results?.dueDate)}
@@ -348,6 +352,10 @@ export function OrdersList() {
                                         {fmtTime(w.start)}
                                       </span>
                                       {fmtUS(o.appointment.date)}
+                                      {o.appointment.onClosedDay &&
+                                        role !== "clinic" && (
+                                          <ClosedDayPill className="mt-1 flex w-fit max-w-28 whitespace-normal rounded-md" />
+                                        )}
                                     </span>
                                   ) : (
                                     <span className="text-subtle">
@@ -389,6 +397,10 @@ export function OrdersList() {
     </div>
   );
 }
+
+/** Late reports first, then the ones due soon. */
+const urgency = (o: Order) =>
+  isReportOverdue(o) ? 2 : isReportDueSoon(o) ? 1 : 0;
 
 function DeliveryIcons({ order }: { order: Order }) {
   const dl = order.report?.deliveries ?? [];

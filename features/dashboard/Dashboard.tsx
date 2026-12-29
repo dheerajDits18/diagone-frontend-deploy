@@ -24,7 +24,8 @@ import { OrderStatusPill } from "@/components/shared/StatusPill";
 import { Button } from "@/components/ui/button";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { useLookups } from "@/lib/lookups";
-import { isReportOverdue, patientName, scopeOrders } from "@/lib/selectors";
+import { isReportOverdue } from "@/lib/order-status";
+import { patientName, scopeOrders } from "@/lib/selectors";
 import { windowById } from "@/lib/scheduling";
 import { DEMO_TODAY, fmtDate, fmtTime, fmtUS } from "@/lib/dates";
 import { formatCurrency } from "@/lib/utils";
@@ -679,7 +680,7 @@ function DoctorDashboard() {
         <div className="grid gap-4 md:grid-cols-3">
           <RatioCard
             title="Reports to finalize"
-            eyebrow="Over due"
+            eyebrow="Overdue"
             value={toDo.filter(isReportOverdue).length}
             total={toDo.length}
             caption="Reports waiting for your diagnosis"

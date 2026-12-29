@@ -6,15 +6,15 @@ Next.js 16.5 (App Router), React 19, strict TypeScript, Tailwind 4, Radix with s
 
 ## Commands
 
-| Task | Command |
-|---|---|
-| Install | `npm install` |
-| Set up | Copy `.env.example` to `.env.local`. It holds `API_BASE_URL`, used only on the server. |
-| Run | `npm run dev` (port 3000) |
-| Build, run built app | `npm run build`, `npm run start` |
-| Lint | `npm run lint` |
-| Type check | `npm run typecheck` |
-| Format changed files | `npx prettier --write <files>` (`npm run format` does the whole repo; ask first) |
+| Task                 | Command                                                                                |
+| -------------------- | -------------------------------------------------------------------------------------- |
+| Install              | `npm install`                                                                          |
+| Set up               | Copy `.env.example` to `.env.local`. It holds `API_BASE_URL`, used only on the server. |
+| Run                  | `npm run dev` (port 3000)                                                              |
+| Build, run built app | `npm run build`, `npm run start`                                                       |
+| Lint                 | `npm run lint`                                                                         |
+| Type check           | `npm run typecheck`                                                                    |
+| Format changed files | `npx prettier --write <files>` (`npm run format` does the whole repo; ask first)       |
 
 There is no test framework and no CI yet. Ask before choosing one.
 
@@ -37,12 +37,12 @@ lib/                routes, permissions, dates, scheduling, selectors
 types/              domain.ts, rbac.ts: shared with the API's src/contracts/
 ```
 
-| Flow | Files |
-|---|---|
-| Order | `features/orders/NewOrderWizard.tsx`, `PatientForm.tsx`, `OrdersList.tsx`, `OrderDetail.tsx` |
-| Confirm and assign | `features/orders/OrderDetail.tsx` (insurance, `AssignTechnician`), `OrderActions.tsx` |
-| Result upload | `features/testing/TestResult.tsx`, `components/shared/SignaturePad.tsx`, `FileDrop.tsx` |
-| Report | `features/diagnosis/DoctorTestResult.tsx`, `features/orders/Documents.tsx` |
+| Flow               | Files                                                                                        |
+| ------------------ | -------------------------------------------------------------------------------------------- |
+| Order              | `features/orders/NewOrderWizard.tsx`, `PatientForm.tsx`, `OrdersList.tsx`, `OrderDetail.tsx` |
+| Confirm and assign | `features/orders/OrderDetail.tsx` (insurance, `AssignTechnician`), `OrderActions.tsx`        |
+| Result upload      | `features/testing/TestResult.tsx`, `components/shared/SignaturePad.tsx`, `FileDrop.tsx`      |
+| Report             | `features/diagnosis/DoctorTestResult.tsx`, `features/orders/Documents.tsx`                   |
 
 ## Calling the API
 
@@ -60,7 +60,7 @@ types/              domain.ts, rbac.ts: shared with the API's src/contracts/
 2. Remove its use of `useData()`, `@/mockData`, `lib/lookups.ts` and `lib/selectors.ts`. The last two read sample data too.
 3. Lists of tests, locations, ICD-10 codes, questions and decline reasons come from `GET /reference`.
 4. Remove `DEMO_TODAY`, `DEMO_NOW` and `demoNowStamp()` from it. They fix the date at 15 Dec 2026.
-5. Do not work out status, slots, holds or order numbers in the browser. The API returns them.
+5. Do not work out status, slots, holds, due dates, closed days or order numbers in the browser. The API returns them. Show deadline times in the location's time zone (`fmtStampIn` in `lib/dates.ts`), and use `todayIn` or `todayAt` in `lib/deadlines.ts` for today at a location.
 6. Never write patient or order data to `localStorage` or `sessionStorage`.
 7. Delete sample data that nothing uses any more. Add no new sample data.
 

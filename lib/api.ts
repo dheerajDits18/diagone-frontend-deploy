@@ -106,7 +106,8 @@ async function request(
       code,
       asRecord(error.details),
     );
-    if (method !== "GET")
+    // Closing a day with visits is a question to answer in the dialog, not a failure.
+    if (method !== "GET" && code !== "CLOSED_DAY_HAS_VISITS")
       notifyFailure(describeApiError(failure), response.status, code);
     throw failure;
   }

@@ -705,6 +705,7 @@ export const seedOrders: Order[] = [
       submittedAt: "2026-12-10T15:58:00",
       submittedBy: "Mei Chen",
       dueDate: "2026-12-14",
+      dueStatus: "overdue",
       medicalHistory: medHistory("t_mei", "2026-12-10T14:40:00", {
         q2: { value: "Hours" },
         q6: {

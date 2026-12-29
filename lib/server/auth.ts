@@ -731,6 +731,15 @@ const DATA_ROUTES: { method: string; pattern: RegExp }[] = [
   { method: "GET", pattern: /^company\/logo$/ },
   { method: "PUT", pattern: /^company\/logo$/ },
   { method: "DELETE", pattern: /^company\/logo$/ },
+  // The owner's Settings tab: deadlines, closed days, time zones and their history.
+  { method: "GET", pattern: /^company\/deadlines(\/history)?$/ },
+  { method: "PUT", pattern: /^company\/deadlines$/ },
+  {
+    method: "PUT",
+    pattern: /^company\/deadlines\/locations\/[\w-]+\/time-zone$/,
+  },
+  { method: "POST", pattern: /^company\/deadlines\/closed-days$/ },
+  { method: "DELETE", pattern: /^company\/deadlines\/closed-days\/[\w-]+$/ },
   // The test builder (TB4): the caller's own company again.
   { method: "POST", pattern: /^company\/report-images$/ },
   { method: "GET", pattern: /^company\/report-images\/[\w-]+$/ },

@@ -33,7 +33,8 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { STATUS_META } from "@/lib/order-status";
 import { useCalendar, useCapacity } from "@/lib/schedule-api";
 import { windowById } from "@/lib/scheduling";
-import { addDays, fmtLong, fmtTime, todayISO } from "@/lib/dates";
+import { addDays, fmtLong, fmtTime } from "@/lib/dates";
+import { todayAt } from "@/lib/deadlines";
 import { cn } from "@/lib/utils";
 import {
   monthWeeks,
@@ -49,6 +50,9 @@ export function Schedule() {
   if (role === "clinic") return <ClinicSchedule />;
   return <OpsSchedule />;
 }
+
+/** The date at the company's locations, not in UTC. */
+const useToday = () => todayAt(useCatalog().reference?.diagoneLocations ?? []);
 
 type View = "month" | "week" | "day";
 
@@ -86,7 +90,7 @@ const activeSessions = (sessions: CalendarSession[]) =>
 
 function OpsSchedule() {
   const catalog = useCatalog();
-  const today = todayISO();
+  const today = useToday();
   const [view, setView] = React.useState<View>("month");
   const nav = useMonthNav(today);
   const [selected, setSelected] = React.useState<ISODate>(today);
@@ -355,36 +359,46 @@ function OpsSchedule() {
                   {day.locations.length === 1 ? "location" : "locations"}
                 </span>
                 <span className="text-hairline">|</span>
-                <span>{day.open} open</span>
+                {day.closed ? (
+                  <Pill tone="amber">Closed day</Pill>
+                ) : (
+                  <span>{day.open} open</span>
+                )}
                 <span className="text-hairline">|</span>
                 <span>{day.appointments} appointments</span>
-                <span className="text-hairline">|</span>
-                <span>
-                  {day.booked} of {day.total} sessions taken
-                </span>
+                {!day.closed && (
+                  <>
+                    <span className="text-hairline">|</span>
+                    <span>
+                      {day.booked} of {day.total} sessions taken
+                    </span>
+                  </>
+                )}
                 <div className="ml-auto flex items-center gap-2">
-                  <div
-                    role="tablist"
-                    className="inline-flex rounded-md border border-hairline p-0.5"
-                  >
-                    {(["open", "scheduled"] as const).map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        role="tab"
-                        aria-selected={mode === m}
-                        onClick={() => setMode(m)}
-                        className={cn(
-                          "rounded px-3 py-1 text-[12px] font-medium capitalize",
-                          mode === m
-                            ? "bg-primary text-white"
-                            : "text-subtle hover:text-ink",
-                        )}
-                      >
-                        {m}
-                      </button>
-                    ))}
-                  </div>
+                  {!day.closed && (
+                    <div
+                      role="tablist"
+                      className="inline-flex rounded-md border border-hairline p-0.5"
+                    >
+                      {(["open", "scheduled"] as const).map((m) => (
+                        <button
+                          key={m}
+                          type="button"
+                          role="tab"
+                          aria-selected={mode === m}
+                          onClick={() => setMode(m)}
+                          className={cn(
+                            "rounded px-3 py-1 text-[12px] font-medium capitalize",
+                            mode === m
+                              ? "bg-primary text-white"
+                              : "text-subtle hover:text-ink",
+                          )}
+                        >
+                          {m}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   <Button
                     size="icon-sm"
                     variant="ghost"
@@ -397,12 +411,19 @@ function OpsSchedule() {
               </div>
               {!collapsed && (
                 <div className="divide-y divide-hairline">
+                  {day.closed && day.locations.length > 0 && (
+                    <p className="px-4 py-3 text-[12.5px] text-muted">
+                      This day was closed after visits were booked. They still
+                      stand unless you move or cancel them. No new visits can be
+                      booked.
+                    </p>
+                  )}
                   {day.locations.length === 0 && (
                     <EmptyState
                       compact
                       icon={CalendarX}
                       title="No sessions this day"
-                      body="It is a weekend or holiday, or no location matches the filters."
+                      body="It is a weekend, a holiday or a closed day, or no location matches the filters."
                     />
                   )}
                   {day.locations.map((ld, i) => {
@@ -444,7 +465,7 @@ function OpsSchedule() {
                             )}
                           </div>
                         </div>
-                        {mode === "open" ? (
+                        {mode === "open" && !day.closed ? (
                           <div className="flex flex-wrap gap-2">
                             {ld.windows.map((w) => {
                               const full = w.free === 0;
@@ -551,7 +572,7 @@ function DayCell({
         active && "z-10 outline outline-2 -outline-offset-2 outline-primary",
       )}
       aria-pressed={active}
-      aria-label={`${fmtLong(s.date)}: ${s.open} open, ${s.appointments} appointments`}
+      aria-label={`${fmtLong(s.date)}: ${s.closed ? "closed" : `${s.open} open`}, ${s.appointments} appointments`}
     >
       <div className="flex items-center justify-between">
         <span
@@ -578,29 +599,39 @@ function DayCell({
               {s.locations.length === 1 ? "location" : "locations"}
             </p>
             <p className="flex items-center gap-1">
-              <CalendarDays className="size-3" /> {s.open} open
+              {s.closed ? (
+                <span className="flex items-center gap-1 font-medium text-amber-700">
+                  <CalendarX className="size-3" /> Closed day
+                </span>
+              ) : (
+                <>
+                  <CalendarDays className="size-3" /> {s.open} open
+                </>
+              )}
             </p>
             <p className="flex items-center gap-1">
               <User className="size-3" /> {s.appointments}{" "}
               {s.appointments === 1 ? "appt" : "appts"}
             </p>
           </div>
-          <div className="mt-auto flex items-center gap-1.5">
-            <div className="h-1.5 flex-1 rounded-full bg-slate-100">
-              <div
-                className={cn(
-                  "h-1.5 rounded-full",
-                  pct > 85
-                    ? "bg-accent"
-                    : pct > 60
-                      ? "bg-amber-500"
-                      : "bg-emerald-500",
-                )}
-                style={{ width: `${pct}%` }}
-              />
+          {!s.closed && (
+            <div className="mt-auto flex items-center gap-1.5">
+              <div className="h-1.5 flex-1 rounded-full bg-slate-100">
+                <div
+                  className={cn(
+                    "h-1.5 rounded-full",
+                    pct > 85
+                      ? "bg-accent"
+                      : pct > 60
+                        ? "bg-amber-500"
+                        : "bg-emerald-500",
+                  )}
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+              <span className="num text-[10.5px] text-subtle">{pct}%</span>
             </div>
-            <span className="num text-[10.5px] text-subtle">{pct}%</span>
-          </div>
+          )}
         </>
       ) : (
         <p className="text-[11px] text-slate-400">Closed</p>
@@ -614,7 +645,7 @@ function DayCell({
 /* ------------------------------------------------------------------------ */
 
 function ClinicSchedule() {
-  const today = todayISO();
+  const today = useToday();
   const nav = useMonthNav(today);
   const weeks = monthWeeks(nav.y, nav.m);
   const from = weeks[0][0];
@@ -745,7 +776,7 @@ const HOURS = Array.from({ length: 11 }, (_, i) => 7 + i); // 7am .. 5pm rows
 
 function TechSchedule() {
   const catalog = useCatalog();
-  const today = todayISO();
+  const today = useToday();
   const [anchor, setAnchor] = React.useState(today);
   const [practice, setPractice] = React.useState("all");
   const week = weekOf(anchor);
