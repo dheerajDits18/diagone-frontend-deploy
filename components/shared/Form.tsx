@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
+import { Switch } from "@/components/ui/switch";
 
 /** Label + control + error, with "Optional" on the right like the design. */
 export function Field({
@@ -67,7 +68,10 @@ export function FieldError({
     <p
       id={id}
       role="alert"
-      className={cn("animate-field-error text-[12px] text-rose-600", className)}
+      className={cn(
+        "animate-field-error text-[12px] text-danger-text",
+        className,
+      )}
     >
       {children}
     </p>
@@ -88,7 +92,7 @@ export function SearchInput({
   return (
     <div className={cn("relative", className)}>
       <Search
-        className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-slate-500"
+        className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-subtle"
         aria-hidden
       />
       <Input
@@ -253,26 +257,12 @@ export function Toggle({
   label: string;
 }) {
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
+    <Switch
+      checked={checked}
+      onCheckedChange={onChange}
       aria-label={label}
       disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={cn(
-        "relative h-4 w-7 shrink-0 rounded-full transition disabled:cursor-default",
-        checked ? "bg-primary" : "bg-slate-300",
-        disabled && "opacity-70",
-      )}
-    >
-      <span
-        className={cn(
-          "absolute top-0.5 size-3 rounded-full bg-white shadow transition",
-          checked ? "left-3.5" : "left-0.5",
-        )}
-      />
-    </button>
+    />
   );
 }
 
@@ -321,14 +311,14 @@ export function NoteEditor({
   rows?: number;
 }) {
   return (
-    <div className="rounded-md border border-[#d0d5dd] bg-surface focus-within:border-primary focus-within:ring-2 focus-within:ring-primary-ring/50">
+    <div className="rounded-md border border-field bg-surface focus-within:border-primary focus-within:ring-2 focus-within:ring-primary-ring/50">
       <textarea
         id={id}
         rows={rows}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="block w-full resize-y rounded-t-md px-3 py-2 text-[13px] outline-none placeholder:text-slate-400"
+        className="block w-full resize-y rounded-t-md px-3 py-2 text-[13px] outline-none placeholder:text-subtle"
       />
       <div
         className="flex items-center gap-3 border-t border-hairline px-3 py-1.5 text-[12px] text-subtle"
