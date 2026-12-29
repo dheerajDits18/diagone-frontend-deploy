@@ -64,6 +64,9 @@ export function TestPreview({
             <p className="mt-2 text-muted">
               Technician is asked: {t.testingPrompt || "not set"}
             </p>
+            <p className="mt-1 text-muted">
+              Needs a hearing test: {t.profile.needsHearingTest ? "yes" : "no"}
+            </p>
           </Part>
 
           <Part title="Medical history questions">

@@ -40,6 +40,7 @@ const OPENS_DIALOG: StepAction[] = [
   "move_visit",
   "move_to_today",
   "mark_preparation_given",
+  "upload_hearing_test",
   "record_no_show",
 ];
 

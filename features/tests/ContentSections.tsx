@@ -69,6 +69,26 @@ export function DetailsSection({ content, onChange, problems }: SectionProps) {
           onChange={(e) => set({ testingPrompt: e.target.value })}
         />
       </Field>
+      <div>
+        <CheckRow
+          label="Needs a hearing test"
+          checked={!!content.profile.needsHearingTest}
+          onChange={(on) =>
+            set({
+              // Left out when off, as in a test that never had it, so that ticking it back is no change.
+              profile: {
+                ...content.profile,
+                needsHearingTest: on || undefined,
+              },
+            })
+          }
+        />
+        <p className="mt-1 text-[12px] text-subtle">
+          Clinic staff, the technician and operations see a warning until a
+          hearing test is attached to the order. It applies to orders submitted
+          after you publish.
+        </p>
+      </div>
     </div>
   );
 }

@@ -48,6 +48,7 @@ import { CancelOrderDialog } from "./CancelOrderDialog";
 import { InsuranceEditor } from "./ops/InsuranceEditor";
 import { AssignTechnician } from "./ops/AssignTechnician";
 import { PreparationGivenDialog } from "./PreparationGivenDialog";
+import { HearingTestDialog } from "./HearingTestDialog";
 import { MoveDialog } from "./ops/MoveDialog";
 import { MoveToTodayDialog } from "./ops/MoveToTodayDialog";
 import { NextStepCard } from "./NextStepCard";
@@ -95,6 +96,7 @@ export function OrderDetail({
   const [moveOpen, setMoveOpen] = React.useState(false);
   const [todayOpen, setTodayOpen] = React.useState(false);
   const [givenOpen, setGivenOpen] = React.useState(false);
+  const [hearingOpen, setHearingOpen] = React.useState(false);
   const isOps = role === "operations";
   // The permission decides, as in the API, so a next step's button always has a screen to open.
   const canConfirm = can("booking:confirm");
@@ -163,6 +165,7 @@ export function OrderDetail({
           onMove={() => setMoveOpen(true)}
           onMoveToToday={() => setTodayOpen(true)}
           onPreparation={() => setGivenOpen(true)}
+          onHearingTest={() => setHearingOpen(true)}
           onCancel={() => setCancelOpen(true)}
         />
         {tab === "appointment" && (
@@ -200,6 +203,12 @@ export function OrderDetail({
         open={givenOpen}
         onOpenChange={setGivenOpen}
         onMarked={onChanged}
+      />
+      <HearingTestDialog
+        order={order}
+        open={hearingOpen}
+        onOpenChange={setHearingOpen}
+        onUploaded={onChanged}
       />
       {canConfirm && (
         <>
