@@ -18,7 +18,7 @@ import {
 
 /**
  * The screen set a role sees. Custom roles reuse one of the four portal experiences.
- * `platform` is the Super Admin's own view: companies and role templates, never patients or orders (D2).
+ * `platform` is the Super Admin's own view: companies and their roles, never patients or orders (D2).
  */
 export type ViewKey =
   "clinic" | "doctor" | "technician" | "operations" | "platform";
@@ -471,16 +471,6 @@ export function viewForScope(
   if (scope === "practice")
     return permissions.includes("report:diagnose") ? "doctor" : "clinic";
   return "operations";
-}
-
-/** Demo persona for a new custom role: borrows the matching built-in persona's scope. */
-export function personaForCustomRole(
-  label: string,
-  scope: RoleScope,
-  permissions: Permission[],
-): RoleDefinition["persona"] {
-  const base = BUILT_IN_ROLES[viewForScope(scope, permissions)].persona;
-  return { ...base, name: "Casey Reed", title: label };
 }
 
 export const ROLE_KEY_RULE = /^[a-z][a-z0-9_]{1,39}$/;

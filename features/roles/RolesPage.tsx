@@ -3,25 +3,31 @@ import { navigateTo } from "@/context/Router";
 
 import * as React from "react";
 import { ChevronRight, KeyRound, Plus, ShieldCheck } from "lucide-react";
-import { useData } from "@/context/DataStore";
 import { PageHeader, PageBody } from "@/components/shared/PageHeader";
 import { SearchInput } from "@/components/shared/Form";
 import { Pill } from "@/components/shared/StatusPill";
 import { Button } from "@/components/ui/button";
 import { LineTabs } from "@/components/ui/tabs";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
-import {
-  SCOPE_INFO,
-  VIEW_LABEL,
-  viewOf,
-  shownPermissions,
-  HIDDEN_PERMISSIONS,
-} from "@/lib/rbac";
+import { ErrorState, LoadingState } from "@/components/shared/LoadState";
+import { adminApi, type RoleWithCount } from "@/lib/admin-api";
+import { describeApiError } from "@/lib/api";
+import { SCOPE_INFO, VIEW_LABEL, viewOf, HIDDEN_PERMISSIONS } from "@/lib/rbac";
+import { companyPermissions } from "@/lib/role-rules";
+import { useLoad } from "@/lib/use-load";
+import type { PermissionDefinition } from "@/types/rbac";
 
 type Tab = "roles" | "permissions";
 
-/** Roles and the permission catalog. The catalog is fixed in code; roles are editable. */
+/** The company's roles and the permission catalog. The catalog and the built-in roles are fixed here; the company's own roles are editable. */
 export function RolesPage() {
+  const load = useLoad("roles-page", async () => {
+    const [roles, permissions] = await Promise.all([
+      adminApi.roles(),
+      adminApi.permissions(),
+    ]);
+    return { roles, permissions: companyPermissions(permissions) };
+  });
   const [tab, setTab] = React.useState<Tab>("roles");
   return (
     <div>
@@ -46,17 +52,34 @@ export function RolesPage() {
         }
       />
       <PageBody>
-        {tab === "roles" ? <RolesTable /> : <PermissionsTable />}
+        {load.status === "error" ? (
+          <ErrorState
+            message={describeApiError(
+              load.error,
+              "The roles could not be loaded.",
+            )}
+            onRetry={load.reload}
+          />
+        ) : !load.data ? (
+          <LoadingState />
+        ) : tab === "roles" ? (
+          <RolesTable {...load.data} />
+        ) : (
+          <PermissionsTable {...load.data} />
+        )}
       </PageBody>
     </div>
   );
 }
 
-function RolesTable() {
-  const data = useData();
-  const permissions = shownPermissions(data.permissions);
+interface RoleData {
+  roles: RoleWithCount[];
+  permissions: PermissionDefinition[];
+}
+
+function RolesTable({ roles, permissions }: RoleData) {
   const [q, setQ] = React.useState("");
-  const rows = data.roles.filter(
+  const rows = roles.filter(
     (r) =>
       !q ||
       `${r.label} ${r.key} ${r.description}`
@@ -67,8 +90,8 @@ function RolesTable() {
   return (
     <>
       <p className="max-w-3xl text-[12.5px] text-subtle">
-        A role decides what a user can see and do. Super Admin holds only the
-        platform permissions. Built-in roles can be edited but not deleted.
+        A role decides what a user can see and do. Built-in roles are shared by
+        all companies. A company can also make its own roles.
       </p>
       <div className="flex items-center gap-2">
         <SearchInput
@@ -86,6 +109,7 @@ function RolesTable() {
               <TH>Portal</TH>
               <TH>Data scope</TH>
               <TH>Permissions</TH>
+              <TH className="text-right">Users</TH>
               <TH>Type</TH>
               <TH className="w-8" />
             </TR>
@@ -99,7 +123,7 @@ function RolesTable() {
               >
                 <TD>
                   <div className="flex items-center gap-2">
-                    {r.isSuperAdmin ? (
+                    {r.shared ? (
                       <ShieldCheck className="size-4 text-primary" />
                     ) : (
                       <KeyRound className="size-4 text-subtle" />
@@ -115,10 +139,9 @@ function RolesTable() {
                 <TD>{VIEW_LABEL[viewOf(r)]}</TD>
                 <TD>{SCOPE_INFO[r.scope].label}</TD>
                 <TD>{`${r.permissions.filter((k) => !HIDDEN_PERMISSIONS.has(k)).length} of ${total}`}</TD>
+                <TD className="num text-right">{r.userCount}</TD>
                 <TD>
-                  {r.isSuperAdmin ? (
-                    <Pill tone="violet">Super Admin</Pill>
-                  ) : r.builtIn ? (
+                  {r.shared ? (
                     <Pill tone="neutral">Built-in</Pill>
                   ) : (
                     <Pill tone="blue">Custom</Pill>
@@ -136,9 +159,7 @@ function RolesTable() {
   );
 }
 
-function PermissionsTable() {
-  const data = useData();
-  const permissions = shownPermissions(data.permissions);
+function PermissionsTable({ roles, permissions }: RoleData) {
   const [q, setQ] = React.useState("");
   const rows = permissions.filter(
     (p) =>
@@ -147,7 +168,7 @@ function PermissionsTable() {
   );
   const modules = [...new Set(rows.map((p) => p.module))];
   const holders = (key: string) =>
-    data.roles.filter((r) => r.permissions.includes(key));
+    roles.filter((r) => r.permissions.includes(key));
   return (
     <>
       <p className="max-w-3xl text-[12.5px] text-subtle">

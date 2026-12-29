@@ -173,7 +173,7 @@ export function CreateCompanyDialog({
     <Dialog open={open} onOpenChange={close}>
       <DialogContent
         title="New company"
-        description="Creates the company, its roles and its owner's account."
+        description="Creates the company and its owner's account."
         footer={
           <>
             <Button
