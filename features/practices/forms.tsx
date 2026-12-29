@@ -168,7 +168,6 @@ function ContactForm({
   return (
     <DialogContent
       title={contact ? "Edit user" : "Add New User"}
-      className="max-w-2xl"
       footer={
         <>
           <Button variant="outline" onClick={() => onOpenChange(false)}>

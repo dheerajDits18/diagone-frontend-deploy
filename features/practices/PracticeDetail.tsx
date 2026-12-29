@@ -331,7 +331,7 @@ export function OverviewTab({
   }
 
   return (
-    <section className="rounded-md border border-hairline bg-surface">
+    <section className="rounded-card border border-line-soft bg-surface shadow-card">
       <div className="grid gap-6 p-5 xl:grid-cols-2">
         <fieldset className="space-y-3">
           <legend className="mb-2 text-[15px] font-semibold">
@@ -684,7 +684,7 @@ export function ContactsTab({
           </Button>
         </div>
       </div>
-      <section className="rounded-md border border-hairline bg-surface">
+      <section className="rounded-card border border-line-soft bg-surface shadow-card">
         <Table>
           <THead>
             <TR>
@@ -700,7 +700,7 @@ export function ContactsTab({
           </THead>
           <TBody>
             {rows.map((c) => (
-              <TR key={c.id} className="hover:bg-slate-50">
+              <TR key={c.id} className="hover:bg-surface-2">
                 <TD className="font-medium">
                   {c.name}
                   <span className="block text-[11.5px] font-normal text-subtle">
@@ -778,7 +778,7 @@ export function LocationTab({
           <Plus /> Add location
         </Button>
       </div>
-      <section className="rounded-md border border-hairline bg-surface">
+      <section className="rounded-card border border-line-soft bg-surface shadow-card">
         <Table>
           <THead>
             <TR>
@@ -824,7 +824,7 @@ function DocumentsTab({ practice }: { practice: Practice }) {
   const data = useData();
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-      <section className="rounded-md border border-hairline bg-surface">
+      <section className="rounded-card border border-line-soft bg-surface shadow-card">
         <Table>
           <THead>
             <TR>
@@ -932,7 +932,7 @@ function PricingTab({ practice }: { practice: Practice }) {
           <Layers className="!size-3.5" /> Bundle configuration
         </Button>
       </div>
-      <section className="rounded-md border border-hairline bg-surface">
+      <section className="rounded-card border border-line-soft bg-surface shadow-card">
         <Table>
           <THead>
             <TR>
@@ -1005,7 +1005,7 @@ function PricingTab({ practice }: { practice: Practice }) {
                             e.target.checked && c.defaultSelected,
                         })
                       }
-                      className="size-3.5 accent-[#d92d20]"
+                      className="size-3.5 accent-primary"
                     />
                   </TD>
                   <TD className="text-center">
@@ -1019,7 +1019,7 @@ function PricingTab({ practice }: { practice: Practice }) {
                           defaultSelected: e.target.checked,
                         })
                       }
-                      className="size-3.5 accent-[#d92d20] disabled:opacity-40"
+                      className="size-3.5 accent-primary disabled:opacity-40"
                     />
                   </TD>
                 </TR>
@@ -1045,7 +1045,7 @@ function PricingTab({ practice }: { practice: Practice }) {
                 {b.whenCpts.map((c, i) => (
                   <React.Fragment key={c}>
                     {i > 0 && <span>&amp;</span>}
-                    <span className="num rounded bg-slate-100 px-1.5 py-0.5 font-medium">
+                    <span className="num rounded bg-surface-2 px-1.5 py-0.5 font-medium">
                       {c}
                     </span>
                   </React.Fragment>

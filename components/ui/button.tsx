@@ -4,26 +4,28 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md text-[13px] font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-[0.45rem] whitespace-nowrap rounded-ctl border border-transparent text-sm font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "bg-primary text-white shadow-xs hover:bg-primary-hover",
-        secondary: "bg-secondary text-white shadow-xs hover:bg-teal-700",
-        outline: "border border-[#d0d5dd] bg-surface text-ink hover:bg-slate-50",
-        "outline-primary": "border border-primary bg-surface text-primary hover:bg-primary-soft",
-        ghost: "text-ink hover:bg-slate-100",
-        soft: "bg-primary-soft text-primary hover:bg-sky-100",
-        destructive: "bg-rose-600 text-white shadow-xs hover:bg-rose-700",
-        "destructive-outline": "border border-accent bg-surface text-accent hover:bg-rose-50",
-        link: "text-primary underline-offset-4 hover:underline px-0 h-auto",
+        default: "bg-primary text-white shadow-brand hover:bg-primary-hover",
+        secondary: "bg-deep text-white hover:bg-deep/90",
+        outline: "border-hairline bg-surface text-ink hover:bg-surface-2",
+        "outline-primary":
+          "border-primary bg-surface text-primary-text hover:bg-primary hover:text-white",
+        ghost: "text-ink hover:bg-surface-2",
+        soft: "bg-primary-soft text-primary-text hover:bg-primary hover:text-white",
+        destructive: "bg-danger text-white hover:bg-danger/90",
+        "destructive-outline":
+          "border-danger bg-surface text-danger-text hover:bg-danger hover:text-white",
+        link: "border-0 text-primary-text underline-offset-4 hover:underline px-0 h-auto",
       },
       size: {
-        default: "h-8 px-3.5",
-        sm: "h-7 px-2.5 text-xs",
-        lg: "h-10 px-5 text-sm",
-        icon: "size-8",
-        "icon-sm": "size-7",
+        default: "h-10 px-4",
+        sm: "h-8 rounded-ctl-sm px-[0.7rem] text-[13px]",
+        lg: "h-12 rounded-[14px] px-[1.35rem] text-base",
+        icon: "size-10 text-[1.1rem]",
+        "icon-sm": "size-8 rounded-[9px]",
       },
     },
     defaultVariants: { variant: "default", size: "default" },
@@ -31,7 +33,8 @@ const buttonVariants = cva(
 );
 
 export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
+  extends
+    React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
   asChild?: boolean;
 }

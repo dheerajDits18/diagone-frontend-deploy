@@ -256,7 +256,6 @@ function UserForm({
   return (
     <DialogContent
       title={user ? "Edit user" : "Add New User"}
-      className="max-w-2xl"
       footer={
         <>
           <Button
